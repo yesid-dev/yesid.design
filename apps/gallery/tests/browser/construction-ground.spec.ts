@@ -113,66 +113,77 @@ for (const width of [1440, 1024, 390] as const) {
 	}
 }
 
-for (const [width, height, ground] of [[390, 844, 100], [1024, 768, 240], [1440, 900, 240]] as const) {
-	for (const variant of ['en', 'spread'] as const) {
-		test(`the ${variant} ground opens at the viewport edge at ${width}px`, { tag: '@theme' }, async ({ page }, info) => {
-			await page.emulateMedia({ reducedMotion: 'no-preference' });
-			await page.setViewportSize({ width, height });
-			await openFixture(page, variant);
-			await expect(page.locator('html')).toHaveAttribute('data-theme', info.project.name);
-			await trackLayoutShifts(page);
+for (const deviceScaleFactor of [1, 2]) {
+	test.describe(`DPR ${deviceScaleFactor}`, () => {
+		test.use({ deviceScaleFactor });
 
-			const artwork = groundProps(page).locator('[data-construction-prop] > svg, [data-construction-fixture] svg');
-			const artLayout = () => artwork.evaluateAll((elements) => elements.map((element) => {
-				const { width, height, top } = element.getBoundingClientRect();
-				return { width, height, top };
-			}));
-			const initial = await artLayout();
-			const footerPosition = () => footer(page).evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
-			const initialFooterPosition = await footerPosition();
-			expect(initial).toHaveLength(variant === 'spread' ? 5 : 4);
-			expect(await progress(page)).toBe(0);
+		for (const [width, height, ground] of [[390, 844, 100], [1024, 768, 240], [1440, 900, 240]] as const) {
+			for (const variant of ['en', 'spread'] as const) {
+				test(`the ${variant} ground opens at the viewport edge at ${width}px`, { tag: '@theme' }, async ({ page }, info) => {
+					await page.emulateMedia({ reducedMotion: 'no-preference' });
+					await page.setViewportSize({ width, height });
+					expect(await page.evaluate(() => window.devicePixelRatio)).toBe(deviceScaleFactor);
+					await openFixture(page, variant);
+					await expect(page.locator('html')).toHaveAttribute('data-theme', info.project.name);
+					await trackLayoutShifts(page);
 
-			for (const distance of [0, 2, ground / 4, ground / 2, ground - 2]) {
-				await scrollIntoGround(page, distance);
-				expect(await progress(page)).toBeCloseTo(distance / ground, 2);
-				expect(await floorHeight(page)).toBe(distance);
-				const bottom = await groundFloor(page).evaluate((el) => el.getBoundingClientRect().bottom);
-				expect(Math.abs(bottom - height)).toBeLessThanOrEqual(0.02);
-				expect(await footerTop(page)).toBeGreaterThanOrEqual(height - 0.02);
-				expect(await footerPosition()).toBeCloseTo(initialFooterPosition, 2);
+					const artwork = groundProps(page).locator('[data-construction-prop] > svg, [data-construction-fixture] svg');
+					const artLayout = () => artwork.evaluateAll((elements) => elements.map((element) => {
+						const { width, height, top } = element.getBoundingClientRect();
+						return { width, height, top };
+					}));
+					const initial = await artLayout();
+					const footerPosition = () => footer(page).evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
+					const initialFooterPosition = await footerPosition();
+					expect(initial).toHaveLength(variant === 'spread' ? 5 : 4);
+					expect(await progress(page)).toBe(0);
 
-				const visible = await artLayout();
-				for (const [i, art] of visible.entries()) {
-					expect(art.width).toBeCloseTo(initial[i]!.width, 2);
-					expect(art.height).toBeCloseTo(initial[i]!.height, 2);
-					// Artwork starts rising from the ground line as soon as the floor opens.
-					expect(Math.abs(art.top - (bottom - art.height * distance / ground))).toBeLessThan(1);
-				}
+					for (const distance of [0, 2, ground / 4, ground / 2, ground - 2]) {
+						await scrollIntoGround(page, distance);
+						const revealProgress = await progress(page);
+						expect(revealProgress).toBeCloseTo(distance / ground, 2);
+						expect(await floorHeight(page)).toBe(distance);
+						const bottom = await groundFloor(page).evaluate((el) => el.getBoundingClientRect().bottom);
+						const edgeOffset = Math.abs(bottom - height);
+						// Chromium can round the scroll target down before the zero-height floor reaches the edge.
+						if (distance === 0 && revealProgress === 0) expect(edgeOffset).toBeLessThan(0.5);
+						else expect(edgeOffset).toBeLessThanOrEqual(0.02);
+						expect(await footerTop(page)).toBeGreaterThanOrEqual(height - 0.02);
+						expect(await footerPosition()).toBeCloseTo(initialFooterPosition, 2);
+
+						const visible = await artLayout();
+						for (const [i, art] of visible.entries()) {
+							expect(art.width).toBeCloseTo(initial[i]!.width, 2);
+							expect(art.height).toBeCloseTo(initial[i]!.height, 2);
+							// Artwork starts rising from the ground line as soon as the floor opens.
+							expect(Math.abs(art.top - (bottom - art.height * distance / ground))).toBeLessThan(1);
+						}
+					}
+
+					// Allow for the transparent margins in the lit artwork while checking its first pixels.
+					await scrollIntoGround(page, ground / 10);
+					const band = await page.evaluate(() => ({
+						x: 0,
+						y: window.scrollY + window.innerHeight - 16,
+						width: document.documentElement.clientWidth,
+						height: 16,
+					}));
+					expect(await firstPaintedRow(page, '[data-slot="construction-props"]', band)).not.toBeNull();
+
+					await scrollIntoGround(page, ground + 2);
+					expect(await progress(page)).toBe(1);
+					expect(await floorHeight(page)).toBe(ground);
+					expect(await footerTop(page)).toBeLessThan(height);
+					const top = await groundFloor(page).evaluate((el) => el.getBoundingClientRect().top);
+					for (const art of await artLayout()) expect(art.top).toBeGreaterThanOrEqual(top);
+					await page.evaluate(() => window.scrollTo(0, 0));
+					await expect.poll(() => progress(page)).toBe(0);
+					expect(await floorHeight(page)).toBe(0);
+					expect(await layoutShifts(page)).toEqual([]);
+				});
 			}
-
-			// Allow for the transparent margins in the lit artwork while checking its first pixels.
-			await scrollIntoGround(page, ground / 10);
-			const band = await page.evaluate(() => ({
-				x: 0,
-				y: window.scrollY + window.innerHeight - 16,
-				width: document.documentElement.clientWidth,
-				height: 16,
-			}));
-			expect(await firstPaintedRow(page, '[data-slot="construction-props"]', band)).not.toBeNull();
-
-			await scrollIntoGround(page, ground + 2);
-			expect(await progress(page)).toBe(1);
-			expect(await floorHeight(page)).toBe(ground);
-			expect(await footerTop(page)).toBeLessThan(height);
-			const top = await groundFloor(page).evaluate((el) => el.getBoundingClientRect().top);
-			for (const art of await artLayout()) expect(art.top).toBeGreaterThanOrEqual(top);
-			await page.evaluate(() => window.scrollTo(0, 0));
-			await expect.poll(() => progress(page)).toBe(0);
-			expect(await floorHeight(page)).toBe(0);
-			expect(await layoutShifts(page)).toEqual([]);
-		});
-	}
+		}
+	});
 }
 
 test('focus into footer, End, and PageDown each open the ground before the footer enters view', async ({ page }, info) => {
