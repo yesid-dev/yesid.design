@@ -188,3 +188,42 @@ describe('ListingBody presentation', () => {
 		expect(root.hasAttribute('aria-labelledby')).toBe(false);
 	});
 });
+
+describe('ListingBody regionKey', () => {
+	it('remounts sort and results wrappers when regionKey changes while keeping header, search and status mounted', async () => {
+		const view = body({
+			presentation: 'regions',
+			title: 'Every measured line',
+			search,
+			resultCountText: 'Loading',
+			sort,
+			regionKey: 'loading',
+		});
+
+		const headerEl = slot(view, 'listing-body-header')!;
+		const searchEl = slot(view, 'listing-body-search')!;
+		const searchInput = view.getByTestId('search') as HTMLInputElement;
+		searchInput.focus();
+		const statusEl = slot(view, 'listing-body-result-status')!;
+		const sortBefore = slot(view, 'listing-body-sort')!;
+		const resultsBefore = slot(view, 'listing-body-results')!;
+
+		await view.rerender({
+			children,
+			presentation: 'regions',
+			title: 'Every measured line',
+			search,
+			summary,
+			resultCountText: '3 results',
+			sort,
+			regionKey: 'ready',
+		});
+
+		expect(slot(view, 'listing-body-header')).toBe(headerEl);
+		expect(slot(view, 'listing-body-search')).toBe(searchEl);
+		expect(document.activeElement).toBe(searchInput);
+		expect(slot(view, 'listing-body-result-status')).toBe(statusEl);
+		expect(slot(view, 'listing-body-sort')).not.toBe(sortBefore);
+		expect(slot(view, 'listing-body-results')).not.toBe(resultsBefore);
+	});
+});

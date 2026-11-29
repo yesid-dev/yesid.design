@@ -1,17 +1,20 @@
 <!--
   Construction artwork ground above a footer (wraps ConstructionProps).
 
-  The ground opens with the props: its block-size grows from 0 to --construction-ground-height
-  (default 240px) as they rise:
-  - the reveal starts when the floor reaches the viewport bottom and runs for one ground height,
-    keeping the ground line at the viewport bottom until the floor is fully open;
-  - the stage is pinned to the ground's top and moves by transform only;
+  The ground reserves its full height from first paint (CLS = 0) using design-system tokens
+  (`--size-construction-ground` on tablet/desktop, `--size-construction-ground-compact` at
+  `--tablet-max`, overridable via `--construction-ground-height`) and anchors its clipped stage
+  flush on the bottom edge (top of the footer directly below):
+  - the 0 -> 1 reveal starts only when the footer top (ground bottom) enters 95% of the viewport
+    and completes over `min(viewportHeight * 0.25, max(48, scrollBottom - footerTopDoc - viewportHeight * 0.05))`;
+  - moving props rise out of the footer top via transform and ease between scroll steps under
+    `prefers-reduced-motion: no-preference`;
   - focus landing after the ground, End, and Page Down / Space within two screens open the ground
     synchronously via flushSync before the browser scrolls;
-  - reduced motion and SSR/no-JS render full height with the props in place;
-  - fixtures may stand up to --construction-ground-headroom (default 0) above the ground. That
-    edge opens upward over the last fifth of the reveal. The moving props stay clipped at the
-    ground's top. Inside fixtures, --ground-progress is the reveal from 0 to 1.
+  - reduced motion and SSR/no-JS render full height with the props in place (`--ground-progress: 1`);
+  - fixtures may stand up to `--construction-ground-headroom` (default 0) above the ground. That
+    edge opens upward over the last fifth of the reveal. Moving props stay clipped at the ground's
+    top. Inside fixtures, `--ground-progress` is the reveal from 0 to 1.
 -->
 <script lang="ts" module>
 	import type { Snippet } from 'svelte';
@@ -38,6 +41,7 @@
 
 <script lang="ts">
 	import { flushSync } from 'svelte';
+	import { observeSize } from '../internal/observe-size.js';
 	import ConstructionProps from './ConstructionProps.svelte';
 
 	let {
@@ -53,6 +57,7 @@
 	// SSR and no-JS keep full height and show the props.
 	let progress = $state(1);
 	let opened = $state(false);
+	const effectiveProgress = $derived(opened ? 1 : progress);
 
 	$effect(() => {
 		const floor = ground;
@@ -63,25 +68,35 @@
 		const viewport = root ?? window;
 		const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
 		const update = () => {
-			const height = artwork.getBoundingClientRect().height;
 			const viewportHeight = root?.clientHeight ?? document.documentElement.clientHeight;
 			const viewportTop = root ? root.getBoundingClientRect().top + root.clientTop : 0;
-			// The floor's top is independent of its own height, even as the footer moves.
-			const distance = viewportTop + viewportHeight - floor.getBoundingClientRect().top;
-			progress = motion.matches || height === 0 ? 1 : Math.max(0, Math.min(1, distance / height));
+			const scrollTop = root ? root.scrollTop : window.scrollY;
+			const scrollBottom = root ? root.scrollHeight : document.documentElement.scrollHeight;
+			// The floor sits flush on the top of SiteFooter directly below ConstructionGround.
+			const footerTop = floor.getBoundingClientRect().bottom;
+			const edge = footerTop - viewportTop;
+			const footerTopDoc = edge + scrollTop;
+			const remaining = scrollBottom - footerTopDoc - viewportHeight * 0.05;
+			const range = Math.min(viewportHeight * 0.25, Math.max(48, remaining));
+			const distance = viewportHeight * 0.95 - edge;
+			const atScrollEnd = scrollBottom > viewportHeight && scrollTop + viewportHeight >= scrollBottom - 0.5;
+			progress =
+				motion.matches || viewportHeight <= 0 || range <= 0 || (atScrollEnd && distance > 0)
+					? 1
+					: Math.max(0, Math.min(1, distance / range));
 		};
 		update();
 		motion.addEventListener('change', update);
 		viewport.addEventListener('scroll', update, { passive: true });
 		if (!root) window.addEventListener('resize', update);
-		const resize = new ResizeObserver(update);
-		resize.observe(root ?? document.documentElement);
-		resize.observe(artwork);
+		const stopRoot = observeSize(root ?? document.documentElement, update);
+		const stopArtwork = observeSize(artwork, update);
 		return () => {
 			motion.removeEventListener('change', update);
 			viewport.removeEventListener('scroll', update);
 			if (!root) window.removeEventListener('resize', update);
-			resize.disconnect();
+			stopRoot();
+			stopArtwork();
 		};
 	});
 
@@ -109,7 +124,7 @@
 		else if (event.key === 'PageDown' || event.key === ' ') {
 			const viewportHeight = revealRoot?.clientHeight ?? window.innerHeight;
 			const rootTop = revealRoot?.getBoundingClientRect().top ?? 0;
-			if (ground && ground.getBoundingClientRect().top - rootTop < 2 * viewportHeight) open();
+			if (ground && ground.getBoundingClientRect().bottom - rootTop < 2 * viewportHeight) open();
 		}
 	}
 </script>
@@ -121,8 +136,9 @@
 		bind:this={ground}
 		class="construction-ground-floor"
 		data-slot="construction-ground-floor"
-		style:--ground-progress={opened ? 1 : progress}
+		style:--ground-progress={effectiveProgress}
 		data-opened={opened || undefined}
+		data-revealed={effectiveProgress === 0 ? 'false' : undefined}
 		data-fixtures={fixtures ? true : undefined}
 	>
 		<div bind:this={stage} class="construction-ground-stage" data-slot="construction-ground-stage">
@@ -138,32 +154,49 @@
 
 <style>
 	.construction-ground {
+		--ground-height: var(--construction-ground-height, var(--size-construction-ground));
+		position: relative;
 		flex-shrink: 0;
-		/* Reserve the part below the viewport so compositor scroll cannot shift the footer. */
-		block-size: var(--construction-ground-height, 240px);
+		/* Reserve full height from first paint so scrolling never shifts the footer. */
+		block-size: var(--ground-height);
+	}
+	@media (max-width: 767px) {
+		.construction-ground {
+			--ground-height: var(--construction-ground-height, var(--size-construction-ground-compact));
+		}
 	}
 	.construction-ground-floor {
-		position: relative;
-		block-size: calc(var(--construction-ground-height, 240px) * var(--ground-progress, 1));
+		position: absolute;
+		inset-inline: 0;
+		inset-block-end: 0;
+		block-size: var(--ground-height);
 		overflow: clip;
 	}
 	.construction-ground-stage {
 		position: absolute;
-		inset-inline: 0;
-		inset-block-start: 0;
-		block-size: var(--construction-ground-height, 240px);
-		transform: translateY(
-			calc((var(--ground-progress, 1) - 1) * var(--construction-ground-height, 240px))
-		);
+		inset: 0;
 	}
 	.construction-ground-stage
 		> :global([data-slot='construction-props'] :is([data-construction-prop] > svg, [data-construction-fixture] svg)) {
-		translate: 0 calc((1 - var(--ground-progress, 1)) * 100%);
+		transform: translateY(calc((1 - var(--ground-progress, 1)) * 100%));
 	}
 	.construction-ground-fixtures {
 		position: absolute;
 		inset: 0;
 		pointer-events: none;
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.construction-ground-stage
+			> :global([data-slot='construction-props'] :is([data-construction-prop] > svg, [data-construction-fixture] svg)) {
+			transition:
+				transform var(--duration-normal) var(--ease-out),
+				opacity var(--duration-normal) var(--ease-out);
+		}
+		.construction-ground-floor[data-revealed='false']
+			.construction-ground-stage
+			> :global([data-slot='construction-props'] :is([data-construction-prop] > svg, [data-construction-fixture] svg)) {
+			opacity: 0;
+		}
 	}
 	/*
 	 * With fixtures, clip-path replaces the vertical overflow clip so its top edge can move: from the
@@ -183,27 +216,23 @@
 	/*
 	 * Only fixtures use the headroom: each moving prop stays clipped at the ground's top, or one taller
 	 * than the ground would show above it. Props stand on the ground line, and in inset() 100% is the
-	 * prop's own height. Their group has no box of its own to clip. Each prop already clips itself, so
-	 * the other edges, and the top when nothing is cut, stay 1px outside its box and smooth nothing.
+	 * prop's own height.
 	 */
 	.construction-ground-floor[data-fixtures]
 		.construction-ground-stage
 		> :global([data-slot='construction-props'] :is([data-construction-prop], [data-construction-fixture])) {
-		clip-path: inset(
-			max(-1px, calc(100% - var(--ground-progress, 1) * var(--construction-ground-height, 240px)))
-				-1px -1px
-		);
+		clip-path: inset(max(-1px, calc(100% - var(--ground-height))) -1px -1px);
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.construction-ground-floor {
-			block-size: var(--construction-ground-height, 240px);
-		}
-		.construction-ground-stage {
-			transform: none;
+			--ground-progress: 1;
+			--construction-progress: 1;
 		}
 		.construction-ground-stage
 			> :global([data-slot='construction-props'] :is([data-construction-prop] > svg, [data-construction-fixture] svg)) {
-			translate: none;
+			transform: none;
+			opacity: 1;
+			transition: none;
 		}
 		/* The ground is whole wherever the page is scrolled, so fixtures see a finished reveal. */
 		.construction-ground-floor[data-fixtures] {
@@ -215,7 +244,7 @@
 		.construction-ground-floor[data-fixtures]
 			.construction-ground-stage
 			> :global([data-slot='construction-props'] :is([data-construction-prop], [data-construction-fixture])) {
-			clip-path: inset(max(-1px, calc(100% - var(--construction-ground-height, 240px))) -1px -1px);
+			clip-path: inset(max(-1px, calc(100% - var(--ground-height))) -1px -1px);
 		}
 	}
 </style>

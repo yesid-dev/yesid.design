@@ -12,8 +12,11 @@
 -->
 <script lang="ts" module>
 	import type { Snippet } from 'svelte';
+	import type { ProductFamily } from './product-family.js';
 
 	export interface ListingFrameProps {
+		/** Scopes the product register for this frame and its descendants. */
+		family?: ProductFamily;
 		/**
 		 * `expressive` (default): edge title, accent rail, blueprint header and hazard rule.
 		 * `reading`: the visible horizontal title at every width; ignores `edgeTitle` and `blueprint`.
@@ -63,9 +66,11 @@
 	import ChevronToggle from '../brand/ChevronToggle.svelte';
 	import ListingRail from './ListingRail.svelte';
 	import { Separator } from '../primitives/separator/index.js';
+	import { productFamilyContext, provideProductFamily } from './product-family.js';
 
 	let {
-		presentation = 'expressive',
+		family,
+		presentation,
 		rule,
 		heading,
 		edgeTitle,
@@ -82,7 +87,11 @@
 		children,
 	}: ListingFrameProps = $props();
 
-	const reading = $derived(presentation === 'reading');
+	const parentFamily = productFamilyContext();
+	const resolvedFamily = $derived(family ?? parentFamily?.());
+	provideProductFamily(() => resolvedFamily);
+	const resolvedPresentation = $derived(presentation ?? (resolvedFamily === 'app' ? 'reading' : 'expressive'));
+	const reading = $derived(resolvedPresentation === 'reading');
 	const drawnRule = $derived(rule ?? (reading ? 'line' : 'hazard'));
 	const uid = $props.id();
 	const panelId = `${uid}-filters`;
@@ -102,7 +111,8 @@
 	class="listing-layout"
 	class:listing-layout--reading={reading}
 	data-slot="listing-frame"
-	data-presentation={presentation}
+	data-family={family}
+	data-presentation={resolvedPresentation}
 	data-rule={drawnRule}
 >
 	{#if !reading}

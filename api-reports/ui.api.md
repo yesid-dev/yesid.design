@@ -172,7 +172,7 @@
 
 - `./station-tabs.css` — direct asset `./station-tabs.css` (`default`), sha256 `00af002eb573b00f418b0d9bc9c8755cf8e07a64a51fdfcda8e6a60e9ca7b0d4`
 - `./article-body.css` — direct asset `./article-body.css` (`default`), sha256 `d1f695dcc99c6631c7fdacdb8f9f31e77c4d74db03d1c4260e312d8e5dd9b753`
-- `./base.css` — direct asset `./base.css` (`default`), sha256 `6fd4e8dabf2c00b9ff7651025d4bd666ec30ea579ea5ddaab6b46999898deb23`
+- `./base.css` — direct asset `./base.css` (`default`), sha256 `6914dbc51c70c9aa451455ae52d80c7355251dbb1f06cb4d44ca27f2259c2e0d`
 - `./boot.json` — direct asset `./src/head/boot.json` (`default`), sha256 `ee6082ae88a0b60ccd33c026a8d952ec00922b7869773a3e8573244af3fa60e0`
 
 ## Declaration namespaces
@@ -1838,12 +1838,13 @@ interface DetailFrameProps extends Omit<HTMLAttributes<HTMLElement>, 'children'>
     after?: Snippet;
     // (undocumented)
     children: Snippet;
+    family?: ProductFamily;
     header?: Snippet;
     // (undocumented)
     left?: Snippet;
     // (undocumented)
     leftMobile?: boolean;
-    measure?: string;
+    measure?: 'story' | (string & {});
     mobileSummary?: Snippet;
     paneOwnedRail?: boolean;
     // (undocumented)
@@ -2308,6 +2309,9 @@ declare namespace Layout {
         SiteRoot,
         SiteRootProps,
         SiteRootScroller,
+        productFamily,
+        provideProductFamily,
+        ProductFamily,
         SiteHeader,
         SiteHeaderLabels,
         SiteHeaderLink,
@@ -2365,6 +2369,7 @@ interface ListingBodyProps {
     children: Snippet;
     more?: Snippet;
     presentation?: 'section' | 'regions';
+    regionKey?: string | number | boolean;
     resultCountText?: string;
     search?: Snippet;
     sort?: Snippet;
@@ -2390,6 +2395,7 @@ interface ListingFrameProps {
     // (undocumented)
     description?: string;
     edgeTitle?: string;
+    family?: ProductFamily;
     filterLabel: string;
     // (undocumented)
     filters: Snippet;
@@ -2764,6 +2770,7 @@ interface PageSectionsProps extends Omit<HTMLAttributes<HTMLDivElement>, 'childr
     // (undocumented)
     children: Snippet;
     divider?: PageDivider;
+    family?: ProductFamily;
     stroke?: PageBoundaryStroke;
 }
 
@@ -2971,6 +2978,15 @@ interface ProductBrandProps extends Omit<HTMLAttributes<HTMLSpanElement>, 'child
 }
 
 // @public
+type ProductFamily = 'marketing' | 'app';
+
+// @public (undocumented)
+function productFamily(): ProductFamily | undefined;
+
+// @public (undocumented)
+function provideProductFamily(family: () => ProductFamily | undefined): void;
+
+// @public
 const RailTitle: Component<RailTitleProps, {}, "">;
 
 // @public (undocumented)
@@ -3031,6 +3047,7 @@ interface ReadingFrameProps extends Omit<HTMLAttributes<HTMLElement>, 'title' | 
     contents?: Snippet;
     contentsLabel?: string;
     contentsRule?: 'line' | 'hand-drawn';
+    family?: ProductFamily;
     sections?: ReadingFrameSection[];
     summary?: Snippet;
     // (undocumented)
@@ -3740,6 +3757,7 @@ type SiteRoot = ReturnType<typeof SiteRoot>;
 interface SiteRootProps {
     // (undocumented)
     children: Snippet;
+    family?: ProductFamily;
     lang?: string;
     // (undocumented)
     scroller?: SiteRootScroller;

@@ -31,6 +31,12 @@
 		resultCountText?: string;
 		/** Sort rail or compact sort control. */
 		sort?: Snippet;
+		/**
+		 * Optional key for the sort and results region boxes. Changing it (for example from a loading
+		 * state to a settled reading) remounts those two wrappers directly instead of shifting persistent
+		 * boxes when `summary` arrives above them. `header` and `search` stay mounted and keep focus.
+		 */
+		regionKey?: string | number | boolean;
 		/** Results content: a DataTable, cards, or a StateNotice for empty or error states. */
 		children: Snippet;
 		/** Paging footer such as ShowMore and the displayed share. */
@@ -48,6 +54,7 @@
 		summary,
 		resultCountText,
 		sort,
+		regionKey,
 		children,
 		more,
 	}: ListingBodyProps = $props();
@@ -88,11 +95,13 @@
 		<p class="sr-only" role="status" data-slot="listing-body-result-status">{resultCountText}</p>
 	{/if}
 
-	{#if sort}
-		<div class="listing-body-sort" data-slot="listing-body-sort">{@render sort()}</div>
-	{/if}
+	{#key regionKey}
+		{#if sort}
+			<div class="listing-body-sort" data-slot="listing-body-sort">{@render sort()}</div>
+		{/if}
 
-	<div class="listing-body-results" data-slot="listing-body-results">{@render children()}</div>
+		<div class="listing-body-results" data-slot="listing-body-results">{@render children()}</div>
+	{/key}
 
 	{#if more}
 		<div class="listing-body-more" data-slot="listing-body-more">{@render more()}</div>

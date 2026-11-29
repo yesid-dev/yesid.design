@@ -24,6 +24,8 @@ export type { SiteFooterEdge, SiteFooterGroup, SiteFooterLink, SiteFooterProps }
 
 export { default as SiteRoot } from './SiteRoot.svelte';
 export type { SiteRootProps, SiteRootScroller } from './SiteRoot.svelte';
+export { productFamily, provideProductFamily } from './product-family.js';
+export type { ProductFamily } from './product-family.js';
 
 export { default as SiteHeader } from './SiteHeader.svelte';
 export type {

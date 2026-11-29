@@ -69,10 +69,11 @@
 	import ManifestoCanvas from '../brand/ManifestoCanvas.svelte';
 	import DrawnPageBoundary from './DrawnPageBoundary.svelte';
 	import { pageSectionsRegistry, type PageSectionEntry, type PageSectionPosition } from './page-sections.js';
+	import { productFamilyContext } from './product-family.js';
 
 	let {
 		title,
-		presentation = 'expressive',
+		presentation,
 		highlight,
 		category,
 		subtitle,
@@ -91,6 +92,11 @@
 		titleId,
 		testId,
 	}: ArticleHeaderProps = $props();
+
+	const parentFamily = productFamilyContext();
+	const resolvedPresentation = $derived(
+		presentation ?? (parentFamily?.() === 'app' ? 'reading' : 'expressive'),
+	);
 
 	let headerEl = $state<HTMLElement>();
 	const registry = pageSectionsRegistry();
@@ -112,7 +118,7 @@
 	const inkIndex = $derived(position.headersBefore
 		+ (registry?.divider() === 'hand-drawn' ? Math.max(0, position.sectionsBefore - 1) : 0));
 
-	const reading = $derived(presentation === 'reading');
+	const reading = $derived(resolvedPresentation === 'reading');
 	const titleParts = $derived.by(() => {
 		const match = reading ? null : findHighlight(title, highlight);
 		if (!match) return [{ text: title, highlight: false }];
@@ -133,7 +139,7 @@
 	class:article-header--reading={reading}
 	style="--article-accent: {accent};"
 	data-slot="article-header"
-	data-presentation={presentation}
+	data-presentation={resolvedPresentation}
 	data-testid={testId}
 >
 	{#if !reading}

@@ -523,9 +523,14 @@ tokens. Without `children` the code shows as a plain, focusable `<pre>`.
 
 ### ConstructionProps and ConstructionGround
 
-`ConstructionGround` wraps `ConstructionProps` and owns the revealed ground above a footer, so
-the space opens with the props as they rise instead of sitting empty ahead of them. Set the ground
-height responsively with `--construction-ground-height` (default `240px`) on an ancestor. Pass
+`ConstructionGround` wraps `ConstructionProps` and owns the revealed ground above a footer. It
+reserves its full static height from first paint (`CLS = 0`) using `--size-construction-ground`
+(`240px`) on tablet/desktop and `--size-construction-ground-compact` (`100px`) at `<= 767px`
+(overridable via `--construction-ground-height` on an ancestor), anchoring its clipped stage flush
+on the top edge of the footer directly below. The `0` to `1` reveal starts when that footer top
+enters `95%` of the viewport and completes over
+`min(viewportHeight * 0.25, max(48, scrollBottom - footerTopDoc - viewportHeight * 0.05))`, with
+smooth `transform` and `opacity` easing under `prefers-reduced-motion: no-preference`. Pass
 `layout`, `floodlight` and `lighting` to configure the artwork. Use `revealRoot` for a nested scroll
 viewport. `ConstructionGround` owns its scroll progress and does not accept `revealAt` or `progress`.
 Use the optional `fixtures` snippet for stationary pieces such as a lit `ConstructionFloodlight`
@@ -962,7 +967,9 @@ that already has a frame: the same slots in the same order, with no border, back
 inherited text colour and 12px between present regions at every width. The parent owns the frame, the
 spacing around the regions and anything above or below them. A region is absent when its prop is not
 passed; pass `undefined` instead of a snippet that renders nothing, which would keep its wrapper and
-gap.
+gap. Pass optional `regionKey` (for example changing from a loading state to settled results) to
+remount the `sort` and `results` wrappers directly so `summary` arriving above them does not shift
+persistent wrapper boxes while `header`, `search` (and its focus), and `resultCountText` stay mounted.
 
 ## Detail frame and article header
 
@@ -971,7 +978,9 @@ optional `toolbar` band, then a grid of an optional left rail, the center (`chil
 optional `summary` on top) and an optional right rail, then `after`. `rule` is `hazard` (the
 default tape), `dimension` (the dimension line, D22), `line` (a neutral hairline for
 reading pages) or `none`. A header that draws its own edge, as `ArticleHeader` does, hides the
-frame's rule.
+frame's rule. `DetailFrame` reads `--detail-rail-width` from `--size-control-rail-width`, and
+accepts `measure="story"` to cap the symmetric three-column center track at
+`min(var(--measure-story), (100% - 2 * var(--detail-grid-gap)) / 2)`.
 
 `header` renders first, before the rule and the grid, so it is the place for an opening that must
 come before both rails: the answer, the summary of findings, or the first paragraph a phone reader
@@ -1666,6 +1675,13 @@ product shows the yesid dot in its browser tab. On load, `SiteRoot` calls `theme
 repaints every `link[rel="icon"]` with that mark in `--primary`, replacing the supplied href even
 without a theme change; later theme changes repaint it too. Props:
 
+- `family` (`'marketing' | 'app'`, optional): sets the default product visual register for descendant
+  frames and chrome (`PageSections`, `DetailFrame`, `ListingFrame`, `ReadingFrame`, `ArticleHeader`,
+  `SiteFooter`) and syncs `<html data-family>` for chrome-font token defaults (`--segmented-choice-font`,
+  `--data-table-header-font`, `--site-footer-tagline-font`). Omit to preserve standalone defaults.
+  `PageSections`, `DetailFrame`, `ListingFrame`, and `ReadingFrame` also accept `family` to scope a
+  single page or subtree inside another register (and `@yesid/ui/layout` exports `ProductFamily`,
+  `provideProductFamily`, and `productFamily`). Explicit per-module props always win.
 - `smoothScroll` (default `true`): `false` leaves native scrolling.
 - `scroller`: `{ wrapper, content }` selectors for an element scroller. `content` must wrap the
   whole scrolling flow. Omit it to scroll the window.

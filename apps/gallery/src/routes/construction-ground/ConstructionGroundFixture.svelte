@@ -140,14 +140,13 @@
 	}
 
 	.ground-wrapper {
-		--construction-ground-height: 240px;
 		width: 100%;
 	}
 	.headroom {
 		--construction-end-inset: clamp(6rem, 12vw, 9rem);
 		/* The beam's top above the ground line; what stands above the ground is reserved. */
 		--beam-top: 364px;
-		--construction-ground-headroom: calc(var(--beam-top) - var(--construction-ground-height));
+		--construction-ground-headroom: calc(var(--beam-top) - var(--size-construction-ground));
 		padding-block-start: var(--construction-ground-headroom);
 	}
 
@@ -190,12 +189,10 @@
 	}
 
 	@media (max-width: 767px) {
-		.ground-wrapper {
-			--construction-ground-height: 100px;
-		}
 		.headroom {
 			--construction-end-inset: 4.25rem;
 			--beam-top: 330px;
+			--construction-ground-headroom: calc(var(--beam-top) - var(--size-construction-ground-compact));
 		}
 		.stationary-fixture {
 			--lamp-width: 40px;

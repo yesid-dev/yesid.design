@@ -25,12 +25,16 @@ async function open(page: Page) {
 	await page.evaluate(() => document.fonts.ready);
 }
 
-/** Scrolls one ground height from where the collapsed floor reaches the viewport. */
+/** Scrolls to a target share of the footer-top reveal range. */
 async function revealTo(page: Page, progress: number) {
 	await floor(page).evaluate((element, share) => {
-		const stage = element.querySelector('[data-slot="construction-ground-stage"]')!;
-		const y = window.scrollY + element.getBoundingClientRect().top - window.innerHeight;
-		window.scrollTo(0, Math.ceil(y + stage.getBoundingClientRect().height * share));
+		const vh = document.documentElement.clientHeight;
+		const footerTopDoc = element.getBoundingClientRect().bottom + window.scrollY;
+		const remaining = document.documentElement.scrollHeight - footerTopDoc - vh * 0.05;
+		const range = Math.min(vh * 0.25, Math.max(48, remaining));
+		const startY = footerTopDoc - vh * 0.95;
+		const maxScroll = document.documentElement.scrollHeight - vh;
+		window.scrollTo(0, Math.max(0, Math.min(maxScroll, Math.ceil(startY + range * share))));
 	}, progress);
 	await frames(page);
 }
@@ -100,7 +104,8 @@ for (const size of SIZES) {
 			});
 
 			const now = await layout(page);
-			expect(now.floor.height / ground).toBeCloseTo(progress, 1);
+			expect(now.progress).toBeCloseTo(progress, 1);
+			expect(now.floor.height).toBeCloseTo(ground, 0);
 			const y = Math.floor(now.beam.top);
 			const band = Math.floor(now.floor.top) - y;
 			// The unclipped beam would paint here, above the ground.

@@ -8,6 +8,7 @@
 <script lang="ts" module>
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
+	import type { ProductFamily } from './product-family.js';
 
 	/** A contents entry. `id` is the body section's id, the same in every language. */
 	export interface ReadingFrameSection {
@@ -26,6 +27,8 @@
 
 	/** Experimental: the shape may change in a minor release, with migration notes. */
 	export interface ReadingFrameProps extends Omit<HTMLAttributes<HTMLElement>, 'title' | 'children'> {
+		/** Scopes the product register for this frame and its descendants. */
+		family?: ProductFamily;
 		title: string;
 		/** The text's real revision metadata. Omit it when no authored date exists. */
 		updated?: ReadingFrameUpdated;
@@ -106,20 +109,29 @@
 <script lang="ts">
 	import { cn } from '../cn/index.js';
 	import { Separator } from '../primitives/separator/index.js';
+	import { productFamilyContext, provideProductFamily } from './product-family.js';
 
 	let {
+		family,
 		title,
 		updated,
 		summary,
 		sections,
 		contentsLabel,
 		contents,
-		contentsRule = 'line',
+		contentsRule,
 		children,
 		titleId,
 		class: className,
 		...restProps
 	}: ReadingFrameProps = $props();
+
+	const parentFamily = productFamilyContext();
+	const resolvedFamily = $derived(family ?? parentFamily?.());
+	provideProductFamily(() => resolvedFamily);
+	const resolvedContentsRule = $derived(
+		contentsRule ?? (resolvedFamily === 'marketing' ? 'hand-drawn' : 'line'),
+	);
 
 	const uid = $props.id();
 	const contentsHeadingId = `${uid}-contents`;
@@ -131,12 +143,12 @@
 </script>
 
 {#snippet boundary(edge: 'top' | 'bottom')}
-	{#if contentsRule === 'hand-drawn'}
+	{#if resolvedContentsRule === 'hand-drawn'}
 		<Separator variant="hand-drawn" style={`position: absolute; inset-inline: 0; ${edge}: -4px;`} />
 	{/if}
 {/snippet}
 
-<article data-slot="reading-frame" class={cn('reading-frame', className)} {...restProps}>
+<article data-slot="reading-frame" data-family={family} class={cn('reading-frame', className)} {...restProps}>
 	<header class="reading-frame__header">
 		<h1 class="reading-frame__title" id={titleId}>{title}</h1>
 		{#if datetime !== undefined && updated}
@@ -151,13 +163,13 @@
 	</header>
 
 	{#if contents}
-		<div class={cn('reading-frame__contents', contentsRule === 'hand-drawn' && 'reading-frame__contents--drawn')} data-slot="reading-frame-contents">
+		<div class={cn('reading-frame__contents', resolvedContentsRule === 'hand-drawn' && 'reading-frame__contents--drawn')} data-slot="reading-frame-contents">
 			{@render boundary('top')}
 			{@render contents()}
 			{@render boundary('bottom')}
 		</div>
 	{:else if showBuiltInContents}
-		<nav class={cn('reading-frame__contents', contentsRule === 'hand-drawn' && 'reading-frame__contents--drawn')} data-slot="reading-frame-contents" aria-labelledby={contentsHeadingId}>
+		<nav class={cn('reading-frame__contents', resolvedContentsRule === 'hand-drawn' && 'reading-frame__contents--drawn')} data-slot="reading-frame-contents" aria-labelledby={contentsHeadingId}>
 			{@render boundary('top')}
 			<h2 class="reading-frame__contents-heading" id={contentsHeadingId}>{contentsLabel}</h2>
 			<!-- Unnumbered; role="list" keeps list semantics in Safari once list-style is none. -->
