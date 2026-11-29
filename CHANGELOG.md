@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.66.0-rc.1
+## 0.66.0
 
 <!-- release-fragment: construction-ground-fixtures -->
 - `@yesid/ui` (minor): `ConstructionGround` fixtures can now stand above the ground, so a tall floodlight beam need not be
