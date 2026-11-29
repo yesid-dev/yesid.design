@@ -10,9 +10,12 @@
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import type { PageBoundaryStroke, PageDivider } from './page-sections.js';
+	import type { ProductFamily } from './product-family.js';
 
 	export interface PageSectionsProps extends Omit<HTMLAttributes<HTMLDivElement>, 'children'> {
 		children: Snippet;
+		/** Scopes the product register for this subtree (for example, a marketing page inside an app). */
+		family?: ProductFamily;
 		/** The divider between sections: `dimension` (default), `hand-drawn` or `hazard`. */
 		divider?: PageDivider;
 		/**
@@ -26,13 +29,21 @@
 <script lang="ts">
 	import { cn } from '../cn/index.js';
 	import { createPageSectionsRegistry, providePageSections } from './page-sections.js';
+	import { productFamilyContext, provideProductFamily } from './product-family.js';
 
-	let { children, divider = 'dimension', stroke = 'segmented', class: className, ...rest }: PageSectionsProps = $props();
+	let { children, family, divider, stroke = 'segmented', class: className, ...rest }: PageSectionsProps = $props();
+
+	const parentFamily = productFamilyContext();
+	const resolvedFamily = $derived(family ?? parentFamily?.());
+	provideProductFamily(() => resolvedFamily);
+	const resolvedDivider = $derived<PageDivider>(
+		divider ?? (resolvedFamily === 'marketing' ? 'hand-drawn' : 'dimension'),
+	);
 
 	// The registry reads the props, so a section's boundary follows a change to the parent's choice.
-	providePageSections(createPageSectionsRegistry(() => divider, () => stroke));
+	providePageSections(createPageSectionsRegistry(() => resolvedDivider, () => stroke));
 </script>
 
-<div {...rest} class={cn('page-sections', className)} data-slot="page-sections">
+<div {...rest} class={cn('page-sections', className)} data-slot="page-sections" data-family={family}>
 	{@render children()}
 </div>

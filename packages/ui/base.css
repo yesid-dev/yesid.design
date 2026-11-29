@@ -640,3 +640,17 @@ pre, code, table {
 		height: 100%;
 	}
 }
+
+/* Product register defaults. `SiteRoot family="app" | "marketing"` syncs `<html data-family>`,
+   and any frame or subtree with `data-family` overrides its ancestors cleanly by CSS nesting. */
+[data-family='app'] {
+	--segmented-choice-font: var(--font-body);
+	--data-table-header-font: var(--font-body);
+	--site-footer-tagline-font: var(--font-body);
+}
+
+[data-family='marketing'] {
+	--segmented-choice-font: var(--font-mono);
+	--data-table-header-font: var(--font-mono);
+	--site-footer-tagline-font: var(--font-mono);
+}

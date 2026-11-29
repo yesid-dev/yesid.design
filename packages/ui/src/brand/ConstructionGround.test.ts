@@ -10,9 +10,12 @@ afterEach(() => {
 	vi.unstubAllGlobals();
 });
 
+const stubResizeObserver = () =>
+	vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
+
 describe('ConstructionGround structure and prop passthrough', () => {
 	it('passes layout, floodlight and lighting through to ConstructionProps', () => {
-		vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} });
+		stubResizeObserver();
 		const view = render(ConstructionGround, {
 			props: { layout: 'spread', floodlight: true, lighting: true },
 		});
@@ -26,7 +29,7 @@ describe('ConstructionGround structure and prop passthrough', () => {
 	});
 
 	it('renders fixtures on the same stage outside the moving ConstructionProps group', () => {
-		vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} });
+		stubResizeObserver();
 		const fixtures = html('<div data-testid="stationary-lamp">Lit lamp</div>');
 		const view = render(ConstructionGround, { props: { fixtures } });
 
@@ -42,7 +45,7 @@ describe('ConstructionGround structure and prop passthrough', () => {
 	});
 
 	it('owns revealAt and progress internally rather than accepting caller passthrough', async () => {
-		vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} });
+		stubResizeObserver();
 		// Type-level check: ConstructionGroundProps excludes revealAt and progress.
 		// @ts-expect-error ConstructionGround owns revealAt internally
 		const _badRevealAt: ConstructionGroundProps = { revealAt: document.createElement('div') };
@@ -52,7 +55,12 @@ describe('ConstructionGround structure and prop passthrough', () => {
 		expect(_badProgress).toBeDefined();
 
 		const root = document.createElement('div');
-		Object.defineProperties(root, { clientHeight: { value: 800 }, clientTop: { value: 2 } });
+		Object.defineProperties(root, {
+			clientHeight: { value: 800 },
+			clientTop: { value: 2 },
+			scrollTop: { value: 0, configurable: true },
+			scrollHeight: { value: 2000, configurable: true },
+		});
 		root.getBoundingClientRect = () => new DOMRect(0, 100, 1200, 804);
 
 		const externalMarker = document.createElement('div');
@@ -70,18 +78,43 @@ describe('ConstructionGround structure and prop passthrough', () => {
 		const stage = view.container.querySelector('[data-slot="construction-ground-stage"]')!;
 		stage.getBoundingClientRect = () => new DOMRect(0, 0, 1200, 240);
 
-		for (const [top, progress] of [[903, 0], [902, 0], [901, 1 / 240], [782, 0.5], [662, 1], [782, 0.5]]) {
-			floor.getBoundingClientRect = () => new DOMRect(0, top, 1200, 0);
+		// viewportTop = 102, viewportHeight = 800 -> 95% trigger is at bottom = 102 + 760 = 862.
+		// With scrollHeight = 2000, remaining travel > 200 -> range = viewportHeight * 0.25 = 200.
+		for (const [bottom, expected] of [
+			[902, 0],
+			[862, 0],
+			[812, 0.25],
+			[762, 0.5],
+			[662, 1],
+			[762, 0.5],
+		]) {
+			floor.getBoundingClientRect = () => new DOMRect(0, bottom - 240, 1200, 240);
 			root.dispatchEvent(new Event('scroll'));
 			await tick();
-			expect(Number(floor.style.getPropertyValue('--ground-progress'))).toBe(progress);
+			expect(Number(floor.style.getPropertyValue('--ground-progress'))).toBe(expected);
 		}
+
+		// Short footer below the ground: range clamps to remaining scroll travel so 1.0 lands at max scroll.
+		Object.defineProperty(root, 'scrollTop', { value: 300, configurable: true });
+		Object.defineProperty(root, 'scrollHeight', { value: 1200, configurable: true });
+		// footerTopDoc = (edge = 760) + 300 = 1060 -> remaining = 1200 - 1060 - 40 = 100 (< 200).
+		floor.getBoundingClientRect = () => new DOMRect(0, 812 - 240, 1200, 240); // edge = 710, distance = 50
+		Object.defineProperty(root, 'scrollTop', { value: 350, configurable: true }); // footerTopDoc = 1060
+		root.dispatchEvent(new Event('scroll'));
+		await tick();
+		expect(Number(floor.style.getPropertyValue('--ground-progress'))).toBeCloseTo(0.5, 4);
+
+		floor.getBoundingClientRect = () => new DOMRect(0, 762 - 240, 1200, 240); // edge = 660, distance = 100
+		Object.defineProperty(root, 'scrollTop', { value: 400, configurable: true }); // footerTopDoc = 1060 (max scroll)
+		root.dispatchEvent(new Event('scroll'));
+		await tick();
+		expect(Number(floor.style.getPropertyValue('--ground-progress'))).toBe(1);
 	});
 });
 
 describe('ConstructionGround focus and keyboard opening', () => {
 	it('opens synchronously when focus lands after the ground, but not before it', () => {
-		vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} });
+		stubResizeObserver();
 		const beforeBtn = document.createElement('button');
 		beforeBtn.textContent = 'Before';
 		const host = document.createElement('div');
@@ -108,7 +141,7 @@ describe('ConstructionGround focus and keyboard opening', () => {
 	});
 
 	it('opens on End always, and on PageDown or Space only when within two viewports', () => {
-		vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} });
+		stubResizeObserver();
 		vi.stubGlobal('innerHeight', 900);
 
 		const first = render(ConstructionGround);
@@ -146,7 +179,7 @@ describe('ConstructionGround fixtures marker', () => {
 		container.querySelector<HTMLElement>('[data-slot="construction-ground-floor"]')!;
 
 	it('marks only a ground with fixtures, whatever the reveal state', () => {
-		vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} });
+		stubResizeObserver();
 		const bare = render(ConstructionGround, { props: { layout: 'spread', floodlight: true } });
 		expect(floorOf(bare.container).hasAttribute('data-fixtures')).toBe(false);
 		fireEvent.keyDown(document, { key: 'End' });

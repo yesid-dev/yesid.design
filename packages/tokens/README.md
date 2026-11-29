@@ -33,7 +33,11 @@ Compact density is opt-in: set `data-density="compact"` on `<html>` or on a subt
 Svelte styles they need postcss-global-data and postcss-custom-media in the product's build.
 
 Use `--measure-listing` (`46rem`) for a single listing or results column, such as search results or
-a directory, between the lede (`34rem`) and body (`60rem`) measures.
+a directory, and `--measure-story` (`48rem`) for a narrative or detail story column, between the
+lede (`34rem`) and body (`60rem`) measures. Layout and construction-ground size tokens:
+`--size-detail-rail-max` (`36rem`), `--size-control-rail-width` (`clamp(16rem, 24vw, 22rem)`),
+`--size-support-rail-width` (`clamp(16rem, 18vw, 20rem)`), `--size-construction-ground` (`240px`),
+and `--size-construction-ground-compact` (`100px`).
 
 For ordinary reading, use these explicit roles. They retain their size inside compact-density
 subtrees. `text-body`, `text-small`, `text-mono` and `text-caption` also serve controls,

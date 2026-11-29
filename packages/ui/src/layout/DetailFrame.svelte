@@ -16,6 +16,7 @@
 	import type { HTMLAttributes } from 'svelte/elements';
 	import type { TocEntry } from '../brand/toc.js';
 	import type { SectionJump } from '../brand/section-jump.js';
+	import type { ProductFamily } from './product-family.js';
 
 	export type DetailFrameToc = {
 		entries: TocEntry[];
@@ -33,6 +34,8 @@
 	} & ({ openAria: string; closeAria: string } | { openAria?: never; closeAria?: never });
 
 	export interface DetailFrameProps extends Omit<HTMLAttributes<HTMLElement>, 'children'> {
+		/** Scopes the product register for this frame and its descendants. */
+		family?: ProductFamily;
 		/**
 		 * Rendered first, before the rule and the grid: the place for the page header and for an
 		 * opening that must come before both rails in the DOM and on phones.
@@ -60,8 +63,11 @@
 		leftMobile?: boolean;
 		/** Stacks the left rail above the center at every width. */
 		paneOwnedRail?: boolean;
-		/** Center track maximum in the three-column layout, such as `46rem` for reading. */
-		measure?: string;
+		/**
+		 * Center track maximum in the three-column layout: `'story'` caps the symmetric 1fr/2fr/1fr
+		 * story column at `--measure-story` (`48rem`), or pass any CSS length such as `46rem`.
+		 */
+		measure?: 'story' | (string & {});
 		/** Caps rails to the viewport and scrolls them internally. */
 		railScroll?: boolean;
 		toc?: DetailFrameToc;
@@ -77,10 +83,12 @@
 	import TocPill from '../brand/TocPill.svelte';
 
 	import { createSectionJump } from '../brand/section-jump.js';
+	import { productFamilyContext, provideProductFamily } from './product-family.js';
 
 	let {
+		family,
 		header,
-		rule = 'hazard',
+		rule,
 		toolbar,
 		summary,
 		mobileSummary,
@@ -99,6 +107,11 @@
 		style,
 		...rest
 	}: DetailFrameProps = $props();
+
+	const parentFamily = productFamilyContext();
+	const resolvedFamily = $derived(family ?? parentFamily?.());
+	provideProductFamily(() => resolvedFamily);
+	const resolvedRule = $derived(rule ?? (resolvedFamily === 'app' ? 'line' : 'hazard'));
 
 	// Without a header the rule is the frame's top edge; inside a PageSection the section boundary
 	// owns that edge (D22, `data-edge-rule` in base.css).
@@ -121,8 +134,10 @@
 
 	const hasLeft = $derived(Boolean(left || rail));
 	const pillEntries = $derived(toc ? (toc.pillEntries ?? toc.entries) : []);
+	const storyMeasure = $derived(measure === 'story');
+	const customMeasure = $derived(measure !== undefined && measure !== 'story' ? measure : undefined);
 	const frameStyle = $derived(
-		[measure ? `--detail-measure: ${measure}` : '', style ?? ''].filter(Boolean).join('; ') ||
+		[customMeasure ? `--detail-measure: ${customMeasure}` : '', style ?? ''].filter(Boolean).join('; ') ||
 			undefined,
 	);
 </script>
@@ -131,16 +146,17 @@
 	bind:this={frame}
 	{...rest}
 	data-slot="detail-shell"
+	data-family={family}
 	class={cn('detail-shell', className)}
 	style={frameStyle}
 >
 	{@render header?.()}
 
-	{#if rule === 'hazard'}
+	{#if resolvedRule === 'hazard'}
 		<Separator variant="hazard" class="detail-shell-tape detail-shell-rule" data-edge-rule={edgeRule} />
-	{:else if rule === 'dimension'}
+	{:else if resolvedRule === 'dimension'}
 		<Separator variant="dimension" class="detail-shell-dimension detail-shell-rule" data-edge-rule={edgeRule} />
-	{:else if rule === 'line'}
+	{:else if resolvedRule === 'line'}
 		<div class="detail-shell-line detail-shell-rule" data-slot="detail-shell-line" data-edge-rule={edgeRule} aria-hidden="true"></div>
 	{/if}
 
@@ -162,7 +178,8 @@
 		class:detail-shell-grid--two={hasLeft && !right}
 		class:detail-shell-grid--right={!hasLeft && Boolean(right)}
 		class:detail-shell-grid--pane-owned={paneOwnedRail}
-		class:detail-shell-grid--measured={Boolean(measure)}
+		class:detail-shell-grid--measured={Boolean(customMeasure)}
+		class:detail-shell-grid--story={storyMeasure}
 		class:detail-shell-grid--scroll={railScroll}
 	>
 		{#if rail}
@@ -214,7 +231,7 @@
 <style>
 	.detail-shell {
 		--detail-grid-gap: 2rem;
-		--detail-rail-width: clamp(16rem, 24vw, 22rem);
+		--detail-rail-width: var(--size-control-rail-width);
 		--detail-center-max: var(--container-content);
 		--detail-rail-sticky-top: var(--detail-rail-top, var(--chrome-offset, 0px));
 		display: block;
@@ -288,6 +305,13 @@
 			);
 		}
 
+		.detail-shell:has(> .detail-shell-grid--three.detail-shell-grid--story) {
+			--detail-center-width: min(
+				var(--measure-story),
+				(100% - 2 * var(--space-page-x) - 2 * var(--detail-grid-gap)) / 2
+			);
+		}
+
 		.detail-shell-mobile-summary {
 			display: none;
 		}
@@ -309,6 +333,10 @@
 
 		.detail-shell-grid--three.detail-shell-grid--measured {
 			grid-template-columns: minmax(12rem, 1fr) minmax(0, var(--detail-measure)) minmax(12rem, 1fr);
+		}
+
+		.detail-shell-grid--three.detail-shell-grid--story {
+			grid-template-columns: minmax(0, 1fr) minmax(0, min(var(--measure-story), (100% - 2 * var(--detail-grid-gap)) / 2)) minmax(0, 1fr);
 		}
 
 		.detail-shell-grid--right {

@@ -62,8 +62,14 @@
 	import { Separator } from '../primitives/separator/index.js';
 	import StatusDot from '../brand/StatusDot.svelte';
 	import { FOOTER_BALANCE_READY, observeFooterBalance } from './footer-balance.js';
+	import { productFamilyContext } from './product-family.js';
 
-	let { brand, tagline, groups, statusStart, statusPrefix, liveLabel, edge = 'street' }: SiteFooterProps = $props();
+	let { brand, tagline, groups, statusStart, statusPrefix, liveLabel, edge }: SiteFooterProps = $props();
+
+	const parentFamily = productFamilyContext();
+	const resolvedEdge = $derived<SiteFooterEdge>(
+		edge ?? (parentFamily?.() === 'app' ? 'none' : 'street'),
+	);
 
 	// Decorative only (D22). One object because Svelte's checker flags `aria-hidden` beside
 	// `role="none"`, a valid ARIA pair.
@@ -103,9 +109,9 @@
 	class="relative z-[var(--z-content)] bg-[var(--muted)]"
 	style="--footer-groups: {groups.length};"
 >
-	{#if edge === 'hazard'}
+	{#if resolvedEdge === 'hazard'}
 		<Separator variant="hazard" hazardSize="sm" class="footer-hazard-edge" data-slot="footer-hazard-edge" />
-	{:else if edge === 'street'}
+	{:else if resolvedEdge === 'street'}
 		<div class="footer-street-edge" data-slot="footer-street-edge" {...decorativeAttributes}></div>
 	{/if}
 	<div
@@ -165,6 +171,9 @@
 
 	.footer-columns {
 		grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+	}
+	.footer-brand > span:last-child {
+		font-family: var(--site-footer-tagline-font, var(--font-mono));
 	}
 	:global(:is([data-slot='app-frame'][data-rail-layout='compact'], :root[data-app-frame-rails='compact'] [data-slot='app-frame']:not([data-rail-layout]))) .footer-columns {
 		padding-block: var(--space-card-gap);

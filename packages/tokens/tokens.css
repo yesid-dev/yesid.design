@@ -72,12 +72,18 @@
   --tracking-wide: 0.05em;
   --tracking-eyebrow: 0.1em;
   --measure-body: 60rem;
+  --measure-story: 48rem;
   --measure-listing: 46rem;
   --measure-lede: 34rem;
   --measure-notice: 28rem;
   --measure-display: 28ch;
   --strip-h: 68px;
   --size-tap-min: 44px;
+  --size-detail-rail-max: 36rem;
+  --size-control-rail-width: clamp(16rem, 24vw, 22rem);
+  --size-support-rail-width: clamp(16rem, 18vw, 20rem);
+  --size-construction-ground: 240px;
+  --size-construction-ground-compact: 100px;
   --space-page-x: clamp(1.5rem, 4vw, 5rem);
   --space-section-y: clamp(3rem, 8vw, 6rem);
   --space-card-gap: clamp(1rem, 2vw, 1.5rem);
