@@ -49,6 +49,8 @@ for (const fixed of [true, false]) {
 				await input.press('ArrowDown');
 			}
 			await expect(listbox).toBeVisible();
+			await expect(listbox).toHaveAttribute('data-lenis-prevent', '');
+			await expect(listbox).toHaveCSS('overscroll-behavior-y', 'contain');
 			await expect.poll(async () => (await placement(listbox)).gap).toBeCloseTo(6, 0);
 			const opened = await placement(listbox);
 			expect(opened.scrollY, 'opening preserves document scroll').toBe(initialScroll);

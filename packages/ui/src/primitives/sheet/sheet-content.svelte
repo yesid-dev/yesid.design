@@ -137,7 +137,10 @@
 	{@render children?.()}
 	{#if !modal}<SheetPrimitive.Close bind:ref={dismiss} hidden tabindex={-1} aria-hidden="true" />{/if}
 	{#if showCloseButton}
-		<SheetPrimitive.Close class="ring-offset-background focus-visible:ring-ring text-muted-foreground hover:text-foreground absolute top-0.5 right-0.5 inline-flex size-11 items-center justify-center rounded-sm opacity-80 transition-opacity hover:opacity-100 focus-visible:ring-2 focus-visible:ring-offset-0 focus-visible:outline-none disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4">
+		<SheetPrimitive.Close
+			data-slot="sheet-close"
+			class="ring-offset-background focus-visible:ring-ring text-muted-foreground hover:text-foreground absolute top-0.5 right-0.5 z-10 inline-flex size-11 cursor-pointer items-center justify-center rounded-sm opacity-80 transition-opacity hover:opacity-100 focus-visible:ring-2 focus-visible:ring-offset-0 focus-visible:outline-none disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
+		>
 			<XIcon aria-hidden="true" /><span class="sr-only">{closeLabel}</span>
 		</SheetPrimitive.Close>
 	{/if}

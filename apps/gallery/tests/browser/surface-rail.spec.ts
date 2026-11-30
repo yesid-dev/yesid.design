@@ -113,13 +113,34 @@ test('Controls keep their input, scroll position and focus across presentations'
 	await expect(dialog).toHaveAttribute('aria-modal', 'true');
 	await expect(dialog.getByText('Presentation: mobile')).toBeVisible();
 	const close = dialog.getByRole('button', { name: 'Close controls', exact: true });
+	const handle = dialog.getByRole('slider', { name: 'Controls' });
+	const scrollBody = dialog.locator('[data-slot="surface-rail-body"]');
 	await expect(close).toBeFocused();
 	await expect(close).toBeInViewport({ ratio: 1 });
+	await expect(close).toHaveAttribute('data-slot', 'surface-rail-close');
+	await expect(panel).toHaveCSS('box-shadow', 'none');
+	const carrier = page.locator('.surface-rail-carrier');
 	await expect.poll(async () => {
 		const [sheetBox, pillBox] = await Promise.all([dialog.boundingBox(), pill.boundingBox()]);
 		return pillBox!.y - sheetBox!.y - sheetBox!.height;
 	}).toBeCloseTo(4, 0);
-	expect((await dialog.boundingBox())!.height).toBeLessThanOrEqual(844 * 0.7);
+	await expect.poll(async () => {
+		const [sheetBox, carrierBox] = await Promise.all([dialog.boundingBox(), carrier.boundingBox()]);
+		return carrierBox!.width - sheetBox!.width;
+	}).toBeCloseTo(12, 0);
+	const initialBox = (await dialog.boundingBox())!;
+	expect(initialBox.height).toBeLessThanOrEqual(844 * 0.7);
+
+	// Draggable / keyboard-resizable top handle expands to tall (up to 88dvh) and compact (42dvh).
+	await handle.focus();
+	await page.keyboard.press('ArrowUp');
+	await expect(dialog).toHaveAttribute('data-detent', 'tall');
+	await expect.poll(async () => (await dialog.boundingBox())!.height).toBeGreaterThan(844 * 0.72);
+	await page.keyboard.press('Home');
+	await expect(dialog).toHaveAttribute('data-detent', 'compact');
+	await expect.poll(async () => (await dialog.boundingBox())!.height).toBeLessThan(initialBox.height - 20);
+	await page.keyboard.press('ArrowUp');
+	await expect(dialog).toHaveAttribute('data-detent', 'mid');
 
 	const body = page.locator('body');
 	const userSelect = await body.evaluate((element) => element.style.userSelect);
@@ -139,7 +160,7 @@ test('Controls keep their input, scroll position and focus across presentations'
 	await page.keyboard.press('Tab');
 	await expect(dialog.getByRole('button', { name: 'Close controls', exact: true })).toBeFocused();
 	await last.focus();
-	const scrollTop = await dialog.evaluate((element) => element.scrollTop);
+	const scrollTop = await scrollBody.evaluate((element) => element.scrollTop);
 	expect(scrollTop).toBeGreaterThan(0);
 	await page.keyboard.press('Escape');
 	await expect(panel).toBeHidden();
@@ -149,7 +170,7 @@ test('Controls keep their input, scroll position and focus across presentations'
 	await expect(input).toHaveValue('Morning service');
 	await expect(last).toBeFocused();
 	await expect(last).toBeInViewport({ ratio: 1 });
-	expect(await dialog.evaluate((element) => element.scrollTop)).toBe(scrollTop);
+	expect(await scrollBody.evaluate((element) => element.scrollTop)).toBe(scrollTop);
 	await last.click();
 	await expect(page).toHaveURL(/#last-section$/);
 	await expect(panel).toBeHidden();
@@ -247,4 +268,38 @@ test('Controls show and hide without animation @motion', async ({ page }) => {
 	await expect(panel).toBeHidden();
 	await expect(panel).toHaveCSS('transition-duration', '0s');
 	await expect(pill).toBeFocused();
+});
+
+test('slow-dragging a pill-backed Controls sheet to a capped ceiling lands on tall', async ({ page }) => {
+	await openLongReport(page);
+	// Cap --surface-rail-max-height below the uncapped mid/tall midpoint (0.78 * 844 = 658.3px).
+	await page.addStyleTag({
+		content: '[data-slot="surface-rail-mobile"] { --surface-rail-sheet-clearance: 132px !important; --chrome-offset: 132px !important; }',
+	});
+	const pill = page.locator('.surface-rail-pill');
+	const dialog = page.getByRole('dialog', { name: 'Controls' });
+	const handle = dialog.getByRole('slider', { name: 'Controls' });
+
+	await pill.click();
+	await expect(dialog).toHaveAttribute('data-detent', 'mid');
+	await expect.poll(async () => {
+		const [sheetBox, pillBox] = await Promise.all([dialog.boundingBox(), pill.boundingBox()]);
+		return pillBox!.y - sheetBox!.y - sheetBox!.height;
+	}).toBeCloseTo(4, 0);
+
+	const midBox = (await dialog.boundingBox())!;
+	const handleBox = (await handle.boundingBox())!;
+	const startX = handleBox.x + handleBox.width / 2;
+	const startY = handleBox.y + handleBox.height / 2;
+
+	// Drag slowly up to the 644px ceiling and settle so release velocity is 0 (no flick assist).
+	await page.mouse.move(startX, startY);
+	await page.mouse.down();
+	await page.mouse.move(startX, startY - 80, { steps: 10 });
+	await page.waitForTimeout(120);
+	await page.mouse.up();
+
+	await expect(dialog).toHaveAttribute('data-detent', 'tall');
+	await expect.poll(async () => (await dialog.boundingBox())!.height).toBeGreaterThan(midBox.height + 20);
+	expect((await dialog.boundingBox())!.height).toBeLessThan(844 * 0.78);
 });

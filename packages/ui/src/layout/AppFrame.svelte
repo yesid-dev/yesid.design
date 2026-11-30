@@ -5,11 +5,17 @@
 	export interface AppFrameProps {
 		header: Snippet;
 		controls?: Snippet;
-		controlsRail?: Pick<SurfaceRailProps, 'rail' | 'label' | 'summary' | 'openAria' | 'closeAria' | 'mobileVisible'>;
+		controlsRail?: Pick<
+			SurfaceRailProps,
+			'rail' | 'label' | 'summary' | 'openAria' | 'closeAria' | 'mobileVisible' | 'showPill' | 'open' | 'onOpenChange' | 'detent' | 'ondetentchange' | 'handleLabel'
+		>;
 		children: Snippet;
 		footer?: Snippet;
 		mainLabel?: string;
-		evidence?: Pick<SurfaceRailProps, 'rail' | 'label' | 'openAria' | 'closeAria' | 'summary' | 'mobileVisible'>;
+		evidence?: Pick<
+			SurfaceRailProps,
+			'rail' | 'label' | 'openAria' | 'closeAria' | 'summary' | 'mobileVisible' | 'showPill' | 'open' | 'onOpenChange' | 'detent' | 'ondetentchange' | 'handleLabel'
+		>;
 		fullViewport?: boolean;
 		/** Measured header and controls height in CSS pixels. Bind to use outside the frame. */
 		chromeHeight?: number;
@@ -18,9 +24,7 @@
 
 <script lang="ts">
 	import { setContext } from 'svelte';
-	import { buttonVariants } from '../primitives/button/button.svelte';
 	import SurfaceRail from './SurfaceRail.svelte';
-	import type { SurfaceRailContext } from './SurfaceRail.svelte';
 	import { FRAME_RAIL_MIN_REM, frameRailLayout } from './frame-rail-layout.js';
 
 	let { header, controls, controlsRail, children, footer, mainLabel, evidence, fullViewport = false, chromeHeight = $bindable() }: AppFrameProps = $props();
@@ -101,8 +105,8 @@
 		const bottomProperty = 'scroll-padding-block-end';
 		const previousBottom = scroller.style.getPropertyValue(bottomProperty);
 		const bottomPriority = scroller.style.getPropertyPriority(bottomProperty);
-		const hasMobileRail = (controlsRail && controlsRail.mobileVisible !== false)
-			|| (evidence && evidence.mobileVisible !== false);
+		const hasMobileRail = (controlsRail && controlsRail.mobileVisible !== false && controlsRail.showPill !== false)
+			|| (evidence && evidence.mobileVisible !== false && evidence.showPill !== false);
 		const compactPadding = pairedRails === false && hasMobileRail && frameBody
 			? getComputedStyle(frameBody).getPropertyValue('--app-frame-compact-clearance').trim()
 			: '';
@@ -151,22 +155,7 @@
 		style:--surface-rail-right={fullViewport && !pairedRails ? `${mainGutters.right}px` : undefined}
 	>
 		{#if controlsRail}
-			<SurfaceRail {...controlsRail} class="app-frame-controls-rail">
-				{#snippet rail(context: SurfaceRailContext)}
-					<div class="app-frame-close-controls">
-						<button
-							type="button"
-							data-slot="button"
-							data-rail-initial-focus
-							class={buttonVariants({ variant: 'outline' })}
-							onclick={context.closeSheet}
-						>
-							{controlsRail.closeAria}
-						</button>
-					</div>
-					{@render controlsRail.rail(context)}
-				{/snippet}
-			</SurfaceRail>
+			<SurfaceRail {...controlsRail} class="app-frame-controls-rail" />
 		{/if}
 		<main bind:this={frameMain} id="main" class="app-frame-main" aria-label={mainLabel} tabindex="-1" data-lenis-prevent={fullViewport ? '' : undefined}>
 			{@render children()}
@@ -215,18 +204,6 @@
 		block-size: 1px;
 		visibility: hidden;
 		pointer-events: none;
-	}
-	.app-frame-close-controls { display: none; }
-	:global(.surface-rail-sheet) .app-frame-close-controls { display: flex; justify-content: flex-end; }
-	.app-frame-close-controls button {
-		min-block-size: var(--size-tap-min);
-		min-inline-size: var(--size-tap-min);
-		max-inline-size: 100%;
-		height: auto;
-		padding-block: 0.5rem;
-		white-space: normal;
-		overflow-wrap: anywhere;
-		transition: none;
 	}
 	/* base.css clips the root's inline overflow. A root overflow other than visible keeps body's
 	   overflow off the viewport, so the scroll lock behind the SiteHeader menu and the sheets
@@ -339,17 +316,17 @@
 	.app-frame-body > :global([data-slot='surface-rail-mobile'][data-present='false']) {
 		z-index: calc(var(--z-sheet) - 1);
 	}
-	.app-frame:has(.app-frame-body > :global([data-slot='surface-rail-mobile'])) > :is(.app-frame-chrome, .app-frame-body) {
+	.app-frame:has(.app-frame-body > :global([data-slot='surface-rail-mobile'][data-pill='true'])) > :is(.app-frame-chrome, .app-frame-body) {
 		--app-frame-compact-clearance: var(--floating-pill-clearance);
 		--app-frame-main-min: max(var(--size-tap-min), calc(var(--app-frame-compact) * var(--app-frame-compact-clearance)));
 	}
-	.app-frame:has(.app-frame-body > :global([data-slot='surface-rail-mobile']) ~ :global([data-slot='surface-rail-mobile'])) > :is(.app-frame-chrome, .app-frame-body) {
+	.app-frame:has(.app-frame-body > :global([data-slot='surface-rail-mobile'][data-pill='true']) ~ :global([data-slot='surface-rail-mobile'][data-pill='true'])) > :is(.app-frame-chrome, .app-frame-body) {
 		--app-frame-compact-clearance: calc(var(--floating-pill-clearance) + max(3.25rem, 52px));
 	}
-	.app-frame-body > :global([data-slot='surface-rail-mobile']) ~ :global([data-slot='surface-rail-mobile']) {
+	.app-frame-body > :global([data-slot='surface-rail-mobile'][data-pill='true']) ~ :global([data-slot='surface-rail-mobile'][data-pill='true']) {
 		--surface-rail-stack-offset: calc(var(--app-frame-compact) * max(3.25rem, 52px));
 	}
-	.full-viewport .app-frame-body:has(> :global([data-slot='surface-rail-mobile'])) .app-frame-main {
+	.full-viewport .app-frame-body:has(> :global([data-slot='surface-rail-mobile'][data-pill='true'])) .app-frame-main {
 		scroll-padding-block-end: calc(var(--app-frame-compact) * var(--app-frame-main-min));
 	}
 </style>

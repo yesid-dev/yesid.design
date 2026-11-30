@@ -31,8 +31,8 @@
 
 ## Direct public assets
 
-- `./tokens.json` — direct asset `./tokens.json` (`default`), sha256 `822ed88307a753853913b6c8a7bc1a232f89d9be00b7aef8ee53a3ea7fc9ec2c`
-- `./tokens.css` — direct asset `./tokens.css` (`default`), sha256 `8b2f8070c5ff284db71cbd999a8c9ba6ec5962619bcd3251edcd4c242d978a5e`
+- `./tokens.json` — direct asset `./tokens.json` (`default`), sha256 `86db0a84cb49ae054b09a647e3428607d9d5477f874c4ca1dbed8325a78b9ed6`
+- `./tokens.css` — direct asset `./tokens.css` (`default`), sha256 `d900e0e9bf76d94b59810baea027f3e37a9eac06d98898d236d6a57f6360797d`
 - `./theme.css` — direct asset `./theme.css` (`default`), sha256 `a19d555000d7b9d0129c81f0ca4478805dfebf10f2d159913e21c9fbdf09a5b3`
 - `./fonts.css` — direct asset `./fonts.css` (`default`), sha256 `a178259a046e1a0f59ab8dc6056568befb1b9addb19541bd66f648b7f42a844d`
 

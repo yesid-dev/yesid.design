@@ -128,13 +128,13 @@ select {
 	scroll-padding-top: var(--chrome-clearance-top, var(--nav-clearance));
 }
 @media (max-width: 1023.98px) {
-	.chrome-clearance:has(:is(.toc-pill-container, [data-slot='surface-rail-mobile'])) {
+	.chrome-clearance:has(:is(.toc-pill-container, [data-slot='surface-rail-mobile']:not([data-pill='false']))) {
 		scroll-padding-bottom: var(--floating-pill-clearance);
 	}
-	.chrome-clearance:has(.toc-pill-container):has([data-slot='surface-rail-mobile']) {
+	.chrome-clearance:has(.toc-pill-container):has([data-slot='surface-rail-mobile']:not([data-pill='false'])) {
 		scroll-padding-bottom: var(--floating-pill-stack-clearance);
 	}
-	.chrome-clearance:has([data-slot='app-frame'] [data-slot='surface-rail-mobile'] ~ [data-slot='surface-rail-mobile']) {
+	.chrome-clearance:has([data-slot='app-frame'] [data-slot='surface-rail-mobile']:not([data-pill='false']) ~ [data-slot='surface-rail-mobile']:not([data-pill='false'])) {
 		scroll-padding-bottom: calc(var(--floating-pill-clearance) + max(3.25rem, 52px));
 	}
 }

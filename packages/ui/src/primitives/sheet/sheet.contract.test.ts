@@ -77,6 +77,19 @@ describe('Sheet content contract', () => {
 		expect(screen.queryByText('Close')).toBeNull();
 	});
 
+	it.each([
+		['bottom'],
+		['center'],
+		[{ base: 'bottom', md: 'center' }],
+	] as const)('renders a single top-right X close control for side %j when showCloseButton is true', (side) => {
+		render(SheetContractFixture, { props: { showCloseButton: true, side, closeLabel: 'Close dialog' } });
+		const dialog = screen.getByRole('dialog');
+		const closeButton = screen.getByRole('button', { name: 'Close dialog' });
+		expect(closeButton.dataset.slot).toBe('sheet-close');
+		expect(closeButton.querySelector('svg')).not.toBeNull();
+		expect(dialog.className).toContain('[&_[data-slot=sheet-header]]:pr-12');
+	});
+
 	it('tears down an open dismissible layer without stale reactive work', async () => {
 		const warning = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
 		try {

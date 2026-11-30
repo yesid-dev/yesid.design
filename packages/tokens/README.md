@@ -34,7 +34,9 @@ Svelte styles they need postcss-global-data and postcss-custom-media in the prod
 
 Use `--measure-listing` (`46rem`) for a single listing or results column, such as search results or
 a directory, and `--measure-story` (`48rem`) for a narrative or detail story column, between the
-lede (`34rem`) and body (`60rem`) measures. Layout and construction-ground size tokens:
+lede (`34rem`) and body (`60rem`) measures. `--space-page-x` uses `clamp(0.75rem, 3.5vw, 5rem)` so
+mobile cards gain horizontal width while preserving edge breathing room. Layout and
+construction-ground size tokens:
 `--size-detail-rail-max` (`36rem`), `--size-control-rail-width` (`clamp(16rem, 24vw, 22rem)`),
 `--size-support-rail-width` (`clamp(16rem, 18vw, 20rem)`), `--size-construction-ground` (`240px`),
 and `--size-construction-ground-compact` (`100px`).

@@ -14,6 +14,7 @@ export function sheetDrag(node: HTMLElement, read: () => {
 	detents: readonly SheetDetent[];
 	change: (index: number) => void;
 	height: (height: number | undefined) => void;
+	maxHeight?: () => number | undefined;
 }) {
 	let drag: { id: number; y: number; start: number; heights: number[]; active: boolean; samples: { y: number; t: number }[] } | undefined;
 	let suppressClick = false;
@@ -21,8 +22,14 @@ export function sheetDrag(node: HTMLElement, read: () => {
 		if (read().detents.length < 2) return;
 		if (!e.isPrimary || e.button !== 0 || !(e.target instanceof Element) || excluded(e.target, node)) return;
 		validateDetents(read().detents);
+		const rawHeights = resolveHeights(read().detents, window.innerHeight);
+		const ceiling = read().maxHeight?.();
+		const heights =
+			ceiling !== undefined && Number.isFinite(ceiling) && ceiling > 0
+				? rawHeights.map((stop) => Math.min(stop, ceiling))
+				: rawHeights;
 		drag = { id: e.pointerId, y: e.clientY, start: node.getBoundingClientRect().height,
-			heights: resolveHeights(read().detents, window.innerHeight), active: false,
+			heights, active: false,
 			samples: [{ y: e.clientY, t: e.timeStamp }] };
 		suppressClick = false;
 	}
@@ -44,7 +51,8 @@ export function sheetDrag(node: HTMLElement, read: () => {
 		if (e.type === 'pointerup') {
 			const sample = current.samples.find(s => e.timeStamp - s.t <= 100);
 			const velocity = sample && e.timeStamp > sample.t ? (sample.y - e.clientY) / (e.timeStamp - sample.t) : 0;
-			read().change(snapIndex(current.heights, current.start + current.y - e.clientY, velocity));
+			const clamped = Math.max(current.heights[0], Math.min(current.heights.at(-1)!, current.start + current.y - e.clientY));
+			read().change(snapIndex(current.heights, clamped, velocity));
 		}
 		read().height(undefined);
 	}

@@ -112,16 +112,19 @@ rounded:
   pill: "9999px"
 
 spacing:
-  "page-x": "clamp(1.5rem, 4vw, 5rem)"
+  "page-x": "clamp(0.75rem, 3.5vw, 5rem)"
   "section-y": "clamp(3rem, 8vw, 6rem)"
   "card-gap": "clamp(1rem, 2vw, 1.5rem)"
 
 components:
+  ActionBar: {}
+  ActionButton: {}
   AnswerLead: {}
   BlueprintShell: {}
   ChevronToggle: {}
   CodeBlock: {}
   CollapsibleSection: {}
+  CopyButton: {}
   CornerMarks: {}
   CornerMeta: {}
   ConstructionFloodlight: {}
@@ -291,7 +294,7 @@ Borders use semantic tokens (`border`, `border-subtle`, `border-strong`).
 
 ## Components
 
-See `@yesid/ui/brand` (41 components: `AnswerLead`, `BlueprintShell`, `ChevronToggle`, `CodeBlock`, `CollapsibleSection`, `CornerMarks`, `CornerMeta`, `ConstructionFloodlight`, `ConstructionGround`, `ConstructionProps`, `ErrorIllustration`, `FilterGroup`, `FilterSection`, `FilterSummary`, `ManifestoCanvas`, `MetricDisplay`, `MetroStation`, `ProductBrand`, `RailTitle`, `RoutePlate`, `SectionsToggle`, `SearchInput`, `SectionHeading`, `SliderButton`, `SectionIcon`, `SectionLabel`, `SegmentedChoice`, `StatusDot`, `Stamp`, `StatusMark`, `StopLabel`, `TerminalCursor`, `TerminalPanel`, `ThemeToggle`, `TocBadge`, `TocNav`, `TocPill`, `ToggleChip`, `Wordmark`, `HeadingPermalink`, `LanguageToggle`) and
+See `@yesid/ui/brand` (44 components: `ActionBar`, `ActionButton`, `AnswerLead`, `BlueprintShell`, `ChevronToggle`, `CodeBlock`, `CollapsibleSection`, `CopyButton`, `CornerMarks`, `CornerMeta`, `ConstructionFloodlight`, `ConstructionGround`, `ConstructionProps`, `ErrorIllustration`, `FilterGroup`, `FilterSection`, `FilterSummary`, `ManifestoCanvas`, `MetricDisplay`, `MetroStation`, `ProductBrand`, `RailTitle`, `RoutePlate`, `SectionsToggle`, `SearchInput`, `SectionHeading`, `SliderButton`, `SectionIcon`, `SectionLabel`, `SegmentedChoice`, `StatusDot`, `Stamp`, `StatusMark`, `StopLabel`, `TerminalCursor`, `TerminalPanel`, `ThemeToggle`, `TocBadge`, `TocNav`, `TocPill`, `ToggleChip`, `Wordmark`, `HeadingPermalink`, `LanguageToggle`) and
 14 primitive subpaths (`@yesid/ui/badge`, `@yesid/ui/button`, `@yesid/ui/card`, `@yesid/ui/collapsible`, `@yesid/ui/combobox`, `@yesid/ui/footer`, `@yesid/ui/resizable`, `@yesid/ui/scroll-area`, `@yesid/ui/separator`, `@yesid/ui/sheet`, `@yesid/ui/skeleton`, `@yesid/ui/switch`, `@yesid/ui/tabs`, `@yesid/ui/tooltip`). Design-system documentation:
 the public `@yesid/ui` package documentation and the living Gallery.
 

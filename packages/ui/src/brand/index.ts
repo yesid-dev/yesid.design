@@ -1,3 +1,9 @@
+export { default as ActionBar } from './ActionBar.svelte';
+export type { ActionBarLayout, ActionBarProps } from './ActionBar.svelte';
+
+export { default as ActionButton } from './ActionButton.svelte';
+export type { ActionButtonProps, ActionButtonSize, ActionButtonTone } from './ActionButton.svelte';
+
 export { default as AnswerLead } from './AnswerLead.svelte';
 export type { AnswerLeadProps } from './AnswerLead.svelte';
 
@@ -12,6 +18,9 @@ export type { CodeBlockCopyLabels, CodeBlockProps } from './CodeBlock.svelte';
 
 export { default as CollapsibleSection } from './CollapsibleSection.svelte';
 export type { CollapsibleSectionProps } from './CollapsibleSection.svelte';
+
+export { default as CopyButton } from './CopyButton.svelte';
+export type { CopyButtonProps, CopyButtonResult } from './CopyButton.svelte';
 
 export { default as CornerMarks } from './CornerMarks.svelte';
 export type { CornerMarksProps } from './CornerMarks.svelte';

@@ -85,4 +85,13 @@ describe('TocPill', () => {
 		expect(pill.textContent?.replace(/\s+/g, ' ').trim()).toBe('Overview');
 		expect(pill.getAttribute('aria-label')).toBe('Overview · Table of contents');
 	});
+
+	it('offsets TocPill only for rails rendering a floating pill while still hiding for any open sheet', async () => {
+		const { readFileSync } = await import('node:fs');
+		const { resolve } = await import('node:path');
+		const source = readFileSync(resolve(process.cwd(), 'src/brand/TocPill.svelte'), 'utf8');
+		expect(source).toContain(":global(html:has([data-slot='surface-rail-mobile']:not([data-pill='false'])) .toc-pill-container)");
+		expect(source).toContain(":global(html:has([data-slot='surface-rail-mobile'][data-open='true']) .toc-pill-container)");
+		expect(source).toContain(":global(html:has(.toc-pill-container):has([data-slot='surface-rail-mobile']:not([data-pill='false'])) .section-header)");
+	});
 });

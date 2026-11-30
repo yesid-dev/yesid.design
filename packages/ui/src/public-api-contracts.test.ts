@@ -35,9 +35,12 @@ import {
 	type SheetTriggerProps,
 } from '@yesid/ui/sheet';
 import {
+	ActionBar,
+	ActionButton,
 	ChevronToggle,
 	CodeBlock,
 	CollapsibleSection,
+	CopyButton,
 	CornerMarks,
 	ErrorIllustration,
 	FilterGroup,
@@ -57,8 +60,11 @@ import {
 	TocNav,
 	TocPill,
 	filterCountText,
+	type ActionBarProps,
+	type ActionButtonProps,
 	type CodeBlockProps,
 	type CollapsibleSectionProps,
+	type CopyButtonProps,
 	type ErrorIllustrationProps,
 	type FilterGroupProps,
 	type FilterSectionProps,
@@ -450,6 +456,15 @@ describe('public UI prop contracts', () => {
 	it('keeps component bindings and named exports explicit', () => {
 		expectTypeOf<BindingsOf<typeof Button>>().toEqualTypeOf<'ref'>();
 		expectTypeOf<BindingsOf<typeof Badge>>().toEqualTypeOf<'ref'>();
+		expectTypeOf<BindingsOf<typeof ActionBar>>().toEqualTypeOf<''>();
+		expectTypeOf<BindingsOf<typeof ActionButton>>().toEqualTypeOf<'ref'>();
+		expectTypeOf<BindingsOf<typeof CopyButton>>().toEqualTypeOf<''>();
+		const actionBarProps: ActionBarProps = { label: 'Actions', layout: 'even-mobile', children: ignoredChildren };
+		const actionButtonProps: ActionButtonProps = { tone: 'confirmed', size: 'compact', children: ignoredChildren };
+		const copyButtonProps: CopyButtonProps = { text: 'https://example.com', label: 'Copy link', copiedLabel: 'Copied' };
+		expect(actionBarProps.layout).toBe('even-mobile');
+		expect(actionButtonProps.tone).toBe('confirmed');
+		expect(copyButtonProps.copiedLabel).toBe('Copied');
 		expectTypeOf<BindingsOf<typeof SearchInput>>().toEqualTypeOf<'value' | 'ref'>();
 		expectTypeOf<BindingsOf<typeof FilterGroup>>().toEqualTypeOf<''>();
 		expectTypeOf<BindingsOf<typeof FilterSection>>().toEqualTypeOf<''>();

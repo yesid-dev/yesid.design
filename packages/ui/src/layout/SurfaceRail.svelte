@@ -1,13 +1,15 @@
 <!--
-  A page's controls rail. It is sticky in a wide layout and becomes a floating pill when compact.
-  AppFrame supplies its container breakpoint; a standalone rail uses the viewport. The same rail
-  element stays mounted in both presentations, so its state survives. `rail` receives `closeSheet` and the current
-  `presentation`; a hash link inside the open sheet closes it.
+  A page's controls rail. It is sticky in a wide layout and becomes a draggable bottom sheet when
+  compact, opened by its floating pill (or controlled via `open` / `openSheet()` when `showPill` is
+  false). AppFrame supplies its container breakpoint; a standalone rail uses the viewport. The same
+  rail element stays mounted in both presentations, so its state survives. `rail` receives
+  `closeSheet` and the current `presentation`; a hash link inside the open sheet closes it.
 -->
 <script lang="ts" module>
 	import type { Snippet } from 'svelte';
 
 	export type SurfaceRailPresentation = 'desktop' | 'mobile';
+	export type SurfaceRailDetent = 'compact' | 'mid' | 'tall';
 
 	export interface SurfaceRailContext {
 		closeSheet: () => void;
@@ -21,21 +23,42 @@
 		summary?: string;
 		openAria: string;
 		closeAria: string;
-		/** Hides the pill (and closes the sheet) while false. */
+		/** Hides the pill and closes the mobile sheet while false. */
 		mobileVisible?: boolean;
+		/** Renders the default floating mobile pill. Set false when a caller owns the trigger. */
+		showPill?: boolean;
+		/** Controlled or bindable mobile sheet open state. */
+		open?: boolean;
+		/** Fired when the mobile sheet opens or closes. */
+		onOpenChange?: (open: boolean) => void;
+		/** Active mobile sheet height detent. Defaults to 'mid'. */
+		detent?: SurfaceRailDetent;
+		/** Fired when the user drags or keys the mobile sheet to a new detent. */
+		ondetentchange?: (detent: SurfaceRailDetent) => void;
+		/** Accessible label for the draggable top resize handle. Defaults to `label`. */
+		handleLabel?: string;
 		class?: string;
 	}
 </script>
 
 <script lang="ts">
 	import { getContext, onMount, tick } from 'svelte';
+	import XIcon from '@lucide/svelte/icons/x';
 	import { scrollChain } from '@yesid/motion/actions';
 	import { cn } from '../cn/index.js';
 	import ChevronToggle from '../brand/ChevronToggle.svelte';
 	import { Dialog } from 'bits-ui';
 	import { desktop } from '../state/desktop.js';
+	import { type SheetDetent } from '../primitives/sheet/detents.js';
+	import { sheetDrag } from '../primitives/sheet/drag.js';
 	import { frameRailLayout } from './frame-rail-layout.js';
 	import { hideRailBackground } from './rail-modal-background.js';
+
+	const RAIL_DETENTS: readonly (SheetDetent & { id: SurfaceRailDetent; dvh: string })[] = [
+		{ id: 'compact', size: '42%', dvh: '42dvh', label: '42%' },
+		{ id: 'mid', size: '68%', dvh: '68dvh', label: '68%' },
+		{ id: 'tall', size: '88%', dvh: '88dvh', label: '88%' },
+	];
 
 	let {
 		rail,
@@ -44,23 +67,76 @@
 		openAria,
 		closeAria,
 		mobileVisible = true,
+		showPill = true,
+		open = $bindable(false),
+		onOpenChange,
+		detent = $bindable<SurfaceRailDetent>('mid'),
+		ondetentchange,
+		handleLabel,
 		class: className,
 	}: SurfaceRailProps = $props();
 
-	let sheetOpen = $state(false);
 	let sheetPresent = $state(false);
 	let mounted = $state(false);
+	let dragHeight = $state<number>();
+	let resized = $state(false);
 	let pillBtn = $state<HTMLButtonElement>();
 	let carrier = $state<HTMLDivElement>();
 	let railEl = $state<HTMLElement>();
+	let bodyEl = $state<HTMLDivElement>();
 	let lastFocused: HTMLElement | undefined;
+	let returnFocusEl: HTMLElement | undefined;
 	const railId = $props.id();
 	const isDesktop = getContext<(() => boolean) | undefined>(frameRailLayout) ?? (() => desktop.current);
 	const presentation = $derived<SurfaceRailPresentation>(isDesktop() ? 'desktop' : 'mobile');
 	// CSS owns the initial responsive layout before the frame has measured its width.
 	const compact = $derived(mounted && presentation === 'mobile');
+	const pillVisible = $derived(mobileVisible && showPill);
+	const detentIndex = $derived(Math.max(0, RAIL_DETENTS.findIndex((item) => item.id === detent)));
+	const activeDetent = $derived(RAIL_DETENTS[detentIndex]!);
+	const explicitHeight = $derived.by(() => {
+		if (!compact) return undefined;
+		if (dragHeight !== undefined) return `min(${dragHeight}px, var(--surface-rail-max-height))`;
+		if (resized || detent !== 'mid') return `min(${activeDetent.dvh}, var(--surface-rail-max-height))`;
+		return undefined;
+	});
+	const maxSheetHeight = $derived.by(() => {
+		if (!compact) return undefined;
+		if (dragHeight !== undefined) return 'var(--surface-rail-max-height)';
+		return `min(${activeDetent.dvh}, var(--surface-rail-max-height))`;
+	});
+
+	function captureReturnFocus(): void {
+		const active = document.activeElement;
+		if (active instanceof HTMLElement && active !== document.body && active !== document.documentElement && !carrier?.contains(active)) {
+			returnFocusEl = active;
+		}
+	}
+
+	function readMaxSheetHeight(): number | undefined {
+		if (!railEl) return undefined;
+		const prevTransitionProperty = railEl.style.transitionProperty;
+		const prevHeight = railEl.style.height;
+		const prevMaxHeight = railEl.style.maxHeight;
+		railEl.style.transitionProperty = 'transform, opacity';
+		railEl.style.height = 'var(--surface-rail-max-height)';
+		railEl.style.maxHeight = 'var(--surface-rail-max-height)';
+		const computed = Number.parseFloat(getComputedStyle(railEl).height);
+		railEl.style.height = prevHeight;
+		railEl.style.maxHeight = prevMaxHeight;
+		void getComputedStyle(railEl).height;
+		railEl.style.transitionProperty = prevTransitionProperty;
+		return Number.isFinite(computed) && computed > 0 ? computed : undefined;
+	}
 
 	onMount(() => { mounted = true; });
+
+	$effect(() => {
+		if (open && compact && mobileVisible) {
+			if (!sheetPresent) captureReturnFocus();
+			sheetPresent = true;
+		}
+	});
 
 	$effect(() => {
 		if (compact && sheetPresent && carrier) return hideRailBackground(carrier);
@@ -68,19 +144,20 @@
 
 	function focusOnOpen(event: Event): void {
 		const rail = railEl;
+		const port = bodyEl ?? rail;
 		const initialFocus = rail?.querySelector<HTMLElement>('[data-rail-initial-focus]');
 		const previous = rail?.contains(lastFocused ?? null) ? lastFocused : undefined;
-		if (!rail || (!initialFocus && !previous)) return;
+		if (!rail || !port || (!initialFocus && !previous)) return;
 
 		event.preventDefault();
 		void tick().then(() => {
-			if (!sheetOpen || rail.contains(document.activeElement)) return;
+			if (!open || rail.contains(document.activeElement)) return;
 			if (previous) {
 				const control = previous.getBoundingClientRect();
-				const port = rail.getBoundingClientRect();
+				const box = port.getBoundingClientRect();
 				if (control.height > 0 && control.width > 0 &&
-					control.top >= port.top && control.bottom <= port.bottom &&
-					control.left >= port.left && control.right <= port.right &&
+					control.top >= box.top && control.bottom <= box.bottom &&
+					control.left >= box.left && control.right <= box.right &&
 					getComputedStyle(previous).visibility === 'visible') {
 					previous.focus({ preventScroll: true });
 					if (document.activeElement === previous) return;
@@ -93,20 +170,57 @@
 		});
 	}
 
-	function setOpen(open: boolean): void {
-		sheetOpen = open;
-		if (open) sheetPresent = true;
+	function setOpen(next: boolean): void {
+		const allowed = next && !isDesktop() && mobileVisible;
+		if (allowed && !sheetPresent) captureReturnFocus();
+		if (allowed) sheetPresent = true;
+		if (open === allowed) return;
+		open = allowed;
+		onOpenChange?.(allowed);
 	}
 
-	function closeSheet(): void {
+	export function openSheet(): void {
+		setOpen(true);
+	}
+
+	export function closeSheet(): void {
 		setOpen(false);
+	}
+
+	function changeDetent(nextIndex: number): void {
+		const next = RAIL_DETENTS[nextIndex];
+		if (!next) return;
+		resized = true;
+		if (next.id === detent) return;
+		detent = next.id;
+		ondetentchange?.(next.id);
+	}
+
+	function cycleDetent(): void {
+		changeDetent((detentIndex + 1) % RAIL_DETENTS.length);
+	}
+
+	function handleResizeKey(event: KeyboardEvent): void {
+		let next: number;
+		switch (event.key) {
+			case 'ArrowUp': case 'ArrowRight': case 'PageUp': next = Math.min(detentIndex + 1, RAIL_DETENTS.length - 1); break;
+			case 'ArrowDown': case 'ArrowLeft': case 'PageDown': next = Math.max(detentIndex - 1, 0); break;
+			case 'Home': next = 0; break;
+			case 'End': next = RAIL_DETENTS.length - 1; break;
+			case 'Enter': case ' ': next = (detentIndex + 1) % RAIL_DETENTS.length; break;
+			default: return;
+		}
+		event.preventDefault();
+		changeDetent(next);
 	}
 
 	$effect(() => {
-		if ((!isDesktop() && mobileVisible) || !sheetPresent) return;
+		if ((!isDesktop() && mobileVisible) || (!sheetPresent && !open)) return;
 		const focusWasInSheet = railEl?.contains(document.activeElement);
 		setOpen(false);
 		sheetPresent = false;
+		dragHeight = undefined;
+		returnFocusEl = undefined;
 		if (!isDesktop() || !focusWasInSheet) return;
 
 		void tick().then(() => {
@@ -119,29 +233,47 @@
 	});
 </script>
 
-<Dialog.Root bind:open={() => sheetOpen, setOpen} onOpenChangeComplete={(open) => {
-	if (open) return;
-	if (!isDesktop() && mobileVisible) pillBtn?.focus({ preventScroll: true });
+<Dialog.Root bind:open={() => open, setOpen} onOpenChangeComplete={(next) => {
+	if (next) return;
+	const restoreTarget = pillVisible ? pillBtn : returnFocusEl;
+	returnFocusEl = undefined;
 	sheetPresent = false;
+	dragHeight = undefined;
+	if (isDesktop() || !mobileVisible) return;
+	void tick().then(() => {
+		if (open || isDesktop() || !mobileVisible) return;
+		const active = document.activeElement;
+		const focusMovedOutside =
+			active instanceof HTMLElement &&
+			active !== document.body &&
+			active !== document.documentElement &&
+			active.isConnected &&
+			!railEl?.contains(active);
+		if (focusMovedOutside) return;
+		if (restoreTarget?.isConnected) {
+			restoreTarget.focus({ preventScroll: true });
+		}
+	});
 }}>
 	<div
 		bind:this={carrier}
 		class="surface-rail-carrier"
 		data-slot={mobileVisible ? 'surface-rail-mobile' : undefined}
-		data-open={sheetOpen}
+		data-pill={pillVisible ? 'true' : 'false'}
+		data-open={open}
 		data-present={sheetPresent}
 		data-lenis-prevent={sheetPresent ? '' : undefined}
 	>
-		{#if mobileVisible}
+		{#if pillVisible}
 			<button
 				bind:this={pillBtn}
 				type="button"
 				class="tap-press surface-rail-pill glass-chrome"
-				onclick={() => setOpen(!sheetOpen)}
+				onclick={() => setOpen(!open)}
 				aria-haspopup="dialog"
 				aria-controls={railId}
-				aria-expanded={sheetOpen}
-				aria-label={`${label}${summary ? ` ${summary}` : ''} · ${sheetOpen ? closeAria : openAria}`}
+				aria-expanded={open}
+				aria-label={`${label}${summary ? ` ${summary}` : ''} · ${open ? closeAria : openAria}`}
 			>
 				<span class="surface-rail-pill-copy">
 					<span class="surface-rail-pill-label">{label}</span>
@@ -153,7 +285,7 @@
 						</span>
 					{/if}
 				</span>
-				<ChevronToggle open={sheetOpen} size="sm" direction="down" />
+				<ChevronToggle open={open} size="sm" direction="down" />
 			</button>
 		{/if}
 
@@ -175,6 +307,15 @@
 					{...props}
 					bind:this={railEl}
 					use:scrollChain
+					use:sheetDrag={() => ({
+						detents: compact && open ? RAIL_DETENTS : [],
+						change: changeDetent,
+						maxHeight: readMaxSheetHeight,
+						height: (value) => {
+							dragHeight = value;
+							if (value !== undefined) resized = true;
+						},
+					})}
 					class={cn('surface-rail', compact && 'surface-rail--mobile surface-rail-sheet', className)}
 					role={compact ? 'dialog' : undefined}
 					aria-modal={sheetPresent ? 'true' : undefined}
@@ -183,21 +324,57 @@
 					inert={compact && !sheetPresent}
 					tabindex="-1"
 					data-slot="surface-rail"
-					data-lenis-prevent
+					data-detent={compact ? activeDetent.id : undefined}
+					data-dragging={dragHeight !== undefined ? 'true' : undefined}
 					style:contain={compact ? 'layout style' : undefined}
-					style:pointer-events={compact && !sheetOpen ? 'none' : 'auto'}
+					style:pointer-events={compact && !open ? 'none' : 'auto'}
+					style:height={explicitHeight}
+					style:max-height={maxSheetHeight}
 					onfocusin={(event) => {
-						if (sheetOpen && event.target instanceof HTMLElement && event.target !== railEl) {
+						if (open && event.target instanceof HTMLElement && event.target !== railEl) {
 							lastFocused = event.target;
 						}
 					}}
 					onclick={(event) => {
-						if (sheetOpen && event.target instanceof Element && event.target.closest('a[href^="#"]')) {
+						if (open && event.target instanceof Element && event.target.closest('a[href^="#"]')) {
 							closeSheet();
 						}
 					}}
 				>
-					{@render rail({ closeSheet, presentation })}
+					{#if compact}
+						<div class="surface-rail-sheet-header" data-slot="surface-rail-header">
+							<button
+								type="button"
+								data-slot="surface-rail-close"
+								data-rail-initial-focus
+								class="surface-rail-close"
+								aria-label={closeAria}
+								onclick={closeSheet}
+							>
+								<XIcon size={18} aria-hidden="true" />
+							</button>
+							<div
+								data-slot="surface-rail-handle"
+								data-sheet-handle
+								role="slider"
+								tabindex="0"
+								aria-label={handleLabel ?? label}
+								aria-orientation="vertical"
+								aria-valuemin={0}
+								aria-valuemax={RAIL_DETENTS.length - 1}
+								aria-valuenow={detentIndex}
+								aria-valuetext={activeDetent.label}
+								class="surface-rail-handle"
+								onkeydown={handleResizeKey}
+								onclick={cycleDetent}
+							>
+								<span class="surface-rail-handle-bar" aria-hidden="true"></span>
+							</div>
+						</div>
+					{/if}
+					<div bind:this={bodyEl} use:scrollChain class="surface-rail-body" data-slot="surface-rail-body">
+						{@render rail({ closeSheet, presentation })}
+					</div>
 				</aside>
 			{/snippet}
 		</Dialog.Content>
@@ -220,7 +397,11 @@
 		overscroll-behavior: contain;
 		z-index: var(--z-rail);
 	}
-	.surface-rail > :global(*) {
+	.surface-rail-body {
+		display: contents;
+	}
+	.surface-rail > :global(*),
+	.surface-rail-body > :global(*) {
 		flex: none;
 	}
 	.surface-rail-carrier {
@@ -234,6 +415,9 @@
 		pointer-events: none;
 		z-index: var(--z-sheet);
 	}
+	.surface-rail-carrier[data-pill='false'] {
+		--surface-rail-bottom: calc(0.5rem + env(safe-area-inset-bottom, 0px) + var(--surface-rail-stack-offset, 0px));
+	}
 	@media (min-width: 1024px) {
 		.surface-rail-carrier {
 			--surface-rail-pill-default: none;
@@ -244,10 +428,11 @@
 		}
 	}
 
+	/* Clean hairline/border separation with zero downward box-shadow. */
 	.surface-rail-sheet {
 		border: 1px solid var(--border-brand);
 		background: var(--background);
-		box-shadow: var(--shadow-nav);
+		box-shadow: none;
 	}
 
 	.surface-rail-pill {
@@ -312,27 +497,119 @@
 		.surface-rail-pill-summary-text { visibility: hidden; }
 	}
 	.surface-rail.surface-rail-sheet {
+		--surface-rail-min-height: min(
+			calc(100dvh - var(--surface-rail-bottom) - 100% - 4px - 0.25rem),
+			calc(var(--size-tap-min) * 3)
+		);
+		--surface-rail-max-height: max(
+			var(--surface-rail-min-height),
+			calc(100dvh - var(--surface-rail-sheet-clearance, var(--chrome-offset, 0px)) -
+				var(--surface-rail-bottom) - 100% - 4px)
+		);
 		display: flex;
+		gap: 0;
 		position: absolute;
 		left: 50%;
 		translate: -50% 0;
 		bottom: calc(100% + 4px);
-		width: min(28rem, calc(100% - 1.5rem));
-		max-height: min(
-			70dvh,
-			max(
-				var(--size-tap-min),
-				calc(100dvh - var(--surface-rail-sheet-clearance, var(--chrome-offset, 0px)) -
-					var(--surface-rail-bottom) - 100% - 4px)
-			)
-		);
+		width: min(34rem, calc(100% - 0.75rem));
+		max-height: min(68dvh, var(--surface-rail-max-height));
 		z-index: 1;
-		overflow-y: auto;
-		overscroll-behavior: contain;
-		touch-action: manipulation;
-		padding: 1rem;
+		overflow: hidden;
+		padding: 0;
 		border-radius: var(--radius-xl);
 		transform-origin: bottom center;
+	}
+	.surface-rail.surface-rail-sheet[data-detent='compact'] {
+		max-height: min(42dvh, var(--surface-rail-max-height));
+	}
+	.surface-rail.surface-rail-sheet[data-detent='tall'],
+	.surface-rail.surface-rail-sheet[data-dragging='true'] {
+		max-height: min(88dvh, var(--surface-rail-max-height));
+	}
+	.surface-rail-carrier[data-pill='false'] > .surface-rail.surface-rail-sheet {
+		--surface-rail-min-height: min(
+			calc(100dvh - var(--surface-rail-bottom) - 0.25rem),
+			calc(var(--size-tap-min) * 3)
+		);
+		--surface-rail-max-height: max(
+			var(--surface-rail-min-height),
+			calc(100dvh - var(--surface-rail-sheet-clearance, var(--chrome-offset, 0px)) -
+				var(--surface-rail-bottom))
+		);
+		bottom: 0;
+	}
+	.surface-rail-sheet-header {
+		position: relative;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		flex: none;
+		min-block-size: var(--size-tap-min);
+		padding-inline: var(--size-tap-min);
+		border-block-end: 1px solid var(--border-subtle);
+		touch-action: none;
+	}
+	.surface-rail-handle {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		inline-size: 100%;
+		block-size: var(--size-tap-min);
+		cursor: ns-resize;
+		touch-action: none;
+		border-radius: var(--radius-sm);
+	}
+	.surface-rail-handle:focus-visible {
+		outline: 2px solid var(--ring);
+		outline-offset: -2px;
+	}
+	.surface-rail-handle-bar {
+		display: block;
+		inline-size: 2.5rem;
+		block-size: 0.25rem;
+		border-radius: var(--radius-pill);
+		background: var(--muted-foreground);
+		transition: background-color var(--duration-fast) var(--ease-default);
+	}
+	.surface-rail-handle:hover .surface-rail-handle-bar,
+	.surface-rail-sheet[data-dragging='true'] .surface-rail-handle-bar {
+		background: var(--primary);
+	}
+	.surface-rail-close {
+		position: absolute;
+		inset-block-start: 0;
+		inset-inline-end: 0;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		inline-size: var(--size-tap-min);
+		block-size: var(--size-tap-min);
+		border: 0;
+		border-radius: var(--radius-md);
+		background: transparent;
+		color: var(--muted-foreground);
+		cursor: pointer;
+		transition: color var(--duration-fast) var(--ease-default), background-color var(--duration-fast) var(--ease-default);
+	}
+	.surface-rail-close:hover {
+		color: var(--foreground);
+		background: var(--muted);
+	}
+	.surface-rail-close:focus-visible {
+		outline: 2px solid var(--ring);
+		outline-offset: -2px;
+	}
+	.surface-rail-sheet .surface-rail-body {
+		display: flex;
+		flex-direction: column;
+		gap: var(--surface-rail-gap);
+		flex: 1 1 auto;
+		min-block-size: 0;
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		touch-action: pan-y;
+		padding: min(0.75rem, 12px) min(1rem, 16px) min(1rem, 16px);
 	}
 	.surface-rail-carrier > :global(.surface-rail-scrim) {
 		position: fixed;
@@ -361,13 +638,25 @@
 		.surface-rail-carrier > .surface-rail-sheet {
 			will-change: transform, opacity;
 			transform: translateY(12px) scale(0.98);
-			transition: transform 120ms var(--ease-out), opacity 120ms var(--ease-out);
+			transition: transform 120ms var(--ease-out), opacity 120ms var(--ease-out), height var(--duration-normal) var(--ease-out);
+		}
+		.surface-rail-carrier > .surface-rail-sheet[data-dragging='true'] {
+			transition-duration: 0s;
 		}
 		.surface-rail-carrier[data-open='true'] > :is(.surface-rail-sheet, :global(.surface-rail-scrim)) {
 			transition-duration: 180ms;
 		}
+		.surface-rail-carrier[data-open='true'] > .surface-rail-sheet[data-dragging='true'] {
+			transition-duration: 0s;
+		}
 		.surface-rail-carrier[data-open='true'] > .surface-rail-sheet {
 			transform: translateY(0) scale(1);
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.surface-rail-handle-bar,
+		.surface-rail-close {
+			transition: none;
 		}
 	}
 </style>
