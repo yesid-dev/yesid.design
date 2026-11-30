@@ -68,6 +68,9 @@
 		const viewport = root ?? window;
 		const visualViewport = root ? null : window.visualViewport;
 		const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+		// Default to active until IntersectionObserver confirms the ground is far off screen,
+		// preserving deterministic synchronous updates in environments where IO never fires.
+		let nearViewport = true;
 		const update = () => {
 			const viewportHeight =
 				root?.clientHeight ??
@@ -85,25 +88,45 @@
 			const range = Math.min(viewportHeight * 0.25, Math.max(48, remaining));
 			const distance = viewportHeight * 0.95 - edge;
 			const atScrollEnd = scrollBottom > viewportHeight && scrollTop + viewportHeight >= scrollBottom - 0.5;
-			progress =
+			const next =
 				motion.matches || viewportHeight <= 0 || range <= 0 || (atScrollEnd && distance > 0)
 					? 1
 					: Math.max(0, Math.min(1, distance / range));
+			if (next === 0 || next === 1 || Math.abs(next - progress) > 0.001) {
+				progress = next;
+			}
 		};
+		const onScroll = () => {
+			if (nearViewport) update();
+		};
+		const visibilityObserver =
+			typeof IntersectionObserver !== 'undefined'
+				? new IntersectionObserver(
+						(entries) => {
+							const visible = entries[0]?.isIntersecting ?? true;
+							const woke = !nearViewport && visible;
+							nearViewport = visible;
+							if (woke) update();
+						},
+						{ root: root ?? null, rootMargin: '50% 0px 50% 0px' },
+					)
+				: undefined;
+		visibilityObserver?.observe(floor);
 		update();
 		motion.addEventListener('change', update);
-		viewport.addEventListener('scroll', update, { passive: true });
+		viewport.addEventListener('scroll', onScroll, { passive: true });
 		if (!root) window.addEventListener('resize', update);
 		visualViewport?.addEventListener('resize', update);
-		visualViewport?.addEventListener('scroll', update);
+		visualViewport?.addEventListener('scroll', onScroll, { passive: true });
 		const stopRoot = observeSize(root ?? document.documentElement, update);
 		const stopArtwork = observeSize(artwork, update);
 		return () => {
+			visibilityObserver?.disconnect();
 			motion.removeEventListener('change', update);
-			viewport.removeEventListener('scroll', update);
+			viewport.removeEventListener('scroll', onScroll);
 			if (!root) window.removeEventListener('resize', update);
 			visualViewport?.removeEventListener('resize', update);
-			visualViewport?.removeEventListener('scroll', update);
+			visualViewport?.removeEventListener('scroll', onScroll);
 			stopRoot();
 			stopArtwork();
 		};

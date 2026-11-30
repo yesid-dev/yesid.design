@@ -272,6 +272,8 @@
 		inset: 0 0 auto;
 		height: 100lvh;
 		z-index: var(--z-base);
+		contain: strict;
+		will-change: transform;
 		background-image:
 			linear-gradient(90deg, color-mix(in srgb, var(--article-accent) 3.5%, transparent) 1px, transparent 1px),
 			linear-gradient(180deg, color-mix(in srgb, var(--article-accent) 3.5%, transparent) 1px, transparent 1px);

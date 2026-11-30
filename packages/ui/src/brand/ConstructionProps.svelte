@@ -25,21 +25,33 @@
   enhanced = true;
   const viewport = revealRoot ?? window;
   const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let nearViewport = true;
   const update = () => {
    const height = revealRoot?.clientHeight ?? document.documentElement.clientHeight;
    if (height <= 0) { progress = 0; return; }
    const top = revealRoot?.getBoundingClientRect().top ?? 0;
    const edge = revealAt!.getBoundingClientRect().top - top;
    const value = Math.max(0, Math.min(1, (height * .95 - edge) / (height * .25)));
-   progress = motion.matches ? (value > 0 ? 1 : 0) : value;
+   const next = motion.matches ? (value > 0 ? 1 : 0) : value;
+   if (next === 0 || next === 1 || Math.abs(next - progress) > 0.001) progress = next;
   };
+  const onScroll = () => { if (nearViewport) update(); };
+  const visibility = typeof IntersectionObserver !== 'undefined'
+   ? new IntersectionObserver((entries) => {
+      const visible = entries[0]?.isIntersecting ?? true;
+      const woke = !nearViewport && visible;
+      nearViewport = visible;
+      if (woke) update();
+     }, { root: revealRoot ?? null, rootMargin: '50% 0px 50% 0px' })
+   : undefined;
+  visibility?.observe(revealAt);
   update();
   motion.addEventListener('change', update);
-  viewport.addEventListener('scroll', update, { passive: true });
+  viewport.addEventListener('scroll', onScroll, { passive: true });
   if (!revealRoot) window.addEventListener('resize', update);
   const resize = new ResizeObserver(update);
   resize.observe(revealRoot ?? document.documentElement);
-  return () => { motion.removeEventListener('change', update); viewport.removeEventListener('scroll', update); if (!revealRoot) window.removeEventListener('resize', update); resize.disconnect(); };
+  return () => { visibility?.disconnect(); motion.removeEventListener('change', update); viewport.removeEventListener('scroll', onScroll); if (!revealRoot) window.removeEventListener('resize', update); resize.disconnect(); };
  });
 </script>
 
