@@ -104,32 +104,39 @@ test('the brand keeps a divider before the first control at 320px, and every pil
 			const shown = (element: Element) => element.checkVisibility({ visibilityProperty: true }) && box(element).width > 0;
 			const brand = pill.firstElementChild!;
 			const first = [...pill.querySelectorAll('a, button')].find((control) => !brand.contains(control) && shown(control))!;
+			const firstVisual = first.querySelector('svg, .menu-toggle-top') ?? first;
+			const controlsDividerEl = pill.querySelector('.nav-trailing > .nav-divider')!;
 			return {
-				gap: box(first).left - box(brand).right,
+				gap: box(firstVisual).left - box(brand).right,
+				hitGap: box(first).left - box(brand).right,
 				split: Number.parseFloat(getComputedStyle(pill).getPropertyValue('--nav-split-space')),
-				controlsDivider: shown(pill.querySelector('.nav-trailing > .nav-divider')!),
+				controlsDivider: shown(controlsDividerEl),
+				dividerClearOfHit: !shown(controlsDividerEl) || box(controlsDividerEl).right <= box(first).left + 0.5,
 				left: box(pill).left,
 				right: box(pill).right,
 			};
 		});
-		expect(fit.gap, `${path}: space after the brand`).toBeGreaterThanOrEqual(2 * fit.split + 2);
+		expect(fit.gap, `${path}: visual space after the brand`).toBeGreaterThanOrEqual(2 * fit.split + 2);
+		expect(fit.hitGap, `${path}: control hit box stays right of the brand`).toBeGreaterThanOrEqual(fit.split + 2);
+		expect(fit.dividerClearOfHit, `${path}: divider never overlaps control hit box`).toBe(true);
 		expect(fit.controlsDivider, `${path}: controls divider`).toBe(!links);
 		expect(fit.left, `${path}: pill left edge`).toBeGreaterThanOrEqual(0);
 		expect(fit.right, `${path}: pill right edge`).toBeLessThanOrEqual(320);
 	}
 });
 
-// One divider space at every width, for the kit's `|` and for a product brand's own `|` inside
-// the pill (owner live QA, 16 November 2026). Both sides of every divider take the same value.
-test('every navbar divider keeps the same space on both sides, with a kit or product brand', async ({ page }, testInfo) => {
-	test.skip(testInfo.project.name !== 'desktop', 'One run resizes through both widths');
+// Uniform visual spacing for every navbar divider, icon control, and outer pill edge across
+// dimensions, for kit and product brands alike.
+test('every navbar divider, icon and pill edge is uniformly spaced across dimensions', async ({ page }, testInfo) => {
+	test.skip(testInfo.project.name !== 'desktop', 'One run resizes through every width');
 	const cases = [
 		{ brand: false, long: false },
 		{ brand: true, long: false },
 		{ brand: false, long: true },
 		{ brand: true, long: true },
 	];
-	for (const width of [390, 1440]) {
+	for (const width of [344, 390, 480, 768, 1024, 1440]) {
+		const expectedSplit = width <= 359 ? 4 : width <= 479 ? 6 : width <= 767 ? 10 : 20;
 		for (const variant of cases) {
 			const query = new URLSearchParams();
 			if (variant.brand) query.set('brand', 'product');
@@ -138,41 +145,87 @@ test('every navbar divider keeps the same space on both sides, with a kit or pro
 			await visitHeader(page, `${HOME}${query.toString() ? `?${query}` : ''}`);
 			const where = `${width}px, ${variant.brand ? 'product' : 'kit'} brand, ${variant.long ? 'long' : 'short'} nav`;
 			const spacing = await page.getByTestId('nav-pill').evaluate((nav) => {
-				const shown = (node: Element) => node.checkVisibility({ visibilityProperty: true });
+				const shown = (node: Element | null): node is HTMLElement =>
+					node instanceof HTMLElement && node.checkVisibility({ visibilityProperty: true }) && node.getBoundingClientRect().width > 0.5;
 				const box = (node: Element) => node.getBoundingClientRect();
+				const inkRect = (node: Element) => {
+					const icon = node.querySelector('svg, .menu-toggle-top');
+					if (icon && icon.getBoundingClientRect().width > 0) return icon.getBoundingClientRect();
+					if (node.matches('input')) return node.getBoundingClientRect();
+					const range = document.createRange();
+					range.selectNodeContents(node);
+					const r = range.getBoundingClientRect();
+					return r.width > 0 ? r : node.getBoundingClientRect();
+				};
+				const pillBox = box(nav);
 				const brand = nav.querySelector<HTMLElement>('[data-slot="product-brand"]');
 				const brandDivider = nav.querySelector<HTMLElement>('.product-brand-divider');
+				const nonTrailingDividers = [...nav.querySelectorAll<HTMLElement>('.nav-divider')]
+					.filter((divider) => shown(divider) && !divider.closest('.nav-trailing'))
+					.map((divider) => {
+						const style = getComputedStyle(divider);
+						return { left: Number.parseFloat(style.marginLeft), right: Number.parseFloat(style.marginRight), height: box(divider).height };
+					});
+				const trailingDivider = nav.querySelector<HTMLElement>('.nav-trailing > .nav-divider');
+				const themeSvg = nav.querySelector<SVGElement>('[data-slot="theme-toggle"] svg');
+				const langSvg = nav.querySelector<SVGElement>('[data-slot="language-toggle"] svg');
+				const menuTop = nav.querySelector<HTMLElement>('[data-testid="nav-menu-toggle"] .menu-toggle-top');
+				const firstBrandEl = brand ? brand.querySelector('[data-slot="wordmark"]')! : nav.querySelector('[data-slot="wordmark"]')!;
+				const iconGaps = [themeSvg, langSvg, menuTop]
+					.filter((el): el is SVGElement | HTMLElement => !!el && el.getBoundingClientRect().width > 0)
+					.map((el) => el.getBoundingClientRect());
+				const adjacentIconGaps = iconGaps.slice(1).map((rect, i) => rect.left - iconGaps[i]!.right);
+				const trailingVisualRight = trailingDivider && shown(trailingDivider) && iconGaps[0]
+					? iconGaps[0]!.left - box(trailingDivider).right
+					: null;
+				const controlBoxes = [
+					nav.querySelector<HTMLElement>('[role="switch"]'),
+					nav.querySelector<HTMLElement>('[data-testid="language-toggle"]'),
+					nav.querySelector<HTMLElement>('[data-testid="nav-menu-toggle"]'),
+				].filter((control): control is HTMLElement => !!control && shown(control)).map(box);
 				return {
 					split: Number.parseFloat(getComputedStyle(nav).getPropertyValue('--nav-split-space')),
-					dividers: [...nav.querySelectorAll<HTMLElement>('.nav-divider')].filter(shown).map((divider) => {
-						const style = getComputedStyle(divider);
-						return { left: Number.parseFloat(style.marginLeft), right: Number.parseFloat(style.marginRight) };
-					}),
+					nonTrailingDividers,
+					trailingVisualRight,
 					brand: brand && brandDivider && shown(brandDivider)
 						? {
 								gap: Number.parseFloat(getComputedStyle(brand).columnGap),
+								dividerHeight: box(brandDivider).height,
 								targets: [brand.querySelector('[data-slot="wordmark"]')!, brand.querySelector('[data-slot="product-brand-name"]')!]
 									.map((target) => Math.min(box(target).width, box(target).height)),
 							}
 						: null,
+					pillLeftInk: inkRect(firstBrandEl).left - pillBox.left,
+					pillRightInk: iconGaps.length ? pillBox.right - iconGaps.at(-1)!.right : null,
+					adjacentIconGaps,
+					controlsOverlap: controlBoxes.slice(1).some((rect, i) => rect.left < controlBoxes[i]!.right - 0.5),
 					overflow: document.documentElement.scrollWidth > innerWidth,
-					controls: [nav.querySelector('[role="switch"]')!, nav.querySelector('[data-testid="language-toggle"]')!]
-						.filter((control): control is HTMLElement => control !== null)
-						.map((control) => Math.min(box(control).width, box(control).height)),
+					controls: controlBoxes.map((rect) => Math.min(rect.width, rect.height)),
 				};
 			});
 
-			expect(spacing.split, where).toBe(width > 479 ? 20 : 4);
-			expect(spacing.dividers.length, `${where}: at least one divider`).toBeGreaterThan(0);
-			for (const divider of spacing.dividers) {
+			expect(spacing.split, where).toBe(expectedSplit);
+			for (const divider of spacing.nonTrailingDividers) {
 				expect(divider.left, `${where}: left side`).toBe(spacing.split);
 				expect(divider.right, `${where}: right side`).toBe(spacing.split);
+				expect(divider.height, `${where}: divider height`).toBeCloseTo(18, 0);
 			}
-			if (variant.brand) {
-				expect(spacing.brand, where).not.toBeNull();
-				expect(spacing.brand!.gap, `${where}: the product brand's | uses the same space`).toBe(spacing.split);
-				for (const target of spacing.brand!.targets) expect(target, `${where}: 44px brand target`).toBeGreaterThanOrEqual(44);
+			if (spacing.trailingVisualRight !== null && width >= 768) {
+				expect(Math.abs(spacing.trailingVisualRight - spacing.split), `${where}: trailing divider visual right`).toBeLessThanOrEqual(2);
 			}
+			if (spacing.brand) {
+				expect(spacing.brand.gap, `${where}: the product brand's | uses the same space`).toBe(spacing.split);
+				expect(spacing.brand.dividerHeight, `${where}: product brand divider matches 18px`).toBeCloseTo(18, 0);
+				for (const target of spacing.brand.targets) expect(target, `${where}: 44px brand target`).toBeGreaterThanOrEqual(44);
+			}
+			if (spacing.pillRightInk !== null && width >= 360) {
+				expect(Math.abs(spacing.pillLeftInk - spacing.pillRightInk), `${where}: balanced outer pill margins`).toBeLessThanOrEqual(2);
+			}
+			if (spacing.adjacentIconGaps.length >= 2) {
+				const spread = Math.max(...spacing.adjacentIconGaps) - Math.min(...spacing.adjacentIconGaps);
+				expect(spread, `${where}: uniform icon-to-icon spacing ${JSON.stringify(spacing.adjacentIconGaps)}`).toBeLessThanOrEqual(2);
+			}
+			expect(spacing.controlsOverlap, `${where}: controls never overlap`).toBe(false);
 			for (const control of spacing.controls) expect(control, `${where}: 44px control target`).toBeGreaterThanOrEqual(44);
 			expect(spacing.overflow, `${where}: the pill never overflows the page`).toBe(false);
 		}

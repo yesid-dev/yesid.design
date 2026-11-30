@@ -52,7 +52,7 @@
 		max-inline-size: 100%;
 		min-inline-size: var(--size-tap-min);
 		min-block-size: var(--size-tap-min);
-		padding-inline: 0.65em;
+		padding-inline: var(--network-picker-padding-inline, 0.65em);
 		border: var(--picker-edge) solid var(--network-picker-border-color, var(--border));
 		border-radius: var(--radius-pill);
 		background: var(--network-picker-background, var(--muted));

@@ -124,7 +124,7 @@
 		height: 44px;
 		min-width: 44px;
 		padding-block: 0;
-		padding-inline: 4px;
+		padding-inline: var(--lang-toggle-padding-inline, 4px);
 		color: var(--secondary-foreground);
 		border-radius: var(--radius-sm);
 		transition: color var(--duration-fast) var(--ease-default);
@@ -217,7 +217,7 @@
 	/* Phones give up the side padding, never the board size. */
 	@media (max-width: 767px) {
 		.lang-post {
-			padding-inline: 0;
+			padding-inline: var(--lang-toggle-padding-inline, 0px);
 		}
 	}
 </style>

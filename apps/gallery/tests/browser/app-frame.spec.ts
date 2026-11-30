@@ -438,6 +438,48 @@ test('full viewport reserves chrome and places the evidence in a desktop rail or
 	await expect(button).toBeFocused();
 });
 
+test('wrapped header with product brand, network picker and action icon keeps uniform icon and divider spacing', async ({ page }, testInfo) => {
+	test.skip(testInfo.project.name !== 'desktop', 'One run resizes through every width');
+	await page.emulateMedia({ reducedMotion: 'reduce' });
+	await page.goto('/app-frame/network-paint/en/refresh');
+	await expect(page.locator('html')).toHaveAttribute('data-gallery-ready', 'true');
+	const pill = page.getByTestId('nav-pill');
+	await expect(pill).toHaveClass(/\bnav-hydrated\b/);
+	await page.evaluate(() => document.fonts.ready);
+	for (const width of [360, 390, 480, 768, 1024, 1440]) {
+		await page.setViewportSize({ width, height: 900 });
+		const metrics = await pill.evaluate((nav) => {
+			const box = (el: Element) => el.getBoundingClientRect();
+			const icons = [
+				nav.querySelector('[aria-label="Refresh data"] svg'),
+				nav.querySelector('[data-slot="theme-toggle"] svg'),
+				nav.querySelector('[data-slot="language-toggle"] svg'),
+				nav.querySelector('[data-testid="nav-menu-toggle"] .menu-toggle-top'),
+			].filter((el): el is Element => !!el && box(el).width > 0).map(box);
+			const iconGaps = icons.slice(1).map((r, i) => +(r.left - icons[i]!.right).toFixed(1));
+			const net = nav.querySelector<HTMLElement>('.nav-network');
+			const picker = nav.querySelector<HTMLElement>('[data-slot="network-picker"]');
+			const pickerPadLeft = picker ? Number.parseFloat(getComputedStyle(picker).paddingLeft) : null;
+			const netInline = net ? getComputedStyle(net).position !== 'absolute' : false;
+			const pillBox = box(nav);
+			return {
+				pillW: +pillBox.width.toFixed(1),
+				iconGaps,
+				netInline,
+				pickerPadLeft,
+				overflow: document.documentElement.scrollWidth > innerWidth,
+			};
+		});
+		expect(metrics.overflow, `no overflow at ${width}px (pillW=${metrics.pillW})`).toBe(false);
+		expect(metrics.iconGaps.length, `4 icons at ${width}px`).toBe(3);
+		const spread = Math.max(...metrics.iconGaps) - Math.min(...metrics.iconGaps);
+		expect(spread, `uniform 4-icon spacing at ${width}px: ${JSON.stringify(metrics.iconGaps)}`).toBeLessThanOrEqual(2);
+		if (metrics.netInline) {
+			expect(metrics.pickerPadLeft, `desktop inline NetworkPicker drops outer padding at ${width}px`).toBe(0);
+		}
+	}
+});
+
 test.describe('server layout', () => {
 	test.use({ javaScriptEnabled: false });
 

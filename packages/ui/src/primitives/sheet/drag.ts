@@ -14,9 +14,20 @@ export function sheetDrag(node: HTMLElement, read: () => {
 	detents: readonly SheetDetent[];
 	change: (index: number) => void;
 	height: (height: number | undefined) => void;
+	minHeight?: () => number | undefined;
 	maxHeight?: () => number | undefined;
+	commit?: (height: number | undefined, detentIndex: number) => void;
 }) {
-	let drag: { id: number; y: number; start: number; heights: number[]; active: boolean; samples: { y: number; t: number }[] } | undefined;
+	let drag: {
+		id: number;
+		y: number;
+		start: number;
+		heights: number[];
+		minBound: number;
+		maxBound: number;
+		active: boolean;
+		samples: { y: number; t: number }[];
+	} | undefined;
 	let suppressClick = false;
 	function down(e: PointerEvent) {
 		if (read().detents.length < 2) return;
@@ -28,9 +39,22 @@ export function sheetDrag(node: HTMLElement, read: () => {
 			ceiling !== undefined && Number.isFinite(ceiling) && ceiling > 0
 				? rawHeights.map((stop) => Math.min(stop, ceiling))
 				: rawHeights;
-		drag = { id: e.pointerId, y: e.clientY, start: node.getBoundingClientRect().height,
-			heights, active: false,
-			samples: [{ y: e.clientY, t: e.timeStamp }] };
+		const floor = read().minHeight?.();
+		const minBound =
+			floor !== undefined && Number.isFinite(floor) && floor > 0
+				? Math.min(heights[0]!, floor)
+				: heights[0]!;
+		const maxBound = Math.max(minBound, heights.at(-1)!);
+		drag = {
+			id: e.pointerId,
+			y: e.clientY,
+			start: node.getBoundingClientRect().height,
+			heights,
+			minBound,
+			maxBound,
+			active: false,
+			samples: [{ y: e.clientY, t: e.timeStamp }],
+		};
 		suppressClick = false;
 	}
 	function move(e: PointerEvent) {
@@ -39,7 +63,7 @@ export function sheetDrag(node: HTMLElement, read: () => {
 		if (!drag.active) { node.setPointerCapture(e.pointerId); drag.active = true; }
 		e.preventDefault();
 		drag.samples = [...drag.samples.filter(s => e.timeStamp - s.t <= 100), { y: e.clientY, t: e.timeStamp }];
-		read().height(Math.max(drag.heights[0], Math.min(drag.heights.at(-1)!, drag.start + drag.y - e.clientY)));
+		read().height(Math.max(drag.minBound, Math.min(drag.maxBound, drag.start + drag.y - e.clientY)));
 	}
 	function finish(e: PointerEvent) {
 		if (!drag || e.pointerId !== drag.id) return;
@@ -51,8 +75,14 @@ export function sheetDrag(node: HTMLElement, read: () => {
 		if (e.type === 'pointerup') {
 			const sample = current.samples.find(s => e.timeStamp - s.t <= 100);
 			const velocity = sample && e.timeStamp > sample.t ? (sample.y - e.clientY) / (e.timeStamp - sample.t) : 0;
-			const clamped = Math.max(current.heights[0], Math.min(current.heights.at(-1)!, current.start + current.y - e.clientY));
-			read().change(snapIndex(current.heights, clamped, velocity));
+			const clamped = Math.max(current.minBound, Math.min(current.maxBound, current.start + current.y - e.clientY));
+			const snapped = snapIndex(current.heights, clamped, velocity);
+			const commit = read().commit;
+			if (commit) {
+				commit(Math.abs(velocity) > 0.4 ? undefined : clamped, snapped);
+			} else {
+				read().change(snapped);
+			}
 		}
 		read().height(undefined);
 	}
