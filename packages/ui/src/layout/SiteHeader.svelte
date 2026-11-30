@@ -671,10 +671,8 @@
 	.fallback-menu li a:is(:hover, [aria-current='page']) { color: var(--primary); }
 	.menu-group-heading {
 		margin-top: 24px;
-		font-family: var(--font-mono);
-		font-size: var(--text-caption);
-		font-weight: 500;
-		letter-spacing: var(--tracking-eyebrow);
+		font-family: var(--font-body);
+		font-size: var(--text-small);
 		color: var(--muted-foreground);
 	}
 	.menu-group-heading-collapsible {
