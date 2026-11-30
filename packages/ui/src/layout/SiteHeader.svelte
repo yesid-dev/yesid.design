@@ -690,9 +690,12 @@
 	.nav-pill :global(.product-brand-divider) {
 		height: 18px;
 	}
-	/* Trailing controls begin with a 44px icon button carrying ~14px internal inset on its left;
-	   trim the divider's right margin (never negative) so visual divider spacing stays balanced. */
-	.nav-trailing > .nav-divider {
+	/* Trailing controls usually begin with a 44px icon button carrying ~14px internal inset on its left;
+	   trim the divider's right margin (never negative) only when the adjacent control actually is an
+	   icon button so text action buttons keep symmetric split spacing on both sides of the divider. */
+	.nav-trailing > .nav-divider:has(+ .pill-controls),
+	.nav-trailing > .nav-divider:has(+ :global([data-slot='nav-compact-search'])),
+	.nav-trailing > .nav-divider:has(+ :global(:is(button, a):has(svg))) {
 		margin-inline-end: max(0px, calc(var(--nav-split-space) - var(--nav-icon-inset)));
 	}
 	/* Match LanguageToggle's optical side spacing to adjacent 44px icon buttons when an action icon
