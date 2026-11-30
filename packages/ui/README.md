@@ -216,6 +216,10 @@ those IDs with the hint's ID while it is open.
 When migrating from a `title` and a screen-reader-only hint, move the supplemental text to
 `content` and remove the old copies. Keep the trigger's visible label or `aria-label`.
 
+`@yesid/ui/tooltip` also exports `Popover` (`PopoverProps`) for rich or interactive floating
+panels triggered by click or keyboard activation, with viewport collision clamping and Escape
+dismissal.
+
 ## UI configuration
 
 Primitives merge package classes with the caller's `class` prop. The package uses one
@@ -343,9 +347,12 @@ keeps them as separate targets; never wrap them in a whole-card link.
 Content wrapper must account for the extra DOM, forced mounting, closed-state semantics, and both
 animation directions.
 
-### Resizable
+### Input family (`@yesid/ui/input`)
 
-Panes, groups and a neutral handle (`withHandle` adds the rounded grip).
+`Input`, `Textarea`, `Select`, `Field`, and `SearchInput` share one visual contract matched to
+`Combobox`: `44px` minimum tap height (`--size-tap-min`), `--card` surface, `--input` border,
+unified 2px `--ring` focus outline, optional clear control, inline invalid styling, and a stroked
+Lucide `ChevronDown` on `Select`. All visible labels and validation copy remain caller-owned.
 
 ### Scroll Area
 
@@ -355,9 +362,9 @@ not create a package variant. Add an adapter only if a live consumer selector es
 
 ### Tabs
 
-For station signage, import `@yesid/ui/station-tabs.css` after `base.css`. Apply `station-tabs`
-to `Tabs.List` and `station-tab` to each `Tabs.Trigger`, or use the same classes on a native
-`nav` and its links. The CSS module has no Tabs or JavaScript dependency. It reads
+For station signage, import `@yesid/ui/station-tabs.css` after `base.css`. Pass `variant="station"`
+on `Tabs.List` (which styles `Tabs.Trigger` automatically without repeating `class="station-tab"`),
+or apply `station-tabs` and `station-tab` on a native `nav` and its links. The CSS module has no Tabs or JavaScript dependency. It reads
 `data-state="active"` on triggers and `aria-current="page"` on links; callers own selection,
 navigation, accessible labels, keyboard behavior, disabled-link handling and overflow scrolling.
 Keep the rail horizontal. Product geometry (strip height, padding, centering, fades), distance
@@ -467,9 +474,10 @@ guards compare numeric CSS meaning rather than lexical forms such as `0.30` vers
 
 ### ChevronToggle and SectionLabel
 
-These components own their shared SVG/classes and label styles. Both Chevron directions retain
-the established 90-degree open rotation, keyed on `data-state="open"`. Equivalent class ordering is
-not a consumer seam.
+These components own their shared stroked chevron SVG and label styles. `ChevronToggle` renders a
+stroked chevron matching Lucide `ChevronRight` (`direction="right"`, rotating 90deg down when open)
+or `ChevronDown` (`direction="down"`, rotating 180deg up when open), keyed on `data-state="open"`.
+Equivalent class ordering is not a consumer seam.
 
 ### SliderButton
 
@@ -528,15 +536,15 @@ tokens. Without `children` the code shows as a plain, focusable `<pre>`.
 ### ConstructionProps and ConstructionGround
 
 `ConstructionGround` wraps `ConstructionProps` and owns the revealed ground above a footer. It
-reserves its full static height from first paint (`CLS = 0`) using `--size-construction-ground`
-(`240px`) on tablet/desktop and `--size-construction-ground-compact` (`100px`) at `<= 767px`
-(overridable via `--construction-ground-height` on an ancestor), anchoring its clipped stage flush
-on the top edge of the footer directly below. The `0` to `1` reveal starts when that footer top
-enters `95%` of the viewport and completes over
-`min(viewportHeight * 0.25, max(48, scrollBottom - footerTopDoc - viewportHeight * 0.05))`, with
-smooth `transform` and `opacity` easing under `prefers-reduced-motion: no-preference`. Pass
-`layout`, `floodlight` and `lighting` to configure the artwork. Use `revealRoot` for a nested scroll
-viewport. `ConstructionGround` owns its scroll progress and does not accept `revealAt` or `progress`.
+grows smoothly from `0px` to `--size-construction-ground` (`240px`) on tablet/desktop and
+`--size-construction-ground-compact` (`100px`) at `<= 767px` (overridable via
+`--construction-ground-height` on an ancestor) as the props rise, pushing the footer cleanly with
+zero blank gap beforehand. Direct rAF-coalesced scroll sizing inside `contain: layout style` keeps
+scrolling smooth on low-end devices. Pointer presses on footer links never trigger a synchronous
+height jump; keyboard focus landing after the ground, `End`, and `PageDown` / `Space` within two
+screens still open synchronously via `flushSync`. Pass `layout`, `floodlight` and `lighting` to
+configure the artwork. Use `revealRoot` for a nested scroll viewport. `ConstructionGround` owns
+its scroll progress and does not accept `revealAt` or `progress`.
 Use the optional `fixtures` snippet for stationary pieces such as a lit `ConstructionFloodlight`
 and its beam: they render on the same stage outside the moving props group, in a layer the size of
 the ground, and the ground clips them like the rest of the stage.
@@ -607,9 +615,9 @@ nodes/traces, warm glow and ripple ink. Companion product grids use the same pro
 
 ### Blueprint drawings
 
-`@yesid/ui/blueprints` exports the brand's blueprint drawings (`BlueprintBridge`,
-`BlueprintSignal` and the rest), drawn in `currentColor`. Each takes `BlueprintProps` (`class`, `style` and other attributes), and `BlueprintBusSide` names the fleet's `operator`; compose them in a
-`BlueprintShell`. The Gallery shows every one.
+`@yesid/ui/blueprints` exports the active brand blueprint drawings (`BlueprintBridge`,
+`BlueprintSignal` and the rest), drawn in `currentColor`. Each takes `BlueprintProps` (`class`, `style` and other attributes); compose them in a
+`BlueprintShell`. The Gallery shows them.
 
 ### SectionsToggle
 
@@ -945,30 +953,6 @@ announced.
 
 The frame reads `--chrome-offset`, the height of the fixed site chrome, to pull the header under
 it and to park the sticky column below it. It falls back to `0px`.
-
-### ListingBody
-
-`ListingBody` from `@yesid/ui/layout` is the embedded results card for a listing whose page already
-owns its title, dated answer and frame-level filters (for example inside `AppFrame`). It has no
-page title, header rule, edge rail or filter disclosure.
-
-It owns the region order and spacing rhythm: optional title row (`title` at `titleLevel` `2` or `3`,
-default `2`, with optional `titleAside` such as a `Stamp`), optional `search`, optional `summary`
-(such as `FilterSummary` or a catalogue breakdown), optional always-present visually hidden polite
-status (`resultCountText`, `role="status"`), optional `sort`, `children` (a `DataTable`, cards, or a
-`StateNotice`), and optional `more` (such as `ShowMore`). Absent regions emit no element and reserve
-no space; present regions keep their first-paint dimensions through hydration. Values, sort keys,
-paging and state meanings stay with the caller.
-
-`presentation` is `section` (default) or `regions`. `section` draws the card's own border, background
-and padding, with 12px between regions below 768px and 16px from 768px. `regions` is for a parent card
-that already has a frame: the same slots in the same order, with no border, background or padding,
-inherited text colour and 12px between present regions at every width. The parent owns the frame, the
-spacing around the regions and anything above or below them. A region is absent when its prop is not
-passed; pass `undefined` instead of a snippet that renders nothing, which would keep its wrapper and
-gap. Pass optional `regionKey` (for example changing from a loading state to settled results) to
-remount the `sort` and `results` wrappers directly so `summary` arriving above them does not shift
-persistent wrapper boxes while `header`, `search` (and its focus), and `resultCountText` stay mounted.
 
 ## Detail frame and article header
 
@@ -1437,9 +1421,7 @@ page gutter. `Masthead` heads a surface with an optional station `kicker`, a dot
 (`dot={false}` drops the dot), optional `lede`, `meta` and body, and a hazard tape (`tape={false}`
 drops it, `tape="dimension"` draws the dimension line instead, D22); its `cornerMeta` snippet renders inside the header. A task page starts with its heading: omit
 `kicker`, and drop the tape. The masthead sets no fixed heights, so long French and Spanish
-headings wrap. `Breadcrumb` renders `items` (`{ name, href }`) as a navigation named
-`label`, with the last item as the current page, and nothing for fewer than two items; build the
-trail's JSON-LD with `buildBreadcrumbListJsonLd` from `@yesid/seo-kit/jsonld`. `ControlsRail` is
+headings wrap. `ControlsRail` is
 a card that groups controls under `label`. `DashboardGrid` fits as many `minTile`-wide columns as
 the width allows; with `label` (and not `as="ul"` or `as="ol"`) it is a named region.
 `SurfaceRail` is a page's controls rail: a landmark that sticks below `--chrome-offset` from 1024px, and below that a pill
@@ -1636,9 +1618,20 @@ Also from `@yesid/ui/chart`:
   punctuation, so put any separator and its locale spacing in the label. The scale follows the
   groups by default; `scalePlacement="before-groups"` places it after the flat items and before
   the groups.
-- `StillMap` takes a localized `label`, a `viewBox` tuple `[x, y, width, height]`, an SVG snippet
-  and optional HTML `overlay`. The whole view box stays visible as the card stretches. Give the
-  same location or route information in the label or surrounding text.
+- `MapMobileDock`, `MapCameraControls`, `MapStageOverlay`, `MapFilterGroup`, and `MapHoverCard`
+  supply consumer-neutral geospatial dock, camera, overlay, filter, and feature-peek chrome.
+
+## Dashboard and reporting subpaths (`@yesid/ui/dashboard`, `@yesid/ui/reporting`)
+
+`@yesid/ui/dashboard` groups the reusable dashboard shell, honest-data loading primitives
+(`LoadingSpinner`, `EdgeState`, `AbsentValue`, `MaybeValue`, `ResourceBoundary`, `FreshnessStamp`),
+control rows (`CheckboxRow`, `SwitchRow`, `LivePauseSwitch`, `RefreshButton`), inspector chrome
+(`RightPanel`, `ScrollCue`, `TypedInfoCard`), and dashboard layout/filter re-exports.
+
+`@yesid/ui/reporting` groups answer-first KPI and report primitives (`ReportCard`, `ReportAnswer`,
+`ReportActionGroup`, `CiteBlock`, `FactList`, `FactRow`, `MethodCard`, `ReportPending`,
+`ReportPatience`, `ReportSkeleton`, `AboutFigures`) alongside `AnswerLead`, `MetricDisplay`,
+`ActionBar`, `ActionButton`, `CopyButton`, `DataTable`, and `ShowMore`.
 
 Import `statusGlyph` and `statusGlyphSvg` from `@yesid/ui/brand` or `@yesid/ui` to reuse
 the geometry shown by `StatusMark`. The first returns the path and view box. The second
@@ -1956,9 +1949,10 @@ its own tests, build and browser checks when it takes a release; a pass here doe
 
 ## Labelled field recipe
 
-Compose native labelled fields using the [recipe](../../docs/recipes/labelled-field.md).
-The Gallery route /labelled-field demonstrates EN, FR and ES error recovery, busy text
-and the input-token boundary. There is no Field component.
+Compose form fields using `Field`, `Input`, `Textarea`, `Select`, and `SearchInput` from
+`@yesid/ui/input`, or follow the native markup [recipe](../../docs/recipes/labelled-field.md).
+The Gallery route `/labelled-field` demonstrates EN, FR and ES error recovery, busy text
+and the input-token boundary.
 
 ### Reading data and search controls
 

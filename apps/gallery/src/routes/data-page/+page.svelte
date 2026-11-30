@@ -5,7 +5,6 @@
 	import * as Card from '#lib/card/index.js';
 	import { StateNotice } from '@yesid/ui/feedback';
 	import {
-		Breadcrumb,
 		ControlsRail,
 		DashboardGrid,
 		DetailFrame,
@@ -15,7 +14,7 @@
 	} from '@yesid/ui/layout';
 	import { DataTable, type DataTableColumn } from '@yesid/ui/table';
 	import {
-		copy, hourTable, statuses, statusTable, stopRows, stopTable, trail, type Status, type StopRow,
+		copy, hourTable, statuses, statusTable, stopRows, stopTable, type Status, type StopRow,
 	} from './fixture';
 
 	interface HourRow {
@@ -83,7 +82,6 @@
 {/snippet}
 
 <Surface>
-	<Breadcrumb items={trail} label={copy.breadcrumb} />
 	<Masthead
 		kicker="Line 24"
 		heading="Waits along line 24"

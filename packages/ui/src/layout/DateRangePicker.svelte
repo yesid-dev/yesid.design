@@ -150,7 +150,7 @@
 					{/each}
 					<option value="">{labels.custom}</option>
 				</select>
-				<ChevronDown class="preset-chevron" size="1em" aria-hidden="true" />
+				<ChevronDown class="preset-chevron" size={16} strokeWidth={2} aria-hidden="true" />
 			</span>
 		</label>
 	{/if}
@@ -209,21 +209,25 @@
 		inline-size: 100%;
 		min-inline-size: 0;
 		min-block-size: var(--size-tap-min);
-		padding: 0.25em 0.5em;
-		border: 1px solid var(--border);
-		border-radius: var(--radius-md);
-		background: var(--background);
+		padding: 0.5rem 0.75rem;
+		border: 1px solid var(--input);
+		border-radius: var(--radius-lg);
+		background: var(--card);
 		color: var(--foreground);
 		font: inherit;
 		font-size: var(--text-control);
 	}
 	.preset-select { position: relative; min-inline-size: 0; }
-	select { padding-inline-end: 2em; }
+	select {
+		appearance: none;
+		padding-inline-end: 2.5rem;
+	}
 	.preset-select :global(.preset-chevron) {
 		position: absolute;
-		inset-inline-end: 0.5em;
+		inset-inline-end: 0.75rem;
 		inset-block-start: 50%;
 		translate: 0 -50%;
+		color: var(--muted-foreground);
 		pointer-events: none;
 	}
 	:global([data-theme='dark']) input { color-scheme: dark; }

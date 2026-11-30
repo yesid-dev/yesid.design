@@ -21,6 +21,9 @@
 
 ```ts
 
+// @public (undocumented)
+const ADHOC_DIALOG_ROLE_PATTERN: ForbiddenPattern;
+
 // @public
 function blankComments(src: string): string;
 
@@ -46,6 +49,14 @@ function buildBrandHexPattern(hexes: readonly string[]): RegExp;
 
 // @public (undocumented)
 function buildFillPatterns(affordanceTokens: readonly string[]): RegExp[];
+
+// @public (undocumented)
+interface ConsolidationCheckConfig {
+    allowlist?: ReadonlySet<string>;
+    dialogAllowlist?: ReadonlySet<string>;
+    ignoreTestFixtures?: boolean;
+    sheetRoots?: readonly string[];
+}
 
 // @public
 type ContrastPair = [string, [Mode, string], [Mode, string], number];
@@ -110,8 +121,14 @@ declare namespace Index {
         blankComments,
         numbered,
         styleRegressionViolations,
+        uiConsolidationViolations,
+        LEGACY_CHEVRON_PATH_PATTERN,
+        ADHOC_DIALOG_ROLE_PATTERN,
+        UI_CONSOLIDATION_FORBIDDEN,
+        ConsolidationCheckConfig,
         ForbiddenPattern,
         StyleRegressionConfig,
+        UiConsolidationConfig,
         ForbiddenHit,
         brandHexViolations,
         buildBrandHexPattern,
@@ -146,6 +163,9 @@ declare namespace Index {
 
 // @public (undocumented)
 function leaf(tokens: Record<string, unknown>, path: string): unknown;
+
+// @public (undocumented)
+const LEGACY_CHEVRON_PATH_PATTERN: ForbiddenPattern;
 
 // @public (undocumented)
 function luminance(h: string): number;
@@ -207,6 +227,7 @@ function sitemapCoverage(input: CoverageDiffInput): CoverageDiff;
 
 // @public (undocumented)
 interface StyleRegressionConfig {
+    consolidation?: boolean | ConsolidationCheckConfig;
     extensions?: readonly string[];
     // (undocumented)
     forbidden: readonly ForbiddenPattern[];
@@ -236,6 +257,18 @@ interface TvOnlyInUiConfig {
 
 // @public (undocumented)
 function tvOnlyInUiViolations(config: TvOnlyInUiConfig): TvGateResult;
+
+// @public (undocumented)
+const UI_CONSOLIDATION_FORBIDDEN: readonly ForbiddenPattern[];
+
+// @public (undocumented)
+interface UiConsolidationConfig extends ConsolidationCheckConfig {
+    extensions?: readonly string[];
+    root: string;
+}
+
+// @public
+function uiConsolidationViolations(config: UiConsolidationConfig): ForbiddenHit[];
 
 // @public
 function walk(dir: string, extensions: readonly string[], out?: string[]): string[];

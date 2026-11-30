@@ -13,13 +13,13 @@
 	<h2 id="station-controls" class="mb-3 font-bold">Tabs</h2>
 	<div class="overflow-x-auto" data-testid="station-scroll">
 		<Tabs.Root value="Overview">
-			<Tabs.List class="station-tabs" aria-label="Station information">
+			<Tabs.List variant="station" aria-label="Station information">
 				{#each stations as station, i}
-					<Tabs.Trigger class="station-tab" value={station}>
+					<Tabs.Trigger value={station}>
 						<span>{String(i + 1).padStart(2, '0')}</span><span>{station}</span>
 					</Tabs.Trigger>
 				{/each}
-				<Tabs.Trigger class="station-tab" value="Unavailable" disabled>Unavailable</Tabs.Trigger>
+				<Tabs.Trigger value="Unavailable" disabled>Unavailable</Tabs.Trigger>
 			</Tabs.List>
 			{#each stations as station}
 				<Tabs.Content value={station}><p class="mt-3">{station} information.</p></Tabs.Content>

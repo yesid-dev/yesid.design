@@ -13,18 +13,19 @@
 	bind:ref
 	data-slot="tabs-trigger"
 	class={cn(
-		// Layout + base typography (shared by both variants).
-		'relative inline-flex h-[calc(100%-1px)] flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-transparent px-1.5 py-0.5 text-small font-medium text-foreground/60 transition-all hover:text-foreground group-data-[orientation=vertical]/tabs:w-full group-data-[orientation=vertical]/tabs:justify-start disabled:pointer-events-none disabled:opacity-50',
+		// Layout + base typography (44px tap target and consistent icon-to-label gap across variants).
+		'relative inline-flex min-h-[var(--size-tap-min)] flex-1 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-md border border-transparent px-3 py-2 text-small font-medium text-muted-foreground transition-colors hover:text-foreground group-data-[orientation=vertical]/tabs:w-full group-data-[orientation=vertical]/tabs:justify-start disabled:pointer-events-none disabled:opacity-50',
 		// Icon sizing + non-interactivity.
 		"[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
-		// Focus ring — brand ring, visible.
-		'outline-none focus-visible:border-ring focus-visible:outline-1 focus-visible:outline-ring focus-visible:ring-[3px] focus-visible:ring-ring/50',
-		// default variant: active trigger lifts onto the background surface.
-		'group-data-[variant=default]/tabs-list:data-[state=active]:bg-background group-data-[variant=default]/tabs-list:data-[state=active]:text-foreground group-data-[variant=default]/tabs-list:data-[state=active]:shadow-card',
-		// line variant: stay transparent; underline rule carries the active state.
-		'group-data-[variant=line]/tabs-list:bg-transparent group-data-[variant=line]/tabs-list:data-[state=active]:bg-transparent group-data-[variant=line]/tabs-list:data-[state=active]:text-foreground',
-		// Active underline (line variant only). --primary is interactive-only;
-		// the active-tab marker is an interactive affordance, not a data mark.
+		// Focus ring - standard 2px brand ring.
+		'outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+		// default variant: unified primary active fill matching SegmentedChoice and ToggleChip.
+		'group-data-[variant=default]/tabs-list:data-[state=active]:bg-primary group-data-[variant=default]/tabs-list:data-[state=active]:text-primary-foreground group-data-[variant=default]/tabs-list:data-[state=active]:font-semibold',
+		// line variant: transparent rail with crisp 2px primary bottom indicator.
+		'group-data-[variant=line]/tabs-list:rounded-none group-data-[variant=line]/tabs-list:bg-transparent group-data-[variant=line]/tabs-list:data-[state=active]:bg-transparent group-data-[variant=line]/tabs-list:data-[state=active]:text-foreground group-data-[variant=line]/tabs-list:data-[state=active]:font-semibold',
+		// station variant: station-tabs.css styles [data-slot='tabs-list'][data-variant='station'] [data-slot='tabs-trigger'].
+		'group-data-[variant=station]/tabs-list:flex-none group-data-[variant=station]/tabs-list:rounded-none',
+		// Active underline (line variant only).
 		'after:absolute after:bg-primary after:opacity-0 after:transition-opacity group-data-[orientation=horizontal]/tabs:after:inset-x-0 group-data-[orientation=horizontal]/tabs:after:bottom-[-1px] group-data-[orientation=horizontal]/tabs:after:h-0.5 group-data-[orientation=vertical]/tabs:after:inset-y-0 group-data-[orientation=vertical]/tabs:after:-right-1 group-data-[orientation=vertical]/tabs:after:w-0.5 group-data-[variant=line]/tabs-list:data-[state=active]:after:opacity-100',
 		className,
 	)}

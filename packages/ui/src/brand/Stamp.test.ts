@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { render, screen } from '@testing-library/svelte';
 import { expect, it, vi } from 'vitest';
 import Stamp from './Stamp.svelte';
@@ -44,4 +46,9 @@ it('keeps localized sizing labels out of the rendered text', () => {
 	}
 	expect(stamp.textContent?.trim()).toBe(agoLabel(0));
 	expect(stamp.hasAttribute('aria-live')).toBe(false);
+});
+
+it('collapses sizing copies vertically in CSS so long localized labels do not wrap into extra rows', () => {
+	const stampSource = readFileSync(resolve(process.cwd(), 'src/brand/Stamp.svelte'), 'utf8');
+	expect(stampSource).toMatch(/\.stamp-age-size\s*\{[^}]*block-size:\s*0;[^}]*overflow:\s*hidden;/s);
 });

@@ -6,7 +6,7 @@ export const GALLERY_COVERAGE = {
 		'collapsible',
 		'combobox',
 		'footer',
-		'resizable',
+		'input',
 		'scroll-area',
 		'separator',
 		'sheet',

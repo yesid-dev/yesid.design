@@ -28,6 +28,7 @@
 </script>
 
 <script lang="ts">
+	import ChevronToggle from '../brand/ChevronToggle.svelte';
 	import { Card } from '../primitives/card/index.js';
 	import { cn } from '../cn/index.js';
 	let {
@@ -83,7 +84,7 @@
 <Card {...rest} edge="neutral" textSize="inherit" class={cn('gap-2 p-3', className)}>
 	{#if collapsible}
 		<button type="button" class="map-legend-title legend-toggle" aria-controls={contentId} aria-expanded={open} onclick={toggle}>
-			{title}<span class="chevron" aria-hidden="true"></span>
+			{title}<ChevronToggle {open} size="sm" direction="down" />
 		</button>
 	{:else}
 		<p class="map-legend-title">{title}</p>
@@ -115,15 +116,6 @@
 		overflow-wrap: anywhere;
 	}
 	.legend-toggle:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
-	.chevron {
-		flex: none;
-		inline-size: 0.5em;
-		block-size: 0.5em;
-		border: solid currentColor;
-		border-width: 0 2px 2px 0;
-		rotate: 45deg;
-	}
-	[aria-expanded='true'] .chevron { rotate: 225deg; }
 	.group-title {
 		margin-block: 0.75rem 0.375rem;
 		font-weight: 600;

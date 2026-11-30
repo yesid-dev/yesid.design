@@ -18,7 +18,7 @@ const props: TocPillProps = { entries, activeId: 'overview', openAria: 'Table of
 const show = (overrides: Partial<TocPillProps> = {}) => render(TocPill, { props: { ...props, ...overrides } });
 type View = ReturnType<typeof show>;
 const pillOf = (view: View) => view.getByRole('button', { expanded: false }) as HTMLButtonElement;
-const items = (view: View) => [...view.container.querySelectorAll<HTMLElement>('.toc-drawer-item')];
+const items = (_view: View) => [...document.querySelectorAll<HTMLElement>('.toc-drawer-item')];
 
 afterEach(() => {
 	document.body.innerHTML = '';
@@ -53,7 +53,7 @@ describe('TocPill', () => {
 		expect(onNavigate).toHaveBeenCalledWith('scope');
 		expect(focus).toHaveBeenCalledWith({ preventScroll: true });
 		expect(focusedWhenNavigating).toBe(pill);
-		expect(items(view)).toHaveLength(0);
+		await vi.waitFor(() => expect(items(view)).toHaveLength(0));
 	});
 
 	it('navigates through the section controller by default', async () => {
@@ -68,16 +68,20 @@ describe('TocPill', () => {
 		await vi.waitFor(() => expect(target.scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' }));
 	});
 
-	it('closes from Escape and from the backdrop, returning focus to the pill', async () => {
+	it('closes from Escape and from the sheet close button, returning focus to the pill', async () => {
 		const view = show();
 		const pill = pillOf(view);
 		await fireEvent.click(pill);
-		await fireEvent.keyDown(window, { key: 'Escape' });
-		expect([items(view).length, document.activeElement]).toEqual([0, pill]);
+		expect(items(view)).toHaveLength(3);
+		await fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
+		await vi.waitFor(() => expect(items(view)).toHaveLength(0));
+		expect(document.activeElement).toBe(pill);
 
 		await fireEvent.click(pill);
+		expect(items(view)).toHaveLength(3);
 		await fireEvent.click(view.getByRole('button', { name: 'Close' }));
-		expect([items(view).length, document.activeElement]).toEqual([0, pill]);
+		await vi.waitFor(() => expect(items(view)).toHaveLength(0));
+		expect(document.activeElement).toBe(pill);
 	});
 
 	it('drops the position from the pill and its name with counter={false}', () => {

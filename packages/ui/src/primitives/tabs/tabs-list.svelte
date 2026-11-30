@@ -2,15 +2,17 @@
 	import { tv, type VariantProps } from 'tailwind-variants';
 	import { twMergeConfig } from '../../cn/index.js';
 
-	// `default` = solid pill rail on a card surface (segmented control).
-	// `line`    = transparent rail; the active trigger draws an underline rule.
+	// `default` = bordered pill rail on a card surface matching SegmentedChoice.
+	// `line`    = transparent rail with a crisp bottom border; active trigger draws a primary rule.
+	// `station` = horizontal-scrolling station-tabs rail using shared station-tabs.css semantics.
 	export const tabsListVariants = tv(
 		{
-			base: 'group/tabs-list inline-flex w-fit items-center justify-center rounded-lg p-[3px] text-muted-foreground group-data-[orientation=vertical]/tabs:h-fit group-data-[orientation=vertical]/tabs:flex-col data-[variant=line]:rounded-none',
+			base: 'group/tabs-list inline-flex w-fit max-w-full items-center justify-center rounded-lg text-muted-foreground group-data-[orientation=vertical]/tabs:h-fit group-data-[orientation=vertical]/tabs:flex-col',
 			variants: {
 				variant: {
-					default: 'bg-card shadow-card',
-					line: 'gap-1 bg-transparent p-0',
+					default: 'gap-1 border border-border bg-card p-1',
+					line: 'gap-1 rounded-none border-b border-border bg-transparent p-0',
+					station: 'station-tabs w-full min-w-0 flex-nowrap justify-start overflow-x-auto overscroll-x-contain rounded-none p-0 touch-pan-x',
 				},
 			},
 			defaultVariants: {

@@ -74,7 +74,12 @@
 		font-variant-numeric: tabular-nums;
 	}
 	.stamp-age > span { grid-area: 1 / 1; }
-	.stamp-age-size { visibility: hidden; }
+	/* Reserve horizontal width across ticking labels without adding extra vertical rows when constrained. */
+	.stamp-age-size {
+		visibility: hidden;
+		block-size: 0;
+		overflow: hidden;
+	}
 	.stamp-age-size::before { content: attr(data-label); }
 	.stamp-mark, .stamp-pause {
 		flex: none;

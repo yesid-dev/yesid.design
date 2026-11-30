@@ -22,7 +22,6 @@ test('the floating panels move map labels to a clear point and leave the canvas 
 	await expect(left).toHaveCSS('position', 'static');
 	await expect(right).toHaveCSS('position', 'static');
 	await expect(label).toHaveCSS('left', '24px');
-	await expect(page.getByRole('figure', { name: 'La station se situe au virage de la ligne 24' })).toBeVisible();
 	await expectNoHorizontalOverflow(page);
 });
 

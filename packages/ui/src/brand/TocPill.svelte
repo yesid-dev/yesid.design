@@ -1,6 +1,6 @@
 <!--
-  Mobile table of contents: a floating pill with the active heading and counter that opens a
-  drawer of entries. The page owns the active id.
+  Mobile table of contents: a floating pill with the active heading and counter that opens the
+  shared bottom Sheet primitive with TOC entries. The page owns the active id.
 -->
 <script lang="ts" module>
 	import type { TocEntry } from './toc.js';
@@ -21,8 +21,10 @@
 </script>
 
 <script lang="ts">
+	import { flushSync } from 'svelte';
 	import ChevronToggle from './ChevronToggle.svelte';
 	import TocBadge from './TocBadge.svelte';
+	import { Sheet, SheetBody, SheetContent, SheetTitle } from '../primitives/sheet/index.js';
 	import { flattenToc, resolveTocCounter } from './toc.js';
 	import { defaultSectionJump } from './section-jump.js';
 
@@ -50,25 +52,14 @@
 
 	let drawerOpen = $state(false);
 	let pillBtn = $state<HTMLButtonElement>();
-	let drawerEl = $state<HTMLElement>();
+	let drawerBody = $state<HTMLDivElement | null>(null);
 
 	function closeDrawer(restoreFocus = false): void {
-		drawerOpen = false;
+		flushSync(() => {
+			drawerOpen = false;
+		});
 		if (restoreFocus) pillBtn?.focus({ preventScroll: true });
 	}
-
-	function onKeydown(e: KeyboardEvent): void {
-		if (e.key === 'Escape' && drawerOpen) {
-			e.stopPropagation();
-			closeDrawer(true);
-		}
-	}
-
-	$effect(() => {
-		if (drawerOpen && drawerEl) {
-			drawerEl.querySelector<HTMLElement>('.toc-drawer-item')?.focus();
-		}
-	});
 
 	function scrollTo(id: string): void {
 		closeDrawer(true);
@@ -77,14 +68,14 @@
 	}
 </script>
 
-<svelte:window onkeydown={onKeydown} />
-
 <div class="toc-pill-container lg:hidden" data-testid="toc-pill">
 	<button
+		type="button"
 		bind:this={pillBtn}
 		class="tap-press toc-pill"
 		onclick={() => (drawerOpen = !drawerOpen)}
 		aria-expanded={drawerOpen}
+		aria-haspopup="dialog"
 		aria-label={showCounter
 			? `${activeName} ${counter.current}/${counter.total} · ${openAria}`
 			: `${activeName} · ${openAria}`}
@@ -101,19 +92,31 @@
 		{/if}
 		<ChevronToggle open={drawerOpen} size="sm" direction="down" />
 	</button>
+</div>
 
-	{#if drawerOpen}
-		<button
-			class="toc-drawer-backdrop"
-			tabindex="-1"
-			onclick={() => closeDrawer(true)}
-			aria-label={closeAria}
-		></button>
-
-		<div class="toc-drawer" bind:this={drawerEl}>
-			<nav class="toc-drawer-nav flex flex-col gap-0.5 p-4">
+<Sheet bind:open={drawerOpen}>
+	<SheetContent
+		side="bottom"
+		closeLabel={closeAria}
+		class="toc-drawer max-h-[75dvh] gap-0 overflow-hidden p-0"
+		onOpenAutoFocus={(event) => {
+			const first = drawerBody?.querySelector<HTMLElement>('.toc-drawer-item');
+			if (first) {
+				event.preventDefault();
+				first.focus();
+			}
+		}}
+		onCloseAutoFocus={(event) => {
+			event.preventDefault();
+			pillBtn?.focus({ preventScroll: true });
+		}}
+	>
+		<SheetTitle class="sr-only">{openAria}</SheetTitle>
+		<SheetBody bind:ref={drawerBody} class="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 pr-12">
+			<nav class="toc-drawer-nav flex flex-col gap-0.5" aria-label={openAria}>
 				{#each entries as entry (entry.id)}
 					<button
+						type="button"
 						class="tap-press toc-drawer-item"
 						class:active={activeId === entry.id}
 						aria-current={activeId === entry.id ? 'location' : undefined}
@@ -126,6 +129,7 @@
 					</button>
 					{#each entry.children as child (child.id)}
 						<button
+							type="button"
 							class="tap-press toc-drawer-item toc-drawer-sub"
 							class:active={activeId === child.id}
 							aria-current={activeId === child.id ? 'location' : undefined}
@@ -136,9 +140,9 @@
 					{/each}
 				{/each}
 			</nav>
-		</div>
-	{/if}
-</div>
+		</SheetBody>
+	</SheetContent>
+</Sheet>
 
 <style>
 	/* Keeps headings landed by navigation clear of the pill. 1023.98px is below the desktop token. */
@@ -197,32 +201,6 @@
 		flex-shrink: 0;
 	}
 
-	.toc-drawer-backdrop {
-		position: fixed;
-		inset: 0;
-		background: transparent;
-		z-index: -1;
-		border: none;
-		cursor: default;
-	}
-
-	.toc-drawer {
-		position: absolute;
-		bottom: calc(100% + 8px);
-		left: 50%;
-		transform: translateX(-50%);
-		min-width: 280px;
-		max-width: 90vw;
-		max-height: 60dvh;
-		overflow-y: auto;
-		overscroll-behavior: contain;
-		background: color-mix(in srgb, var(--background) 97%, transparent);
-		border: 1px solid color-mix(in srgb, var(--primary) 15%, transparent);
-		border-radius: 12px;
-		backdrop-filter: blur(12px);
-		box-shadow: var(--shadow-sheet);
-	}
-
 	.toc-drawer-item {
 		display: flex;
 		align-items: center;
@@ -235,7 +213,7 @@
 		cursor: pointer;
 		font-family: var(--font-heading);
 		font-size: var(--text-mono);
-		color: color-mix(in srgb, var(--foreground) 65%, transparent);
+		color: color-mix(in srgb, var(--foreground) 72%, transparent);
 		transition:
 			background var(--duration-fast) var(--ease-default),
 			color var(--duration-fast) var(--ease-default);
@@ -256,8 +234,8 @@
 	}
 
 	.toc-drawer-item:hover {
-		background: color-mix(in srgb, var(--primary) 5%, transparent);
-		color: color-mix(in srgb, var(--foreground) 70%, transparent);
+		background: color-mix(in srgb, var(--primary) 6%, transparent);
+		color: var(--foreground);
 	}
 
 	.toc-drawer-item.active {
@@ -274,10 +252,6 @@
 	.toc-drawer-sub {
 		padding-left: 40px;
 		font-size: var(--text-caption);
-		color: color-mix(in srgb, var(--foreground) 65%, transparent);
-	}
-
-	.toc-drawer-sub:hover {
 		color: color-mix(in srgb, var(--foreground) 65%, transparent);
 	}
 
