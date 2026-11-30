@@ -341,4 +341,46 @@ describe('SiteHeader', () => {
 			if (scrollDescriptor) Object.defineProperty(window, 'scrollY', scrollDescriptor);
 		}
 	});
+
+	it('clamps bottom overscroll bounce so rebounding at the footer does not reveal the network switcher', async () => {
+		const { createRawSnippet } = await import('svelte');
+		let scrollY = 0;
+		const scrollDescriptor = Object.getOwnPropertyDescriptor(window, 'scrollY');
+		const heightDescriptor = Object.getOwnPropertyDescriptor(document.documentElement, 'scrollHeight');
+		const clientDescriptor = Object.getOwnPropertyDescriptor(document.documentElement, 'clientHeight');
+		Object.defineProperty(window, 'scrollY', { configurable: true, get: () => scrollY });
+		Object.defineProperty(document.documentElement, 'scrollHeight', { configurable: true, get: () => 1600 });
+		Object.defineProperty(document.documentElement, 'clientHeight', { configurable: true, get: () => 800 });
+		const scrollToY = async (next: number) => {
+			scrollY = next;
+			window.dispatchEvent(new Event('scroll'));
+			await tick();
+		};
+		try {
+			const view = setup({
+				network: createRawSnippet(() => ({
+					render: () => '<button type="button" data-slot="network-picker" aria-expanded="false">MTL</button>',
+				})),
+			});
+			const network = view.container.querySelector<HTMLElement>('[data-slot="site-header-network"]')!;
+			await scrollToY(400);
+			expect(network.dataset.networkHidden).toBe('true');
+
+			// Reaching max scroll (800), bouncing past bottom (840), and rebounding back to 800 stays hidden.
+			await scrollToY(800);
+			await scrollToY(840);
+			await scrollToY(800);
+			expect(network.dataset.networkHidden).toBe('true');
+
+			// Genuine upward scroll above max scroll reveals it.
+			await scrollToY(790);
+			expect(network.dataset.networkHidden).toBeUndefined();
+		} finally {
+			if (scrollDescriptor) Object.defineProperty(window, 'scrollY', scrollDescriptor);
+			if (heightDescriptor) Object.defineProperty(document.documentElement, 'scrollHeight', heightDescriptor);
+			else delete (document.documentElement as unknown as Record<string, unknown>).scrollHeight;
+			if (clientDescriptor) Object.defineProperty(document.documentElement, 'clientHeight', clientDescriptor);
+			else delete (document.documentElement as unknown as Record<string, unknown>).clientHeight;
+		}
+	});
 });

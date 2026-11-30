@@ -49,10 +49,14 @@
 		max-inline-size: 100%;
 	}
 	@media (width < 40rem) {
-		.action-bar--even-mobile > :global(*),
-		.action-bar--even-mobile > :global(form > *) {
+		.action-bar--even-mobile > :global(*) {
 			flex: 1 1 40%;
 			min-inline-size: min(max-content, 100%);
+		}
+		.action-bar--even-mobile > :global(*:not([data-slot='action-button'])) > :global([data-slot='action-button']),
+		.action-bar--even-mobile > :global(*:not([data-slot='copy-button'])) > :global([data-slot='copy-button']) {
+			inline-size: 100%;
+			flex: 1 1 auto;
 		}
 	}
 </style>

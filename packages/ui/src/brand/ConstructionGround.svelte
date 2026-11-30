@@ -74,8 +74,8 @@
 				(visualViewport && visualViewport.height > 0
 					? visualViewport.height
 					: document.documentElement.clientHeight);
-			const viewportTop = root ? root.getBoundingClientRect().top + root.clientTop : 0;
-			const scrollTop = root ? root.scrollTop : window.scrollY;
+			const viewportTop = root ? root.getBoundingClientRect().top + root.clientTop : (visualViewport?.offsetTop ?? 0);
+			const scrollTop = root ? root.scrollTop : window.scrollY + (visualViewport?.offsetTop ?? 0);
 			const scrollBottom = root ? root.scrollHeight : document.documentElement.scrollHeight;
 			// The floor sits flush on the top of SiteFooter directly below ConstructionGround.
 			const footerTop = floor.getBoundingClientRect().bottom;

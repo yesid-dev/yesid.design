@@ -188,6 +188,46 @@ describe('ConstructionGround focus and keyboard opening', () => {
 		expect(thirdFloor.dataset.opened).toBe('true');
 		third.unmount();
 	});
+
+	it('accounts for visualViewport.offsetTop during pinch-zoomed document scroll', async () => {
+		const { tick } = await import('svelte');
+		stubResizeObserver();
+		const vvListeners = new Map<string, Set<EventListener>>();
+		const visualViewport = {
+			height: 600,
+			offsetTop: 120,
+			addEventListener: (type: string, fn: EventListener) => {
+				if (!vvListeners.has(type)) vvListeners.set(type, new Set());
+				vvListeners.get(type)!.add(fn);
+			},
+			removeEventListener: (type: string, fn: EventListener) => {
+				vvListeners.get(type)?.delete(fn);
+			},
+		};
+		const vvDesc = Object.getOwnPropertyDescriptor(window, 'visualViewport');
+		const scrollDesc = Object.getOwnPropertyDescriptor(window, 'scrollY');
+		const scrollHeightDesc = Object.getOwnPropertyDescriptor(document.documentElement, 'scrollHeight');
+		Object.defineProperty(window, 'visualViewport', { configurable: true, value: visualViewport });
+		Object.defineProperty(window, 'scrollY', { configurable: true, get: () => 500 });
+		Object.defineProperty(document.documentElement, 'scrollHeight', { configurable: true, get: () => 2400 });
+		try {
+			const view = render(ConstructionGround);
+			const floor = view.container.querySelector<HTMLElement>('[data-slot="construction-ground-floor"]')!;
+			// Layout-viewport y=615 with visualViewport offsetTop=120 puts floor at edge=495 inside 600px visual viewport.
+			// distance = 600 * 0.95 - 495 = 75; range = 600 * 0.25 = 150 -> progress = 0.5.
+			floor.getBoundingClientRect = () => new DOMRect(0, 615, 390, 0);
+			for (const fn of vvListeners.get('scroll') ?? []) fn(new Event('scroll'));
+			await tick();
+			expect(Number(floor.style.getPropertyValue('--ground-progress'))).toBeCloseTo(0.5, 2);
+			view.unmount();
+		} finally {
+			if (vvDesc) Object.defineProperty(window, 'visualViewport', vvDesc);
+			else delete (window as unknown as Record<string, unknown>).visualViewport;
+			if (scrollDesc) Object.defineProperty(window, 'scrollY', scrollDesc);
+			if (scrollHeightDesc) Object.defineProperty(document.documentElement, 'scrollHeight', scrollHeightDesc);
+			else delete (document.documentElement as unknown as Record<string, unknown>).scrollHeight;
+		}
+	});
 });
 
 describe('ConstructionGround fixtures marker', () => {

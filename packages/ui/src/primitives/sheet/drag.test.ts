@@ -61,3 +61,42 @@ it('ends the drag without snapping when the sheet itself loses capture', () => {
 	expect(change).not.toHaveBeenCalled();
 	expect(height).toHaveBeenLastCalledWith(undefined);
 });
+
+it('clamps detent stops to maxHeight so a slow drag to ceiling lands on tall', () => {
+	const innerHeight = Object.getOwnPropertyDescriptor(window, 'innerHeight');
+	Object.defineProperty(window, 'innerHeight', { configurable: true, value: 844 });
+	try {
+		const railDetents: SheetDetent[] = [
+			{ id: 'compact', size: '42%', label: '42%' },
+			{ id: 'mid', size: '68%', label: '68%' },
+			{ id: 'tall', size: '88%', label: '88%' },
+		];
+		const node = document.createElement('div');
+		const handle = document.createElement('span');
+		node.append(handle);
+		document.body.append(node);
+		let captured: number | undefined;
+		node.setPointerCapture = (id) => void (captured = id);
+		node.hasPointerCapture = (id) => captured === id;
+		node.releasePointerCapture = () => void (captured = undefined);
+		node.getBoundingClientRect = () => ({ height: 574 }) as DOMRect;
+		const change = vi.fn();
+		const height = vi.fn();
+		teardown = sheetDrag(node, () => ({
+			detents: railDetents,
+			change,
+			height,
+			maxHeight: () => 644,
+		})).destroy;
+
+		// Slowly drag upward 70px (574 -> 644 ceiling), which is below the uncapped 658.3px midpoint.
+		handle.dispatchEvent(pointer('pointerdown', 300, 0));
+		window.dispatchEvent(pointer('pointermove', 230, 600));
+		expect(height).toHaveBeenLastCalledWith(644);
+		window.dispatchEvent(pointer('pointerup', 230, 900));
+		expect(change).toHaveBeenCalledWith(2);
+		expect(height).toHaveBeenLastCalledWith(undefined);
+	} finally {
+		if (innerHeight) Object.defineProperty(window, 'innerHeight', innerHeight);
+	}
+});

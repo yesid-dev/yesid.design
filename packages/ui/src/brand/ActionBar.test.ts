@@ -148,4 +148,53 @@ describe('CopyButton', () => {
 		expect(field.value).toBe('https://yesid.dev/projects');
 		expect(field.readOnly).toBe(true);
 	});
+
+	it('ignores stale clipboard completions after unmount or overlapped clicks', async () => {
+		vi.useFakeTimers();
+		const resolvers: Array<() => void> = [];
+		const writeText = vi.fn(() => new Promise<void>((resolve) => { resolvers.push(resolve); }));
+		Object.defineProperty(navigator, 'clipboard', {
+			configurable: true,
+			value: { writeText },
+		});
+		const onCopy = vi.fn();
+
+		const view = render(CopyButton, {
+			props: {
+				text: 'https://yesid.dev/projects',
+				label: 'Copy link',
+				copiedLabel: 'Copied',
+				resetMs: 1000,
+				onCopy,
+			},
+		});
+		const button = view.getByRole('button');
+
+		// Start first copy, then click again before first resolves.
+		await fireEvent.click(button);
+		await vi.advanceTimersByTimeAsync(0);
+		await fireEvent.click(button);
+		await vi.advanceTimersByTimeAsync(0);
+		expect(resolvers).toHaveLength(2);
+
+		// Stale first resolution must be ignored.
+		resolvers[0]();
+		await vi.advanceTimersByTimeAsync(0);
+		expect(onCopy).not.toHaveBeenCalled();
+
+		// Latest resolution updates state once.
+		resolvers[1]();
+		await vi.advanceTimersByTimeAsync(0);
+		expect(onCopy).toHaveBeenCalledTimes(1);
+		expect(onCopy).toHaveBeenCalledWith('copied');
+
+		// Start a third copy and unmount before it resolves.
+		await fireEvent.click(button);
+		await vi.advanceTimersByTimeAsync(0);
+		expect(resolvers).toHaveLength(3);
+		view.unmount();
+		resolvers[2]();
+		await vi.advanceTimersByTimeAsync(2000);
+		expect(onCopy).toHaveBeenCalledTimes(1);
+	});
 });

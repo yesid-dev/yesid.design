@@ -15,12 +15,22 @@ for (const theme of GALLERY_THEMES) {
 		const bar = card.getByRole('group', { name: 'Sample record actions' });
 		const copyTrigger = bar.locator('[data-slot="copy-button"] [data-slot="action-button"]');
 		const downloadLink = bar.getByRole('link', { name: 'Download' });
+		const citeButton = bar.getByRole('button', { name: 'Cite' });
+		const printButton = bar.getByRole('button', { name: 'Print' });
 		await bar.scrollIntoViewIfNeeded();
 
 		const beforeCopy = (await copyTrigger.boundingBox())!;
 		const beforeDownload = (await downloadLink.boundingBox())!;
+		const citeBox = (await citeButton.boundingBox())!;
+		const printBox = (await printButton.boundingBox())!;
 		expect(beforeCopy.height).toBeGreaterThanOrEqual(44);
 		expect(beforeDownload.height).toBeGreaterThanOrEqual(44);
+
+		// On narrow phones (< 640px), even-mobile balances wrapped Row 1 buttons to match Row 2.
+		if ((page.viewportSize()?.width ?? 1280) < 640) {
+			expect(Math.abs(beforeCopy.width - citeBox.width)).toBeLessThanOrEqual(2);
+			expect(Math.abs(beforeDownload.width - printBox.width)).toBeLessThanOrEqual(2);
+		}
 
 		await copyTrigger.click();
 		await expect(copyTrigger).toHaveAttribute('data-tone', 'confirmed');

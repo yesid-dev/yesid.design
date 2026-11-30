@@ -200,8 +200,14 @@
 	}
 	let networkHidden = $state(false);
 	function followPageScroll(node: HTMLElement) {
+		const doc = node.ownerDocument.documentElement;
 		const view = node.ownerDocument.defaultView!;
-		let lastY = Math.max(0, view.scrollY);
+		const readScrollY = () => {
+			const raw = Math.max(0, view.scrollY);
+			if (doc.scrollHeight <= 0) return raw;
+			return Math.min(raw, Math.max(0, doc.scrollHeight - doc.clientHeight));
+		};
+		let lastY = readScrollY();
 		let downAccum = 0;
 		let upAccum = 0;
 		const isLocked = () =>
@@ -209,7 +215,7 @@
 			node.querySelector('[aria-expanded="true"]') !== null ||
 			node.closest('.app-frame-chrome.tall-chrome') !== null;
 		const update = () => {
-			const y = Math.max(0, view.scrollY);
+			const y = readScrollY();
 			const delta = y - lastY;
 			lastY = y;
 			if (y <= 48 || isLocked()) {
@@ -234,7 +240,7 @@
 			networkHidden = false;
 		};
 		const onResize = () => {
-			lastY = Math.max(0, view.scrollY);
+			lastY = readScrollY();
 			if (lastY <= 48 || isLocked()) {
 				downAccum = 0;
 				upAccum = 0;

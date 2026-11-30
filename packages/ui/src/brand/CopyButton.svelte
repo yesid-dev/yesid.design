@@ -61,6 +61,8 @@
 	let statusText = $state('');
 	let fallbackArea = $state<HTMLTextAreaElement>();
 	let resetTimer: ReturnType<typeof setTimeout> | undefined;
+	let copyRun = 0;
+	let destroyed = false;
 
 	const showFallback = $derived(copyState === 'failed' && Boolean(fallbackLabel));
 	const visibleLabel = $derived(
@@ -72,38 +74,50 @@
 	);
 
 	async function handleCopy(): Promise<void> {
+		const run = ++copyRun;
 		clearTimeout(resetTimer);
+		resetTimer = undefined;
 		copyState = 'idle';
 		statusText = '';
 		await tick();
+		if (destroyed || run !== copyRun) return;
 
 		try {
 			await navigator.clipboard.writeText(text);
+			if (destroyed || run !== copyRun) return;
 			copyState = 'copied';
 			statusText = announcement ?? copiedLabel;
 			onCopy?.('copied');
 			if (resetMs > 0) {
 				resetTimer = setTimeout(() => {
+					if (destroyed || run !== copyRun) return;
 					copyState = 'idle';
 				}, resetMs);
 			}
 		} catch {
+			if (destroyed || run !== copyRun) return;
 			copyState = 'failed';
 			statusText = failedLabel ?? '';
 			onCopy?.('failed');
 			if (fallbackLabel) {
 				await tick();
+				if (destroyed || run !== copyRun) return;
 				fallbackArea?.focus();
 				fallbackArea?.select();
 			} else if (resetMs > 0) {
 				resetTimer = setTimeout(() => {
+					if (destroyed || run !== copyRun) return;
 					copyState = 'idle';
 				}, resetMs);
 			}
 		}
 	}
 
-	$effect(() => () => clearTimeout(resetTimer));
+	$effect(() => () => {
+		destroyed = true;
+		clearTimeout(resetTimer);
+		resetTimer = undefined;
+	});
 </script>
 
 <div class={cn('copy-button', className)} data-slot="copy-button" data-state={copyState}>

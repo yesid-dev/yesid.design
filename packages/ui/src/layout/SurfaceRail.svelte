@@ -85,6 +85,7 @@
 	let railEl = $state<HTMLElement>();
 	let bodyEl = $state<HTMLDivElement>();
 	let lastFocused: HTMLElement | undefined;
+	let returnFocusEl: HTMLElement | undefined;
 	const railId = $props.id();
 	const isDesktop = getContext<(() => boolean) | undefined>(frameRailLayout) ?? (() => desktop.current);
 	const presentation = $derived<SurfaceRailPresentation>(isDesktop() ? 'desktop' : 'mobile');
@@ -105,10 +106,29 @@
 		return `min(${activeDetent.dvh}, var(--surface-rail-max-height))`;
 	});
 
+	function captureReturnFocus(): void {
+		const active = document.activeElement;
+		if (active instanceof HTMLElement && active !== document.body && active !== document.documentElement && !carrier?.contains(active)) {
+			returnFocusEl = active;
+		}
+	}
+
+	function readMaxSheetHeight(): number | undefined {
+		if (!railEl) return undefined;
+		const previous = railEl.style.maxHeight;
+		railEl.style.maxHeight = 'var(--surface-rail-max-height)';
+		const computed = Number.parseFloat(getComputedStyle(railEl).maxHeight);
+		railEl.style.maxHeight = previous;
+		return Number.isFinite(computed) && computed > 0 ? computed : undefined;
+	}
+
 	onMount(() => { mounted = true; });
 
 	$effect(() => {
-		if (open && compact && mobileVisible) sheetPresent = true;
+		if (open && compact && mobileVisible) {
+			if (!sheetPresent) captureReturnFocus();
+			sheetPresent = true;
+		}
 	});
 
 	$effect(() => {
@@ -145,6 +165,7 @@
 
 	function setOpen(next: boolean): void {
 		const allowed = next && !isDesktop() && mobileVisible;
+		if (allowed && !sheetPresent) captureReturnFocus();
 		if (allowed) sheetPresent = true;
 		if (open === allowed) return;
 		open = allowed;
@@ -192,6 +213,7 @@
 		setOpen(false);
 		sheetPresent = false;
 		dragHeight = undefined;
+		returnFocusEl = undefined;
 		if (!isDesktop() || !focusWasInSheet) return;
 
 		void tick().then(() => {
@@ -206,9 +228,25 @@
 
 <Dialog.Root bind:open={() => open, setOpen} onOpenChangeComplete={(next) => {
 	if (next) return;
-	if (!isDesktop() && pillVisible) pillBtn?.focus({ preventScroll: true });
+	const restoreTarget = pillVisible ? pillBtn : returnFocusEl;
+	returnFocusEl = undefined;
 	sheetPresent = false;
 	dragHeight = undefined;
+	if (isDesktop() || !mobileVisible) return;
+	void tick().then(() => {
+		if (open || isDesktop() || !mobileVisible) return;
+		const active = document.activeElement;
+		const focusMovedOutside =
+			active instanceof HTMLElement &&
+			active !== document.body &&
+			active !== document.documentElement &&
+			active.isConnected &&
+			!railEl?.contains(active);
+		if (focusMovedOutside) return;
+		if (restoreTarget?.isConnected) {
+			restoreTarget.focus({ preventScroll: true });
+		}
+	});
 }}>
 	<div
 		bind:this={carrier}
@@ -265,6 +303,7 @@
 					use:sheetDrag={() => ({
 						detents: compact && open ? RAIL_DETENTS : [],
 						change: changeDetent,
+						maxHeight: readMaxSheetHeight,
 						height: (value) => {
 							dragHeight = value;
 							if (value !== undefined) resized = true;
@@ -280,7 +319,6 @@
 					data-slot="surface-rail"
 					data-detent={compact ? activeDetent.id : undefined}
 					data-dragging={dragHeight !== undefined ? 'true' : undefined}
-					data-lenis-prevent
 					style:contain={compact ? 'layout style' : undefined}
 					style:pointer-events={compact && !open ? 'none' : 'auto'}
 					style:height={explicitHeight}
@@ -524,7 +562,7 @@
 		inline-size: 2.5rem;
 		block-size: 0.25rem;
 		border-radius: var(--radius-pill);
-		background: var(--border-strong);
+		background: var(--muted-foreground);
 		transition: background-color var(--duration-fast) var(--ease-default);
 	}
 	.surface-rail-handle:hover .surface-rail-handle-bar,

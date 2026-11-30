@@ -21,6 +21,8 @@ it('exposes the compact dialog only while the sheet is present and closes via th
 		await fireEvent.click(view.getByRole('button', { name: /Open controls/ }));
 		const dialog = view.getByRole('dialog', { name: 'Controls' });
 		expect(dialog.textContent).toContain('Service filters');
+		expect(dialog.hasAttribute('data-lenis-prevent')).toBe(false);
+		expect(view.container.querySelector('[data-slot="surface-rail-mobile"]')?.hasAttribute('data-lenis-prevent')).toBe(true);
 
 		const closeBtn = view.getByRole('button', { name: 'Close controls' });
 		expect(closeBtn.dataset.slot).toBe('surface-rail-close');
@@ -68,9 +70,13 @@ it('resizes across compact, mid, and tall detents via keyboard and handle click'
 	}
 });
 
-it('opens and closes cleanly via controlled open and imperative openSheet when showPill is false', async () => {
+it('opens and closes cleanly via controlled open and imperative openSheet when showPill is false, returning focus to the external trigger', async () => {
 	const viewport = vi.spyOn(desktop, 'current', 'get').mockReturnValue(false);
 	const onOpenChange = vi.fn();
+	const trigger = document.createElement('button');
+	trigger.type = 'button';
+	trigger.textContent = 'Filter map';
+	document.body.append(trigger);
 	try {
 		const view = render(SurfaceRail, {
 			rail: createRawSnippet(() => ({ render: () => '<p>Map controls</p>' })),
@@ -82,16 +88,27 @@ it('opens and closes cleanly via controlled open and imperative openSheet when s
 		});
 		expect(view.container.querySelector('.surface-rail-pill')).toBeNull();
 		expect(view.container.querySelector('[data-slot="surface-rail-mobile"]')?.getAttribute('data-pill')).toBe('false');
+		expect(view.container.querySelector('[data-slot="surface-rail"]')?.hasAttribute('data-lenis-prevent')).toBe(false);
+
+		trigger.focus();
+		expect(document.activeElement).toBe(trigger);
 
 		view.component.openSheet();
 		await tick();
 		expect(onOpenChange).toHaveBeenLastCalledWith(true);
 		expect(view.getByRole('dialog', { name: 'Controls' }).textContent).toContain('Map controls');
+		expect(trigger.getAttribute('aria-hidden')).toBe('true');
 
 		view.component.closeSheet();
 		await tick();
+		await tick();
 		expect(onOpenChange).toHaveBeenLastCalledWith(false);
+		await vi.waitFor(() => {
+			expect(trigger.getAttribute('aria-hidden')).toBeNull();
+			expect(document.activeElement).toBe(trigger);
+		});
 	} finally {
+		trigger.remove();
 		viewport.mockRestore();
 	}
 });

@@ -289,6 +289,7 @@
 		<BitsSelect.Portal>
 			<BitsSelect.Content
 				data-slot="combobox-content"
+				data-lenis-prevent=""
 				class="combobox-content combobox-select-content"
 				aria-label={label}
 				sideOffset={6}
@@ -374,7 +375,7 @@
 		>
 			{#snippet child({ props, wrapperProps })}
 				<div {...wrapperProps}>
-					<div {...props} id={listboxId} aria-label={label}>
+					<div {...props} id={listboxId} aria-label={label} data-lenis-prevent="">
 						<BitsCombobox.Viewport class="combobox-viewport">
 							{#each filtered as option (option.value)}
 								<BitsCombobox.Item
