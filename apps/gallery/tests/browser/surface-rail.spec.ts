@@ -303,3 +303,54 @@ test('slow-dragging a pill-backed Controls sheet to a capped ceiling lands on ta
 	await expect.poll(async () => (await dialog.boundingBox())!.height).toBeGreaterThan(midBox.height + 20);
 	expect((await dialog.boundingBox())!.height).toBeLessThan(844 * 0.78);
 });
+
+test('dragging Controls reaches the top of the screen and holds the user chosen height', async ({ page }) => {
+	await openLongReport(page);
+	const pill = page.locator('.surface-rail-pill');
+	const dialog = page.getByRole('dialog', { name: 'Controls' });
+	const handle = dialog.getByRole('slider', { name: 'Controls' });
+
+	await pill.click();
+	await expect(dialog).toHaveAttribute('data-detent', 'mid');
+	const midBox = (await dialog.boundingBox())!;
+
+	// Drag upward to a custom intermediate height (~76% of viewport) and hold without snapping back to 68dvh.
+	const firstHandle = (await handle.boundingBox())!;
+	const x = firstHandle.x + firstHandle.width / 2;
+	const firstStartY = firstHandle.y + firstHandle.height / 2;
+	await page.mouse.move(x, firstStartY);
+	await page.mouse.down();
+	await page.mouse.move(x, firstStartY - 80, { steps: 10 });
+	await page.waitForTimeout(120);
+	await page.mouse.up();
+
+	await expect(dialog).toHaveAttribute('data-custom-height', 'true');
+	const customBox = (await dialog.boundingBox())!;
+	expect(customBox.height).toBeGreaterThan(midBox.height + 60);
+	expect(customBox.height).toBeLessThan(midBox.height + 100);
+
+	// Continue dragging all the way to the top edge of the viewport over the header.
+	const secondHandle = (await handle.boundingBox())!;
+	const secondStartY = secondHandle.y + secondHandle.height / 2;
+	await page.mouse.move(x, secondStartY);
+	await page.mouse.down();
+	await page.mouse.move(x, 8, { steps: 12 });
+	await page.waitForTimeout(120);
+	await page.mouse.up();
+
+	await expect(dialog).toHaveAttribute('data-detent', 'tall');
+	const topBox = (await dialog.boundingBox())!;
+	expect(topBox.y).toBeLessThanOrEqual(16);
+	expect(topBox.height).toBeGreaterThan(844 * 0.85);
+
+	// Keyboard Home clears the custom height and returns cleanly to compact; End reaches full top again.
+	await handle.focus();
+	await page.keyboard.press('Home');
+	await expect(dialog).toHaveAttribute('data-detent', 'compact');
+	await expect(dialog).not.toHaveAttribute('data-custom-height');
+	await expect.poll(async () => (await dialog.boundingBox())!.height).toBeLessThan(midBox.height - 20);
+
+	await page.keyboard.press('End');
+	await expect(dialog).toHaveAttribute('data-detent', 'tall');
+	await expect.poll(async () => (await dialog.boundingBox())!.y).toBeLessThanOrEqual(16);
+});

@@ -100,3 +100,79 @@ it('clamps detent stops to maxHeight so a slow drag to ceiling lands on tall', (
 		if (innerHeight) Object.defineProperty(window, 'innerHeight', innerHeight);
 	}
 });
+
+it('commits arbitrary height on slow release and snaps to detent on fast flick when commit is provided', () => {
+	const innerHeight = Object.getOwnPropertyDescriptor(window, 'innerHeight');
+	Object.defineProperty(window, 'innerHeight', { configurable: true, value: 844 });
+	try {
+		const railDetents: SheetDetent[] = [
+			{ id: 'compact', size: '42%', label: '42%' },
+			{ id: 'mid', size: '68%', label: '68%' },
+			{ id: 'tall', size: '100%', label: '100%' },
+		];
+		const node = document.createElement('div');
+		const handle = document.createElement('span');
+		node.append(handle);
+		document.body.append(node);
+		let captured: number | undefined;
+		node.setPointerCapture = (id) => void (captured = id);
+		node.hasPointerCapture = (id) => captured === id;
+		node.releasePointerCapture = () => void (captured = undefined);
+		node.getBoundingClientRect = () => ({ height: 500 }) as DOMRect;
+		const change = vi.fn();
+		const height = vi.fn();
+		const commit = vi.fn();
+		teardown = sheetDrag(node, () => ({
+			detents: railDetents,
+			change,
+			height,
+			minHeight: () => 132,
+			maxHeight: () => 820,
+			commit,
+		})).destroy;
+
+		// Controlled upward drag to 680px holds 680px rather than snapping to 574px or 820px.
+		handle.dispatchEvent(pointer('pointerdown', 400, 0));
+		window.dispatchEvent(pointer('pointermove', 220, 600));
+		expect(height).toHaveBeenLastCalledWith(680);
+		window.dispatchEvent(pointer('pointerup', 220, 900));
+		expect(commit).toHaveBeenLastCalledWith(680, 1);
+		expect(change).not.toHaveBeenCalled();
+
+		// Dragging below compact detent down to minHeight (132px) is allowed and held.
+		handle.dispatchEvent(pointer('pointerdown', 300, 1000));
+		window.dispatchEvent(pointer('pointermove', 620, 1600));
+		expect(height).toHaveBeenLastCalledWith(180);
+		window.dispatchEvent(pointer('pointerup', 620, 1900));
+		expect(commit).toHaveBeenLastCalledWith(180, 0);
+
+		// Fast upward flick (> 0.4 px/ms) clears custom height so sheet animates to tall detent.
+		handle.dispatchEvent(pointer('pointerdown', 400, 2000));
+		window.dispatchEvent(pointer('pointermove', 340, 2040));
+		window.dispatchEvent(pointer('pointerup', 300, 2060));
+		expect(commit).toHaveBeenLastCalledWith(undefined, 2);
+
+		// Moderate upward flick (+0.45 px/ms, between 0.4 and 0.5) still advances to the next detent.
+		node.getBoundingClientRect = () => ({ height: 574 }) as DOMRect;
+		handle.dispatchEvent(pointer('pointerdown', 400, 3000));
+		window.dispatchEvent(pointer('pointermove', 378, 3050));
+		window.dispatchEvent(pointer('pointerup', 355, 3100));
+		expect(commit).toHaveBeenLastCalledWith(undefined, 2);
+
+		// Moderate downward flick (-0.45 px/ms, between -0.5 and -0.4) steps down cleanly to mid detent.
+		node.getBoundingClientRect = () => ({ height: 768 }) as DOMRect;
+		handle.dispatchEvent(pointer('pointerdown', 400, 4000));
+		window.dispatchEvent(pointer('pointermove', 422, 4050));
+		window.dispatchEvent(pointer('pointerup', 445, 4100));
+		expect(commit).toHaveBeenLastCalledWith(undefined, 1);
+
+		// Downward flick releasing below the compact detent collapses to minHeight instead of rebounding up.
+		node.getBoundingClientRect = () => ({ height: 260 }) as DOMRect;
+		handle.dispatchEvent(pointer('pointerdown', 400, 5000));
+		window.dispatchEvent(pointer('pointermove', 440, 5040));
+		window.dispatchEvent(pointer('pointerup', 490, 5080));
+		expect(commit).toHaveBeenLastCalledWith(132, 0);
+	} finally {
+		if (innerHeight) Object.defineProperty(window, 'innerHeight', innerHeight);
+	}
+});

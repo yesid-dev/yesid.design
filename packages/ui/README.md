@@ -1301,8 +1301,9 @@ row when space runs out, and long labels wrap if their column reaches the availa
 768px the groups stack in one column. Each heading labels its own list, and reading and tab order
 follow the supplied group order.
 
-Every vertical divider in the pill takes one inline space on both sides, from `--nav-split-space`
-on `.nav-pill`: 20px by default and 10px, 4px and 2px at the phone compaction tiers. `ProductBrand`
+Every vertical divider in the pill keeps one visual inline gap on both sides, from `--nav-split-space`
+on `.nav-pill`: 20px by default and 10px, 6px, 4px and 2px at the compaction tiers, with `.nav-trailing > .nav-divider`
+trimming its `margin-inline-end` by `--nav-icon-inset` so the ink-box gap to adjacent icon controls matches. `ProductBrand`
 inside the pill uses the same value, so "yesid. | Transit" and the kit's own `|` agree. A product
 brand snippet that draws its own `|` owns that spacing: use `ProductBrand`, or space its divider
 with `var(--nav-split-space)` so it matches. The divider space never changes the 44px targets, the

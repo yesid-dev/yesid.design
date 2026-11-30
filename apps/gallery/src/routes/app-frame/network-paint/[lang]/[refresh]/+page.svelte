@@ -59,11 +59,15 @@
 					</span>
 				{/snippet}
 				{#snippet actions()}
-					{#if data.variant === 'refresh' || (data.variant === 'long' && pinned)}
+					{#if data.variant === 'refresh'}
 						<Button type="button" variant="ghost" size="icon-tap" aria-label={french ? 'Actualiser les données' : 'Refresh data'}>
 							<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
 								<path d="M15 5v4h-4M15 9a6 6 0 1 0-2 4.5" />
 							</svg>
+						</Button>
+					{:else if data.variant === 'long' && pinned}
+						<Button type="button" variant="ghost" class="min-h-[44px] whitespace-nowrap">
+							{french ? 'Actualiser les données' : 'Refresh data'}
 						</Button>
 					{/if}
 				{/snippet}

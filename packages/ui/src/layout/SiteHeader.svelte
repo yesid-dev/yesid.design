@@ -429,7 +429,7 @@
 									<span data-priority={link.priority ?? 1} use:magnetic={{ strength: 6, radius: 50 }}>
 										<a
 											href={link.href}
-											class="nav-pill-link inline-flex min-h-11 min-w-11 items-center justify-center px-1 transition-[color,text-shadow] {link.current
+											class="nav-pill-link inline-flex min-h-11 min-w-11 items-center justify-center px-0 transition-[color,text-shadow] {link.current
 												? 'nav-link-active text-primary'
 												: 'text-secondary-foreground hover:text-primary active:text-primary'}"
 											aria-current={link.current ? 'page' : undefined}>{link.label}</a
@@ -609,10 +609,13 @@
 		transition: padding-inline-end var(--site-header-inset-duration, var(--duration-normal)) var(--ease-default);
 	}
 	.nav-pill {
-		/* The one inline space every vertical divider in the navbar uses, on both sides: the kit's
-		   own dividers and ProductBrand's inside the pill (owner live QA, 16 November 2026). The
-		   compaction tiers below only change this value, never the 44px targets. */
+		/* The one inline space every vertical divider in the navbar uses visually, on both sides: the kit's
+		   own dividers and ProductBrand's inside the pill. Compaction tiers adjust decorative spacing,
+		   never the 44px targets. Icon controls inside 44px targets carry ~14px optical inset on each side. */
 		--nav-split-space: 20px;
+		--nav-pad-x: 28px;
+		--nav-icon-inset: 14px;
+		--lang-toggle-padding-inline: 4px;
 		--nav-surface: color-mix(in srgb, var(--background) 92%, transparent);
 		background: var(--nav-surface);
 		-webkit-backdrop-filter: blur(var(--glass-blur));
@@ -620,7 +623,16 @@
 		border: var(--nav-border) solid var(--border-brand);
 		border-radius: var(--radius-pill);
 		box-shadow: var(--shadow-nav);
-		padding: var(--nav-padding-y) 28px;
+		padding-block: var(--nav-padding-y);
+		padding-inline: var(--nav-pad-x);
+	}
+	/* Optically balance the pill's right edge when it ends on an icon button or LanguageToggle. */
+	.nav-pill:has(.menu-toggle),
+	.nav-pill:not(:has(.menu-toggle, :global([data-slot='language-toggle']))):has(:global([data-slot='theme-toggle'])) {
+		padding-inline-end: max(0px, calc(var(--nav-pad-x) - var(--nav-icon-inset)));
+	}
+	.nav-pill:not(:has(.menu-toggle)):has(:global([data-slot='language-toggle'])) {
+		padding-inline-end: max(0px, calc(var(--nav-pad-x) - var(--lang-toggle-padding-inline) - 2px));
 	}
 	/* The parser can stop inside the pill while the HTML streams. The pill is centred, so each
 	   control that arrives later would widen it from both sides. Keep it invisible until its last
@@ -634,7 +646,7 @@
 			box-shadow var(--duration-normal) var(--ease-default);
 	}
 	.nav-pill-compact {
-		padding: var(--nav-padding-y) 20px;
+		--nav-pad-x: 20px;
 		box-shadow: none;
 		border-color: var(--border-brand-active);
 	}
@@ -675,6 +687,27 @@
 		margin-inline: var(--nav-split-space);
 		flex-shrink: 0;
 	}
+	.nav-pill :global(.product-brand-divider) {
+		height: 18px;
+	}
+	/* Trailing controls usually begin with a 44px icon button carrying ~14px internal inset on its left;
+	   trim the divider's right margin (never negative) only when the adjacent control actually is an
+	   icon button so text action buttons keep symmetric split spacing on both sides of the divider. */
+	.nav-trailing > .nav-divider:has(+ .pill-controls),
+	.nav-trailing > .nav-divider:has(+ :global([data-slot='nav-compact-search'])),
+	.nav-trailing > .nav-divider:has(+ :global(:is(button, a):has(svg))) {
+		margin-inline-end: max(0px, calc(var(--nav-split-space) - var(--nav-icon-inset)));
+	}
+	/* Match LanguageToggle's optical side spacing to adjacent 44px icon buttons when an action icon
+	   (such as refresh or compact search) precedes ThemeToggle in the trailing cluster. */
+	.nav-trailing:has(> :global(:is(button, a):not(.menu-toggle, [data-slot='nav-compact-search']))) {
+		--lang-toggle-padding-inline: 13px;
+	}
+	@container site-header (width < 1024px) {
+		.nav-trailing:has(> :global([data-slot='nav-compact-search'])) {
+			--lang-toggle-padding-inline: 13px;
+		}
+	}
 	.nav-links {
 		display: flex;
 		align-items: center;
@@ -697,6 +730,7 @@
 	.nav-network {
 		--network-picker-background: transparent;
 		--network-picker-border-width: 0px;
+		--network-picker-padding-inline: 0px;
 		--network-picker-name-display: none;
 		--network-picker-code-display: inline;
 		display: flex;
@@ -773,6 +807,7 @@
 			--network-picker-background: var(--nav-surface);
 			--network-picker-border-width: var(--nav-border);
 			--network-picker-border-color: var(--border-brand);
+			--network-picker-padding-inline: 0.65em;
 			--network-picker-shadow: var(--shadow-nav);
 			position: absolute;
 			inset-block-start: calc(100% + 0.5rem);
@@ -870,10 +905,10 @@
 	@media (max-width: 767px) {
 		.nav-pill {
 			--nav-split-space: 10px;
-			padding: var(--nav-padding-y) 16px;
+			--nav-pad-x: 18px;
 		}
 		.nav-pill-compact {
-			padding: var(--nav-padding-y) 14px;
+			--nav-pad-x: 16px;
 		}
 		.nav-pill :global(.nav-wordmark) {
 			font-size: var(--text-nav-brand-mobile);
@@ -888,10 +923,14 @@
 	@media (max-width: 479px) {
 		.nav-pill,
 		.nav-pill-compact {
-			padding: var(--nav-padding-y) 8px;
+			--nav-pad-x: 12px;
 		}
 		.nav-pill {
-			--nav-split-space: 4px;
+			--nav-split-space: 6px;
+		}
+		.nav-trailing:has(> :global([data-slot='nav-compact-search'])),
+		.nav-trailing:has(> :global(:is(button, a):not(.menu-toggle, [data-slot='nav-compact-search']))) {
+			--lang-toggle-padding-inline: 13px;
 		}
 		.nav-pill :global(.nav-wordmark) {
 			font-size: var(--text-nav-brand-compact);
@@ -906,10 +945,14 @@
 	@media (max-width: 359px) {
 		.nav-pill,
 		.nav-pill-compact {
-			padding: var(--nav-padding-y) 4px;
+			--nav-pad-x: 8px;
 		}
 		.nav-pill {
-			--nav-split-space: 2px;
+			--nav-split-space: 4px;
+		}
+		.nav-trailing:has(> :global([data-slot='nav-compact-search'])),
+		.nav-trailing:has(> :global(:is(button, a):not(.menu-toggle, [data-slot='nav-compact-search']))) {
+			--lang-toggle-padding-inline: 8px;
 		}
 		/* At the 320px floor the wordmark-to-links divider stays and the controls' divider leaves while
 		   links show. Without a links row, the controls' divider keeps the brand off the first control. */
@@ -922,6 +965,20 @@
 		}
 		.nav-pill-link {
 			padding-inline: 2px;
+		}
+	}
+	@media (max-width: 339px) {
+		.nav-pill,
+		.nav-pill-compact {
+			--nav-pad-x: 6px;
+		}
+		.nav-pill {
+			--nav-split-space: 2px;
+			--lang-toggle-padding-inline: 0px;
+		}
+		.nav-trailing:has(> :global([data-slot='nav-compact-search'])),
+		.nav-trailing:has(> :global(:is(button, a):not(.menu-toggle, [data-slot='nav-compact-search']))) {
+			--lang-toggle-padding-inline: 0px;
 		}
 	}
 
@@ -946,7 +1003,7 @@
 	/* The links (and search) fold away while the menu is open. */
 	.nav-collapsible {
 		overflow: visible;
-		max-width: 300px;
+		max-width: 40rem;
 		opacity: 1;
 	}
 	.nav-hydrated .nav-collapsible {

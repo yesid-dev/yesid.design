@@ -308,10 +308,7 @@
 		inset-block-start: 0;
 		max-block-size: 100%;
 	}
-	.app-frame-body > :global([data-slot='surface-rail-mobile']) {
-		--surface-rail-sheet-clearance: var(--app-frame-header-height);
-	}
-	/* Keep the evidence sheet above the chrome through its exit animation. */
+	/* Keep the closed pill below chrome and the open sheet above chrome through its exit animation. */
 	.app-frame-body > :global([data-slot='surface-rail-mobile'][data-present='false']) {
 		z-index: calc(var(--z-sheet) - 1);
 	}

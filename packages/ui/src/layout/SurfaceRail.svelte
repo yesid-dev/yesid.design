@@ -56,7 +56,7 @@
 	const RAIL_DETENTS: readonly (SheetDetent & { id: SurfaceRailDetent; dvh: string })[] = [
 		{ id: 'compact', size: '42%', dvh: '42dvh', label: '42%' },
 		{ id: 'mid', size: '68%', dvh: '68dvh', label: '68%' },
-		{ id: 'tall', size: '88%', dvh: '88dvh', label: '88%' },
+		{ id: 'tall', size: '100%', dvh: '100dvh', label: '100%' },
 	];
 
 	let {
@@ -78,6 +78,7 @@
 	let sheetPresent = $state(false);
 	let mounted = $state(false);
 	let dragHeight = $state<number>();
+	let customHeight = $state<number>();
 	let resized = $state(false);
 	let pillBtn = $state<HTMLButtonElement>();
 	let carrier = $state<HTMLDivElement>();
@@ -95,13 +96,14 @@
 	const activeDetent = $derived(RAIL_DETENTS[detentIndex]!);
 	const explicitHeight = $derived.by(() => {
 		if (!compact) return undefined;
-		if (dragHeight !== undefined) return `min(${dragHeight}px, var(--surface-rail-max-height))`;
+		if (dragHeight !== undefined) return `clamp(var(--surface-rail-min-height), ${dragHeight}px, var(--surface-rail-max-height))`;
+		if (customHeight !== undefined) return `clamp(var(--surface-rail-min-height), ${customHeight}px, var(--surface-rail-max-height))`;
 		if (resized || detent !== 'mid') return `min(${activeDetent.dvh}, var(--surface-rail-max-height))`;
 		return undefined;
 	});
 	const maxSheetHeight = $derived.by(() => {
 		if (!compact) return undefined;
-		if (dragHeight !== undefined) return 'var(--surface-rail-max-height)';
+		if (dragHeight !== undefined || customHeight !== undefined) return 'var(--surface-rail-max-height)';
 		return `min(${activeDetent.dvh}, var(--surface-rail-max-height))`;
 	});
 
@@ -112,13 +114,13 @@
 		}
 	}
 
-	function readMaxSheetHeight(): number | undefined {
+	function measureSheetCssHeight(variable: string): number | undefined {
 		if (!railEl) return undefined;
 		const prevTransitionProperty = railEl.style.transitionProperty;
 		const prevHeight = railEl.style.height;
 		const prevMaxHeight = railEl.style.maxHeight;
 		railEl.style.transitionProperty = 'transform, opacity';
-		railEl.style.height = 'var(--surface-rail-max-height)';
+		railEl.style.height = `var(${variable})`;
 		railEl.style.maxHeight = 'var(--surface-rail-max-height)';
 		const computed = Number.parseFloat(getComputedStyle(railEl).height);
 		railEl.style.height = prevHeight;
@@ -127,6 +129,9 @@
 		railEl.style.transitionProperty = prevTransitionProperty;
 		return Number.isFinite(computed) && computed > 0 ? computed : undefined;
 	}
+
+	const readMinSheetHeight = () => measureSheetCssHeight('--surface-rail-min-height');
+	const readMaxSheetHeight = () => measureSheetCssHeight('--surface-rail-max-height');
 
 	onMount(() => { mounted = true; });
 
@@ -186,10 +191,11 @@
 		setOpen(false);
 	}
 
-	function changeDetent(nextIndex: number): void {
+	function changeDetent(nextIndex: number, keepCustom = false): void {
 		const next = RAIL_DETENTS[nextIndex];
 		if (!next) return;
 		resized = true;
+		if (!keepCustom) customHeight = undefined;
 		if (next.id === detent) return;
 		detent = next.id;
 		ondetentchange?.(next.id);
@@ -219,6 +225,7 @@
 		setOpen(false);
 		sheetPresent = false;
 		dragHeight = undefined;
+		customHeight = undefined;
 		returnFocusEl = undefined;
 		if (!isDesktop() || !focusWasInSheet) return;
 
@@ -307,7 +314,12 @@
 					use:sheetDrag={() => ({
 						detents: compact && open ? RAIL_DETENTS : [],
 						change: changeDetent,
+						minHeight: readMinSheetHeight,
 						maxHeight: readMaxSheetHeight,
+						commit: (committedHeight, nextIndex) => {
+							customHeight = committedHeight;
+							changeDetent(nextIndex, committedHeight !== undefined);
+						},
 						height: (value) => {
 							dragHeight = value;
 							if (value !== undefined) resized = true;
@@ -323,6 +335,7 @@
 					data-slot="surface-rail"
 					data-detent={compact ? activeDetent.id : undefined}
 					data-dragging={dragHeight !== undefined ? 'true' : undefined}
+					data-custom-height={customHeight !== undefined ? 'true' : undefined}
 					style:contain={compact ? 'layout style' : undefined}
 					style:pointer-events={compact && !open ? 'none' : 'auto'}
 					style:height={explicitHeight}
@@ -500,7 +513,7 @@
 		);
 		--surface-rail-max-height: max(
 			var(--surface-rail-min-height),
-			calc(100dvh - var(--surface-rail-sheet-clearance, var(--chrome-offset, 0px)) -
+			calc(100dvh - var(--surface-rail-sheet-clearance, max(env(safe-area-inset-top, 0px), 0.5rem)) -
 				var(--surface-rail-bottom) - 100% - 4px)
 		);
 		display: flex;
@@ -521,8 +534,9 @@
 		max-height: min(42dvh, var(--surface-rail-max-height));
 	}
 	.surface-rail.surface-rail-sheet[data-detent='tall'],
-	.surface-rail.surface-rail-sheet[data-dragging='true'] {
-		max-height: min(88dvh, var(--surface-rail-max-height));
+	.surface-rail.surface-rail-sheet[data-dragging='true'],
+	.surface-rail.surface-rail-sheet[data-custom-height='true'] {
+		max-height: var(--surface-rail-max-height);
 	}
 	.surface-rail-carrier[data-pill='false'] > .surface-rail.surface-rail-sheet {
 		--surface-rail-min-height: min(
@@ -531,7 +545,7 @@
 		);
 		--surface-rail-max-height: max(
 			var(--surface-rail-min-height),
-			calc(100dvh - var(--surface-rail-sheet-clearance, var(--chrome-offset, 0px)) -
+			calc(100dvh - var(--surface-rail-sheet-clearance, max(env(safe-area-inset-top, 0px), 0.5rem)) -
 				var(--surface-rail-bottom))
 		);
 		bottom: 0;
