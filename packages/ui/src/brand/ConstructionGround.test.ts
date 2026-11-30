@@ -162,9 +162,111 @@ describe('ConstructionGround structure and prop passthrough', () => {
 		expect(measure).toHaveBeenCalledTimes(1);
 		expect(Number(floor.style.getPropertyValue('--ground-progress'))).toBe(0.5);
 	});
+
+	it('updates when an instant scroll jump skips past the IO margin over a tall footer and back to top', async () => {
+		stubResizeObserver();
+		let onIntersect: IntersectionObserverCallback | undefined;
+		vi.stubGlobal(
+			'IntersectionObserver',
+			class {
+				constructor(cb: IntersectionObserverCallback) { onIntersect = cb; }
+				observe() {}
+				unobserve() {}
+				disconnect() {}
+			},
+		);
+
+		const root = document.createElement('div');
+		Object.defineProperties(root, {
+			clientHeight: { value: 600 },
+			clientTop: { value: 0 },
+			scrollTop: { value: 0, configurable: true },
+			scrollHeight: { value: 3600, configurable: true },
+		});
+		root.getBoundingClientRect = () => new DOMRect(0, 0, 320, 600);
+
+		const view = render(ConstructionGround, { props: { revealRoot: root } });
+		const floor = view.container.querySelector<HTMLElement>('[data-slot="construction-ground-floor"]')!;
+		const stage = view.container.querySelector('[data-slot="construction-ground-stage"]')!;
+		stage.getBoundingClientRect = () => new DOMRect(0, 0, 320, 100);
+
+		// Ground sits at doc y=2000 with a 1600px tall footer below (> 1.5 * 600px).
+		let currentTop = 2000;
+		const measure = vi.fn(() => new DOMRect(0, currentTop, 320, 0));
+		floor.getBoundingClientRect = measure;
+		// Establish groundTopDoc while nearViewport is still true, then mark off screen.
+		root.dispatchEvent(new Event('scroll'));
+		await tick();
+		expect(Number(floor.style.getPropertyValue('--ground-progress'))).toBe(0);
+		measure.mockClear();
+		onIntersect!([{ isIntersecting: false } as IntersectionObserverEntry], {} as IntersectionObserver);
+
+		// Normal upper-page scroll far above the ground does not force a layout read.
+		Object.defineProperty(root, 'scrollTop', { value: 400, configurable: true });
+		root.dispatchEvent(new Event('scroll'));
+		expect(measure).not.toHaveBeenCalled();
+
+		// Instant scrollTo bottom jumps straight past the ground (now -1000px above viewport);
+		// IO stays isIntersecting: false, yet onScroll detects the jump and updates progress to 1.
+		Object.defineProperty(root, 'scrollTop', { value: 3000, configurable: true });
+		currentTop = -1000;
+		root.dispatchEvent(new Event('scroll'));
+		await tick();
+		expect(measure).toHaveBeenCalledTimes(1);
+		expect(Number(floor.style.getPropertyValue('--ground-progress'))).toBe(1);
+
+		// Instant jump back to top while IO stays false resets progress cleanly to 0.
+		Object.defineProperty(root, 'scrollTop', { value: 0, configurable: true });
+		currentTop = 2000;
+		root.dispatchEvent(new Event('scroll'));
+		await tick();
+		expect(measure).toHaveBeenCalledTimes(2);
+		expect(Number(floor.style.getPropertyValue('--ground-progress'))).toBe(0);
+	});
 });
 
 describe('ConstructionGround focus and keyboard opening', () => {
+	it('skips focus-opening during pointer/mouse clicks so footer links do not shift before mouseup, while keeping keyboard/programmatic focus intact', () => {
+		stubResizeObserver();
+		const host = document.createElement('div');
+		const footerLink = document.createElement('a');
+		footerLink.href = '#privacy';
+		footerLink.textContent = 'Privacy';
+		document.body.append(host, footerLink);
+
+		try {
+			const view = render(ConstructionGround, { target: host });
+			const floor = view.container.querySelector<HTMLElement>('[data-slot="construction-ground-floor"]')!;
+			expect(floor.dataset.opened).toBeUndefined();
+
+			// Desktop pointer + mouse click sequence: focusin during active press must not snap open.
+			fireEvent.pointerDown(footerLink);
+			fireEvent.mouseDown(footerLink);
+			fireEvent.focusIn(footerLink);
+			expect(floor.dataset.opened).toBeUndefined();
+			fireEvent.pointerUp(window);
+			fireEvent.mouseUp(window);
+			expect(floor.dataset.opened).toBeUndefined();
+
+			// Touch compatibility sequence: pointerup fires before compatibility mousedown -> focusin.
+			fireEvent.pointerDown(footerLink);
+			fireEvent.pointerUp(window);
+			fireEvent.mouseDown(footerLink);
+			fireEvent.focusIn(footerLink);
+			expect(floor.dataset.opened).toBeUndefined();
+			fireEvent.mouseUp(window);
+
+			// Window blur clears stuck pointer state, and subsequent keyboard/programmatic focus opens immediately.
+			fireEvent.pointerDown(footerLink);
+			fireEvent.blur(window);
+			fireEvent.focusIn(footerLink);
+			expect(floor.dataset.opened).toBe('true');
+			expect(floor.style.getPropertyValue('--ground-progress')).toBe('1');
+		} finally {
+			host.remove();
+			footerLink.remove();
+		}
+	});
 	it('opens synchronously when focus lands after the ground, but not before it', () => {
 		stubResizeObserver();
 		const beforeBtn = document.createElement('button');

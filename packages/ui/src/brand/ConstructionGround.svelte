@@ -76,20 +76,26 @@
 		// Default to active until IntersectionObserver confirms the ground is far off screen,
 		// preserving deterministic synchronous updates in environments where IO never fires.
 		let nearViewport = true;
-		const update = () => {
+		let lastGroundTopDoc = 0;
+		const readViewportMetrics = () => {
 			const viewportHeight =
 				root?.clientHeight ??
 				(visualViewport && visualViewport.height > 0
 					? visualViewport.height
 					: document.documentElement.clientHeight);
-			const viewportTop = root ? root.getBoundingClientRect().top + root.clientTop : (visualViewport?.offsetTop ?? 0);
 			const scrollTop = root ? root.scrollTop : window.scrollY + (visualViewport?.offsetTop ?? 0);
 			const scrollBottom = root ? root.scrollHeight : document.documentElement.scrollHeight;
+			return { viewportHeight, scrollTop, scrollBottom };
+		};
+		const update = () => {
+			const { viewportHeight, scrollTop, scrollBottom } = readViewportMetrics();
+			const viewportTop = root ? root.getBoundingClientRect().top + root.clientTop : (visualViewport?.offsetTop ?? 0);
 			// Drive progress from the stable top edge (right below the last section/CTA) so expanding
 			// the ground downward never moves the reference edge or oscillates scroll travel.
 			const floorRect = floor.getBoundingClientRect();
 			const edge = floorRect.top - viewportTop;
 			const groundTopDoc = edge + scrollTop;
+			lastGroundTopDoc = groundTopDoc;
 			const fullHeight = artwork.getBoundingClientRect().height;
 			const collapsedScrollBottom = scrollBottom - floorRect.height;
 			const fullScrollBottom = scrollBottom + Math.max(0, fullHeight - floorRect.height);
@@ -110,7 +116,22 @@
 			}
 		};
 		const onScroll = () => {
-			if (nearViewport) update();
+			if (nearViewport) {
+				update();
+				return;
+			}
+			// An instant jump (such as scrollTo(0, scrollHeight) past a tall narrow-viewport footer,
+			// or jumping back to top) can cross from below to above the IntersectionObserver margin
+			// without ever triggering isIntersecting: true. Catch those jumps without forcing layout
+			// reads on normal upper-page scrolls.
+			const { viewportHeight, scrollTop, scrollBottom } = readViewportMetrics();
+			const reachedEnd = scrollBottom > viewportHeight && scrollTop + viewportHeight >= scrollBottom - 1;
+			const crossedForward = lastGroundTopDoc > viewportHeight && scrollTop + viewportHeight >= lastGroundTopDoc;
+			const crossedBackward =
+				progress > 0 && lastGroundTopDoc > viewportHeight && scrollTop + viewportHeight < lastGroundTopDoc;
+			if (reachedEnd || crossedForward || crossedBackward) {
+				update();
+			}
 		};
 		const visibilityObserver =
 			typeof IntersectionObserver !== 'undefined'
@@ -161,6 +182,44 @@
 	const INTERACTIVE_SPACE_SELECTOR =
 		'input, textarea, select, button, a, summary, [contenteditable], [role="button"], [role="checkbox"], [role="switch"], [role="slider"], [role="combobox"]';
 
+	let pointerActive = false;
+	let mouseActive = false;
+	const clearPointerState = () => {
+		pointerActive = false;
+		mouseActive = false;
+	};
+
+	$effect(() => {
+		const onPointerDown = () => {
+			pointerActive = true;
+		};
+		const onPointerUp = () => {
+			pointerActive = false;
+		};
+		const onMouseDown = () => {
+			mouseActive = true;
+		};
+		const onMouseUp = () => {
+			mouseActive = false;
+		};
+		const opts: AddEventListenerOptions = { capture: true, passive: true };
+		window.addEventListener('pointerdown', onPointerDown, opts);
+		window.addEventListener('pointerup', onPointerUp, opts);
+		window.addEventListener('pointercancel', onPointerUp, opts);
+		window.addEventListener('mousedown', onMouseDown, opts);
+		window.addEventListener('mouseup', onMouseUp, opts);
+		window.addEventListener('blur', clearPointerState);
+		return () => {
+			window.removeEventListener('pointerdown', onPointerDown, opts);
+			window.removeEventListener('pointerup', onPointerUp, opts);
+			window.removeEventListener('pointercancel', onPointerUp, opts);
+			window.removeEventListener('mousedown', onMouseDown, opts);
+			window.removeEventListener('mouseup', onMouseUp, opts);
+			window.removeEventListener('blur', clearPointerState);
+			clearPointerState();
+		};
+	});
+
 	function open(): boolean {
 		if (opened) return false;
 		flushSync(() => (opened = true));
@@ -168,6 +227,9 @@
 	}
 
 	function openForFocus(event: FocusEvent) {
+		// Pointer-initiated focus (mousedown/pointerdown on a footer link while progress < 1 or mid-transition)
+		// must never snap block-size open before mouseup and yank the link out from under the cursor.
+		if (pointerActive || mouseActive) return;
 		const target = event.target;
 		if (!ground || !(target instanceof Node)) return;
 		// Portaled menus, sheets, and listboxes mount at the end of document.body after the ground.
@@ -184,6 +246,7 @@
 	}
 
 	function openForPageKeys(event: KeyboardEvent) {
+		clearPointerState();
 		const target = event.target;
 		if (target instanceof Element && target.closest(OVERLAY_SELECTOR)) return;
 		if (event.key === 'End' || (event.key === 'ArrowDown' && event.metaKey)) {

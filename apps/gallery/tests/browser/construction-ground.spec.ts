@@ -318,6 +318,59 @@ test('focus into footer, End, and PageDown each open the ground before the foote
 	expect(await floorHeight(page)).toBe(240);
 });
 
+test('clicking a footer link while progress < 1 does not snap the ground open or drop the click', async ({ page }, info) => {
+	test.skip(info.project.name !== 'desktop', 'Pointer click regression check');
+	await page.emulateMedia({ reducedMotion: 'no-preference' });
+	await page.setViewportSize({ width: 1440, height: 1400 });
+	await openFixture(page, 'en');
+
+	// At 1400px tall (range 350px), share = 0.5 puts floorHeight at 120px (< 240px) while
+	// footer links sit cleanly inside the viewport (y ~ 1320 < 1400).
+	await scrollToRevealShare(page, 0.5);
+	await expect.poll(() => progress(page)).toBeCloseTo(0.5, 2);
+	await expect.poll(() => floorHeight(page)).toBeCloseTo(120, 1);
+
+	const firstLink = footer(page).getByRole('link').first();
+	await expect(firstLink).toBeInViewport({ ratio: 1 });
+	await firstLink.evaluate((el) => {
+		el.addEventListener('click', (event) => {
+			event.preventDefault();
+			el.setAttribute('data-clicked', 'true');
+		}, { once: true });
+	});
+
+	// Real pointer click at the link's center must land cleanly without openForFocus snapping height to 240px.
+	const box = (await firstLink.boundingBox())!;
+	await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+	await expect(firstLink).toHaveAttribute('data-clicked', 'true');
+	await expect(groundFloor(page)).not.toHaveAttribute('data-opened', 'true');
+	expect(await floorHeight(page)).toBeCloseTo(120, 1);
+});
+
+test('narrow 320px viewport with a tall footer still reveals when jumping straight to scroll end', async ({ page }, info) => {
+	test.skip(info.project.name !== 'phone', 'Narrow tall-footer jump regression check');
+	await page.emulateMedia({ reducedMotion: 'no-preference' });
+	await page.setViewportSize({ width: 320, height: 568 });
+	await openFixture(page, 'en');
+
+	// Make the footer taller than 1.5 * viewportHeight so jumping to scrollHeight skips past IO rootMargin.
+	await footer(page).evaluate((el) => {
+		(el as HTMLElement).style.minHeight = '1400px';
+	});
+	await page.evaluate(() => window.scrollTo(0, 0));
+	await expect.poll(() => progress(page)).toBe(0);
+
+	// Instant programmatic jump straight to the bottom skips completely over ConstructionGround.
+	await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+	await expect.poll(() => progress(page)).toBe(1);
+	await expect.poll(() => floorHeight(page)).toBe(100);
+
+	// Jumping straight back to the top resets progress back to 0 cleanly.
+	await page.evaluate(() => window.scrollTo(0, 0));
+	await expect.poll(() => progress(page)).toBe(0);
+	await expect.poll(() => floorHeight(page)).toBe(0);
+});
+
 test('reduced motion holds full height in place and never slides', async ({ page }, info) => {
 	test.skip(info.project.name !== 'desktop', 'Reduced motion check');
 	await page.emulateMedia({ reducedMotion: 'reduce' });
