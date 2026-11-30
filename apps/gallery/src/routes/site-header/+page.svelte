@@ -38,16 +38,23 @@
 	const longNav = $derived(browser && page.url.searchParams.get('nav') === 'long');
 	const links = $derived(longNav ? LONG_LINKS : LINKS);
 	const locale = $derived((browser && page.url.searchParams.get('lang')) || LOCALES[0]);
-	// `?groups=2|4` exercises the grouped menu layout at any width, independently of the deprecated
+	// `?groups=2|4|5` exercises the grouped menu layout at any width, independently of the deprecated
 	// compact shell; the compact fixture keeps its two groups.
 	const groupCount = $derived.by(() => {
 		const requested = browser ? page.url.searchParams.get('groups') : null;
+		if (requested === '5') return 5;
 		if (requested === '4') return 4;
 		if (requested === '2') return 2;
 		return compact ? 2 : 0;
 	});
 	const groups = $derived.by(() => {
-		const built = groupCount === 4 ? menuGroupsFor(4, locale) : groupCount === 2 ? menuGroupsFor(2, compact ? 'en' : locale) : undefined;
+		const built = groupCount === 5
+			? menuGroupsFor(5, locale)
+			: groupCount === 4
+				? menuGroupsFor(4, locale)
+				: groupCount === 2
+					? menuGroupsFor(2, compact ? 'en' : locale)
+					: undefined;
 		const useLongLabels = groupCount === 4 && browser && page.url.searchParams.has('long-menu');
 		const longLabels = LONG_MENU_LABELS[locale === 'fr' ? 'fr' : 'en'];
 		return built?.map((group, index) => ({

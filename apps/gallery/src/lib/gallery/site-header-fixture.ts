@@ -37,6 +37,7 @@ export const MENU_GROUP_LABELS = {
 	en: {
 		2: ['Explore routes', 'More destinations'],
 		4: ['Explore every route', 'Read the listing', 'Inspect a detail', 'Follow the work elsewhere'],
+		5: ['Services', 'Client projects', 'My projects', 'Explore', 'Connect'],
 	},
 	fr: {
 		2: ['Parcourir les routes', 'Autres destinations'],
@@ -46,11 +47,105 @@ export const MENU_GROUP_LABELS = {
 			'Examiner une fiche ou une étude de cas',
 			'Suivre le travail ailleurs',
 		],
+		5: ['Services', 'Projets clients', 'Mes projets', 'Explorer', 'Contact'],
 	},
 } as const;
 
-export function menuGroupsFor(count: 2 | 4, locale: string): SiteHeaderMenuGroup[] {
-	const labels = MENU_GROUP_LABELS[locale === 'fr' ? 'fr' : 'en'][count];
+export const FIVE_COLUMN_GROUPS: Record<'en' | 'fr', readonly SiteHeaderMenuGroup[]> = {
+	en: [
+		{
+			label: 'Services',
+			mobileCollapse: 'collapsed',
+			items: [
+				{ href: '/services/web', label: 'Web & Digital Presence' },
+				{ href: '/services/automation', label: 'Workflow Automation' },
+				{ href: '/services/analytics', label: 'Analytics & Dashboards' },
+				{ href: '/services/software', label: 'Software & Databases' },
+			],
+		},
+		{
+			label: 'Client projects',
+			mobileCollapse: 'collapsed',
+			items: [
+				{ href: '/projects/cafe-arona', label: 'Café Arona' },
+				{ href: '/projects/vitreva', label: 'Vitreva' },
+			],
+		},
+		{
+			label: 'My projects',
+			mobileCollapse: 'collapsed',
+			items: [
+				{ href: '/projects/transit', label: 'Transit' },
+				{ href: '/projects/yesid-dev', label: 'yesid.dev' },
+				{ href: '/projects/yesid-design', label: 'yesid.design' },
+			],
+		},
+		{
+			label: 'Explore',
+			items: [
+				{ href: HOME, label: 'Header', current: true },
+				{ href: '/listing-frame', label: 'Listing' },
+				{ href: '/detail-frame', label: 'Detail' },
+			],
+		},
+		{
+			label: 'Connect',
+			items: [
+				{ href: 'https://example.com', label: 'Client login', external: true },
+				{ href: '/contact', label: 'Contact' },
+			],
+		},
+	],
+	fr: [
+		{
+			label: 'Services',
+			mobileCollapse: 'collapsed',
+			items: [
+				{ href: '/fr/services/web', label: 'Présence web et numérique' },
+				{ href: '/fr/services/automation', label: 'Automatisation de flux' },
+				{ href: '/fr/services/analytics', label: 'Analytique et tableaux de bord' },
+				{ href: '/fr/services/software', label: 'Logiciels et bases de données' },
+			],
+		},
+		{
+			label: 'Projets clients',
+			mobileCollapse: 'collapsed',
+			items: [
+				{ href: '/fr/projects/cafe-arona', label: 'Café Arona' },
+				{ href: '/fr/projects/vitreva', label: 'Vitreva' },
+			],
+		},
+		{
+			label: 'Mes projets',
+			mobileCollapse: 'collapsed',
+			items: [
+				{ href: '/fr/projects/transit', label: 'Transit' },
+				{ href: '/fr/projects/yesid-dev', label: 'yesid.dev' },
+				{ href: '/fr/projects/yesid-design', label: 'yesid.design' },
+			],
+		},
+		{
+			label: 'Explorer',
+			items: [
+				{ href: HOME, label: 'En-tête', current: true },
+				{ href: '/listing-frame', label: 'Liste' },
+				{ href: '/detail-frame', label: 'Détail' },
+			],
+		},
+		{
+			label: 'Contact',
+			items: [
+				{ href: 'https://example.com', label: 'Espace client', external: true },
+				{ href: '/fr/contact', label: 'Nous joindre' },
+			],
+		},
+	],
+};
+
+export function menuGroupsFor(count: 2 | 4 | 5, locale: string): SiteHeaderMenuGroup[] {
+	const lang = locale === 'fr' ? 'fr' : 'en';
+	if (count === 5) return FIVE_COLUMN_GROUPS[lang].map((group) => ({ ...group, items: [...group.items] }));
+	const labels = MENU_GROUP_LABELS[lang][count];
 	const size = Math.ceil(MENU_ITEMS.length / count);
 	return labels.map((label, index) => ({
 		label,
