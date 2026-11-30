@@ -151,6 +151,27 @@ it('commits arbitrary height on slow release and snaps to detent on fast flick w
 		window.dispatchEvent(pointer('pointermove', 340, 2040));
 		window.dispatchEvent(pointer('pointerup', 300, 2060));
 		expect(commit).toHaveBeenLastCalledWith(undefined, 2);
+
+		// Moderate upward flick (+0.45 px/ms, between 0.4 and 0.5) still advances to the next detent.
+		node.getBoundingClientRect = () => ({ height: 574 }) as DOMRect;
+		handle.dispatchEvent(pointer('pointerdown', 400, 3000));
+		window.dispatchEvent(pointer('pointermove', 378, 3050));
+		window.dispatchEvent(pointer('pointerup', 355, 3100));
+		expect(commit).toHaveBeenLastCalledWith(undefined, 2);
+
+		// Moderate downward flick (-0.45 px/ms, between -0.5 and -0.4) steps down cleanly to mid detent.
+		node.getBoundingClientRect = () => ({ height: 768 }) as DOMRect;
+		handle.dispatchEvent(pointer('pointerdown', 400, 4000));
+		window.dispatchEvent(pointer('pointermove', 422, 4050));
+		window.dispatchEvent(pointer('pointerup', 445, 4100));
+		expect(commit).toHaveBeenLastCalledWith(undefined, 1);
+
+		// Downward flick releasing below the compact detent collapses to minHeight instead of rebounding up.
+		node.getBoundingClientRect = () => ({ height: 260 }) as DOMRect;
+		handle.dispatchEvent(pointer('pointerdown', 400, 5000));
+		window.dispatchEvent(pointer('pointermove', 440, 5040));
+		window.dispatchEvent(pointer('pointerup', 490, 5080));
+		expect(commit).toHaveBeenLastCalledWith(132, 0);
 	} finally {
 		if (innerHeight) Object.defineProperty(window, 'innerHeight', innerHeight);
 	}

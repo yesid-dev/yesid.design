@@ -1,4 +1,4 @@
-import { resolveHeights, snapIndex, validateDetents, type SheetDetent } from './detents.js';
+import { FLICK_VELOCITY, resolveHeights, snapIndex, validateDetents, type SheetDetent } from './detents.js';
 
 /** Native scrolling stops at its own scroll container, before content's touch-action. */
 function excluded(target: Element, content: HTMLElement): boolean {
@@ -79,7 +79,13 @@ export function sheetDrag(node: HTMLElement, read: () => {
 			const snapped = snapIndex(current.heights, clamped, velocity);
 			const commit = read().commit;
 			if (commit) {
-				commit(Math.abs(velocity) > 0.4 ? undefined : clamped, snapped);
+				const committed =
+					velocity < -FLICK_VELOCITY && clamped < current.heights[0]!
+						? current.minBound
+						: Math.abs(velocity) > FLICK_VELOCITY
+							? undefined
+							: clamped;
+				commit(committed, snapped);
 			} else {
 				read().change(snapped);
 			}

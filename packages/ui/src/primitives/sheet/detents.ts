@@ -43,13 +43,16 @@ export function cssHeight(detents: readonly SheetDetent[], index: number): strin
 	return `max(${detents.slice(0, index + 1).map(d => cssSize(d.size)).join(', ')})`;
 }
 
+/** Minimum vertical flick speed (px/ms) that snaps to the next detent instead of holding free height. */
+export const FLICK_VELOCITY = 0.4;
+
 /** Positive velocity means growing. Flicks choose the next stop beyond release height. */
 export function snapIndex(heights: readonly number[], height: number, velocity: number): number {
-	if (velocity >= 0.5) {
+	if (velocity > FLICK_VELOCITY) {
 		const next = heights.findIndex(stop => stop > height);
 		return next < 0 ? heights.length - 1 : next;
 	}
-	if (velocity <= -0.5) {
+	if (velocity < -FLICK_VELOCITY) {
 		for (let i = heights.length - 1; i >= 0; i--) if (heights[i] < height) return i;
 		return 0;
 	}
