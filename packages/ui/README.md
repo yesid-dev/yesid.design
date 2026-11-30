@@ -64,11 +64,23 @@ such as search results or a directory, between the lede and body measures.
 
 ### Rendered-element ownership
 
-`ButtonProps` and `BadgeProps` discriminate on `href`. `null` or `undefined` selects the
+`ButtonProps`, `BadgeProps`, and `ActionButtonProps` discriminate on `href`. `null` or `undefined` selects the
 button/span branch; any string, including `href=""`, selects the anchor branch. Each branch
 exposes its real element ref, events, and attributes. Anchor-only attributes are rejected on the
-button/span branches. Button-only attributes are rejected on the Button anchor branch except for
+button/span branches. Button-only attributes are rejected on the Button and ActionButton anchor branches except for
 the wrapper-owned disabled-link API.
+
+### Tactile action bar (`ActionBar`, `ActionButton`, `CopyButton`)
+
+`@yesid/ui/brand` (and `@yesid/ui`) exports `ActionBar`, `ActionButton`, and `CopyButton` for
+tactile page and record actions (Copy link, Download, Cite, Print). `ActionBar` renders a named
+`role="group"` with `layout="wrap"` (default) or `layout="even-mobile"` (two balanced rows below
+`40rem`). `ActionButton` renders a button or anchor with a `44px` tap target, leading `icon` slot,
+solid card bevel (`--edge-highlight`), tactile hover lift and press feedback with zero hover halo,
+and `tone="default" | "confirmed" | "accent"`. `CopyButton` composes `ActionButton` with clipboard
+copy, zero-width-jump `Copy -> Copied` checkmark confirmation, polite `role="status"` announcement,
+auto-reset (`resetMs`, default `2000`), and optional clipboard-denied fallback textarea (`failedLabel`
+and `fallbackLabel`).
 
 Fixed-content `ChevronToggle`, `SectionLabel`, `StopLabel`, and `TerminalCursor` reject `children`
 and export named prop types from `@yesid/ui/brand`. `CollapsibleContent` keeps consumer children
@@ -232,7 +244,7 @@ The first `cn` use, including a primitive's first class merge, locks the zero-co
 default. Products with custom vocabulary must initialize before any primitive renders. Use one
 shared initializer imported by both SvelteKit `hooks.client.ts` (`ClientInit`) and
 `hooks.server.ts` (`ServerInit`), not a root layout instance script. See the
-[product guide](https://github.com/yesid-dev/yesid.design/blob/v0.67.0/docs/BUILD-A-YESID-PRODUCT.md)
+[product guide](https://github.com/yesid-dev/yesid.design/blob/v0.68.0/docs/BUILD-A-YESID-PRODUCT.md)
 for the complete hook pattern.
 
 The state boundary is the loaded ESM module graph. Browser and SSR bundles, separately bundled
@@ -1350,7 +1362,7 @@ restores focus after landing. Inside SiteHeader this uses a bound native link re
 standalone links pass their `bind:ref` to the lifecycle's optional `languageLink` getter.
 `reload` asks for a full document load. LanguageToggle registers no router hooks.
 `resetFocusAfterNavigation` is the same reset for `goto(url, { reset: false })`.
-The [migration note](https://github.com/yesid-dev/yesid.design/blob/v0.67.0/docs/migrations/navigation-lifecycle.md)
+The [migration note](https://github.com/yesid-dev/yesid.design/blob/v0.68.0/docs/migrations/navigation-lifecycle.md)
 covers the copy and integration for Transit and yesid.dev.
 
 ## Page sections

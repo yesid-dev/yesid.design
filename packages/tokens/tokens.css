@@ -84,7 +84,7 @@
   --size-support-rail-width: clamp(16rem, 18vw, 20rem);
   --size-construction-ground: 240px;
   --size-construction-ground-compact: 100px;
-  --space-page-x: clamp(1.5rem, 4vw, 5rem);
+  --space-page-x: clamp(0.75rem, 3.5vw, 5rem);
   --space-section-y: clamp(3rem, 8vw, 6rem);
   --space-card-gap: clamp(1rem, 2vw, 1.5rem);
   --radius-sm: 4px;

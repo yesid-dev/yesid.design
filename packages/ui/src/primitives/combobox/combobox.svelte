@@ -289,6 +289,7 @@
 		<BitsSelect.Portal>
 			<BitsSelect.Content
 				data-slot="combobox-content"
+				data-lenis-prevent=""
 				class="combobox-content combobox-select-content"
 				aria-label={label}
 				sideOffset={6}
@@ -374,7 +375,7 @@
 		>
 			{#snippet child({ props, wrapperProps })}
 				<div {...wrapperProps}>
-					<div {...props} id={listboxId} aria-label={label}>
+					<div {...props} id={listboxId} aria-label={label} data-lenis-prevent="">
 						<BitsCombobox.Viewport class="combobox-viewport">
 							{#each filtered as option (option.value)}
 								<BitsCombobox.Item
@@ -505,11 +506,15 @@
 		width: var(--bits-combobox-anchor-width);
 		max-height: min(20rem, var(--bits-combobox-content-available-height));
 		overflow-y: auto;
+		overscroll-behavior: contain;
 		background: var(--card);
 		border: 1px solid var(--border);
 		border-radius: var(--radius-md);
 		box-shadow: var(--shadow-md, 0 4px 12px rgb(0 0 0 / 0.15));
 		padding: 0.25rem;
+	}
+	:global(.combobox-viewport) {
+		overscroll-behavior: contain;
 	}
 	:global(.combobox-select-content) {
 		width: min(var(--bits-select-anchor-width), var(--bits-select-content-available-width));

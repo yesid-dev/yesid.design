@@ -240,20 +240,13 @@ test.describe('Network header menu height', { tag: '@theme' }, () => {
 });
 
 test.describe('Compact network page scroll', { tag: '@theme' }, () => {
-	for (const fallback of [false, true]) {
-		test(`the network row leaves the viewport while the pill stays fixed (${fallback ? 'scroll listener' : 'scroll timeline'})`, async ({ page }) => {
-			if (fallback) {
-				await page.addInitScript(() => {
-					const supports = CSS.supports.bind(CSS);
-					CSS.supports = (...args: [string] | [string, string]) =>
-						!args[0].includes('animation-timeline') && (args.length === 1 ? supports(args[0]) : supports(...args));
-				});
-			}
+	for (const lang of ['en', 'fr'] as const) {
+		test(`the compact network switcher hides on downward scroll and reveals on upward scroll or focus (${lang})`, async ({ page }) => {
 			await page.setViewportSize({ width: 390, height: 900 });
-			await page.goto(`/app-frame/network-paint/${fallback ? 'fr' : 'en'}/quiet`);
+			await page.goto(`/app-frame/network-paint/${lang}/quiet`);
 			await page.getByRole('main').evaluate((node) => { node.style.minBlockSize = '240dvh'; });
-			if (fallback) await page.addStyleTag({ content: '.nav-network { animation: none !important; }' });
 			const pill = page.getByTestId('nav-pill');
+			const networkSlot = pill.locator('[data-slot="site-header-network"]');
 			const network = pill.getByRole('combobox');
 			const menu = pill.getByTestId('nav-menu-toggle');
 			await expect(pill).toHaveClass(/\bnav-hydrated\b/);
@@ -264,34 +257,54 @@ test.describe('Compact network page scroll', { tag: '@theme' }, () => {
 			const networkBox = (await network.boundingBox())!;
 			const scrollTo = (top: number) => page.evaluate((top) => window.scrollTo({ top, behavior: 'instant' }), top);
 
-			await scrollTo(24);
-			await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(24);
-			await expect.poll(async () => (await network.boundingBox())!.y).toBeCloseTo(networkBox.y - 24, 0);
+			// Near top (<= 48px) stays visible in place.
+			await scrollTo(36);
+			await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(36);
+			await expect(networkSlot).not.toHaveAttribute('data-network-hidden', 'true');
+			await expect.poll(async () => (await network.boundingBox())!.y).toBeCloseTo(networkBox.y, 0);
+
+			// Downward scroll past 64px with >= 24px delta hides it cleanly and passes clicks to main.
 			await scrollTo(900);
-			await expect.poll(async () => {
-				const box = (await network.boundingBox())!;
-				return box.y + box.height;
-			}).toBeLessThan(0);
+			await expect(networkSlot).toHaveAttribute('data-network-hidden', 'true');
+			await expect(networkSlot).toHaveCSS('opacity', '0');
+			await expect(networkSlot).toHaveCSS('pointer-events', 'none');
 			expect(await pill.boundingBox()).toEqual(pillBox);
 			expect(await page.evaluate((y) => !!document.elementFromPoint(innerWidth / 2, y)?.closest('main'), pillBox.y + pillBox.height + 20)).toBe(true);
 
+			// Any upward scroll >= 6px reveals it immediately.
+			await scrollTo(880);
+			await expect(networkSlot).not.toHaveAttribute('data-network-hidden', 'true');
+			await expect(networkSlot).toHaveCSS('opacity', '1');
+			await expect.poll(async () => (await network.boundingBox())!.y).toBeCloseTo(networkBox.y, 0);
+
+			// Scrolling back down >= 24px hides it again.
+			await scrollTo(940);
+			await expect(networkSlot).toHaveAttribute('data-network-hidden', 'true');
+			await expect(networkSlot).toHaveCSS('opacity', '0');
+
+			// Keyboard focus brings the same live control back without losing selection.
 			await menu.evaluate((node) => node.focus({ preventScroll: true }));
-			expect(await page.evaluate(() => window.scrollY)).toBe(900);
+			expect(await page.evaluate(() => window.scrollY)).toBe(940);
 			await page.keyboard.press('Tab');
 			await expect(network).toBeFocused();
+			await expect(networkSlot).not.toHaveAttribute('data-network-hidden', 'true');
+			await expect(networkSlot).toHaveCSS('opacity', '1');
 			await expect.poll(async () => (await network.boundingBox())!.y).toBeCloseTo(networkBox.y, 0);
 			await expect(network).toHaveValue('ott');
 			expect(await network.evaluate((node, original) => node === original, original)).toBe(true);
+
+			// Leaving focus and scrolling down hides it again; returning to top reveals it.
 			await page.keyboard.press('Shift+Tab');
 			await expect(menu).toBeFocused();
-			await scrollTo(900);
-			await expect.poll(async () => (await network.boundingBox())!.y).toBeLessThan(0);
-
+			await scrollTo(1000);
+			await expect(networkSlot).toHaveAttribute('data-network-hidden', 'true');
 			await scrollTo(0);
+			await expect(networkSlot).not.toHaveAttribute('data-network-hidden', 'true');
 			await expect.poll(async () => (await network.boundingBox())!.y).toBeCloseTo(networkBox.y, 0);
+
+			// Desktop inline network picker stays visible across scroll.
 			await page.setViewportSize({ width: 1280, height: 900 });
 			await expect(pill.getByRole('searchbox')).toBeVisible();
-			// Search is visible before ResizeObserver can move the picker back into the pill.
 			await expect.poll(() => network.evaluate((control) => {
 				const box = control.getBoundingClientRect();
 				const pillBox = control.closest('nav')!.getBoundingClientRect();
@@ -300,6 +313,7 @@ test.describe('Compact network page scroll', { tag: '@theme' }, () => {
 			const inline = (await network.boundingBox())!;
 			await scrollTo(900);
 			await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(900);
+			await expect(networkSlot).toHaveCSS('opacity', '1');
 			await expect.poll(async () => (await network.boundingBox())!.y).toBeCloseTo(inline.y, 0);
 		});
 	}

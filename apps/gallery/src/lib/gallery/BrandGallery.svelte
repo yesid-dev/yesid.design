@@ -1,11 +1,17 @@
 <script lang="ts">
 	import * as Card from '#lib/card/index.js';
+	import DownloadIcon from '@lucide/svelte/icons/download';
+	import PrinterIcon from '@lucide/svelte/icons/printer';
+	import QuoteIcon from '@lucide/svelte/icons/quote';
 	import {
+		ActionBar,
+		ActionButton,
 		AnswerLead,
 		BlueprintShell,
 		ChevronToggle,
 		CodeBlock,
 		CollapsibleSection,
+		CopyButton,
 		CornerMarks,
 		ConstructionGround,
 		ConstructionProps,
@@ -639,6 +645,41 @@
 					clearLabel="Clear filters"
 					onClear={() => (filterMode = null)}
 				/>
+			</Card.Content>
+		</Card.Root>
+
+		<Card.Root data-gallery-family="brand:ActionBar">
+			<Card.Header>
+				<Card.Title>ActionBar, ActionButton, and CopyButton</Card.Title>
+				<Card.Description>Tactile action group with leading icons and zero-shift copy confirmation.</Card.Description>
+			</Card.Header>
+			<Card.Content>
+				<ActionBar label="Sample record actions" layout="even-mobile">
+					<span class="inline-flex" data-gallery-family="brand:CopyButton">
+						<CopyButton
+							text="https://example.com/record"
+							label="Copy link"
+							copiedLabel="Copied"
+							announcement="Link copied."
+							failedLabel="Copy the link below."
+							fallbackLabel="Link to this record"
+						/>
+					</span>
+					<span class="inline-flex" data-gallery-family="brand:ActionButton">
+						<ActionButton href="data:text/csv;charset=utf-8,line%2Con_time%0A51%2C94.2%25" download="sample.csv">
+							{#snippet icon()}<DownloadIcon aria-hidden="true" />{/snippet}
+							Download
+						</ActionButton>
+					</span>
+					<ActionButton onclick={() => undefined}>
+						{#snippet icon()}<QuoteIcon aria-hidden="true" />{/snippet}
+						Cite
+					</ActionButton>
+					<ActionButton onclick={() => undefined}>
+						{#snippet icon()}<PrinterIcon aria-hidden="true" />{/snippet}
+						Print
+					</ActionButton>
+				</ActionBar>
 			</Card.Content>
 		</Card.Root>
 

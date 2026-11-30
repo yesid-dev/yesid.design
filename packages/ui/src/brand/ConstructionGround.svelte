@@ -66,14 +66,19 @@
 		if (!floor || !artwork || opened) return;
 
 		const viewport = root ?? window;
+		const visualViewport = root ? null : window.visualViewport;
 		const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
 		// Default to active until IntersectionObserver confirms the ground is far off screen,
 		// preserving deterministic synchronous updates in environments where IO never fires.
 		let nearViewport = true;
 		const update = () => {
-			const viewportHeight = root?.clientHeight ?? document.documentElement.clientHeight;
-			const viewportTop = root ? root.getBoundingClientRect().top + root.clientTop : 0;
-			const scrollTop = root ? root.scrollTop : window.scrollY;
+			const viewportHeight =
+				root?.clientHeight ??
+				(visualViewport && visualViewport.height > 0
+					? visualViewport.height
+					: document.documentElement.clientHeight);
+			const viewportTop = root ? root.getBoundingClientRect().top + root.clientTop : (visualViewport?.offsetTop ?? 0);
+			const scrollTop = root ? root.scrollTop : window.scrollY + (visualViewport?.offsetTop ?? 0);
 			const scrollBottom = root ? root.scrollHeight : document.documentElement.scrollHeight;
 			// The floor sits flush on the top of SiteFooter directly below ConstructionGround.
 			const footerTop = floor.getBoundingClientRect().bottom;
@@ -111,6 +116,8 @@
 		motion.addEventListener('change', update);
 		viewport.addEventListener('scroll', onScroll, { passive: true });
 		if (!root) window.addEventListener('resize', update);
+		visualViewport?.addEventListener('resize', update);
+		visualViewport?.addEventListener('scroll', update);
 		const stopRoot = observeSize(root ?? document.documentElement, update);
 		const stopArtwork = observeSize(artwork, update);
 		return () => {
@@ -118,10 +125,17 @@
 			motion.removeEventListener('change', update);
 			viewport.removeEventListener('scroll', onScroll);
 			if (!root) window.removeEventListener('resize', update);
+			visualViewport?.removeEventListener('resize', update);
+			visualViewport?.removeEventListener('scroll', update);
 			stopRoot();
 			stopArtwork();
 		};
 	});
+
+	const OVERLAY_SELECTOR =
+		'[role="dialog"], [role="alertdialog"], [role="listbox"], [role="menu"], [data-bits-portal], [data-slot="sheet-content"], [data-slot="surface-rail"], [data-slot="site-header"], [popover]';
+	const INTERACTIVE_SPACE_SELECTOR =
+		'input, textarea, select, button, a, summary, [contenteditable], [role="button"], [role="checkbox"], [role="switch"], [role="slider"], [role="combobox"]';
 
 	function open(): boolean {
 		if (opened) return false;
@@ -132,6 +146,9 @@
 	function openForFocus(event: FocusEvent) {
 		const target = event.target;
 		if (!ground || !(target instanceof Node)) return;
+		// Portaled menus, sheets, and listboxes mount at the end of document.body after the ground.
+		// Focusing them must never freeze the scroll reveal on mobile or desktop.
+		if (target instanceof Element && target.closest(OVERLAY_SELECTOR)) return;
 		if (ground.compareDocumentPosition(target) & Node.DOCUMENT_POSITION_FOLLOWING) {
 			if (open() && target instanceof HTMLElement && typeof target.scrollIntoView === 'function') {
 				const rect = target.getBoundingClientRect();
@@ -143,8 +160,13 @@
 	}
 
 	function openForPageKeys(event: KeyboardEvent) {
-		if (event.key === 'End') open();
-		else if (event.key === 'PageDown' || event.key === ' ') {
+		const target = event.target;
+		if (target instanceof Element && target.closest(OVERLAY_SELECTOR)) return;
+		if (event.key === 'End') {
+			if (target instanceof Element && target.closest('input, textarea, [contenteditable]')) return;
+			open();
+		} else if (event.key === 'PageDown' || event.key === ' ') {
+			if (event.key === ' ' && target instanceof Element && target.closest(INTERACTIVE_SPACE_SELECTOR)) return;
 			const viewportHeight = revealRoot?.clientHeight ?? window.innerHeight;
 			const rootTop = revealRoot?.getBoundingClientRect().top ?? 0;
 			if (ground && ground.getBoundingClientRect().bottom - rootTop < 2 * viewportHeight) open();
@@ -201,7 +223,7 @@
 	}
 	.construction-ground-stage
 		> :global([data-slot='construction-props'] :is([data-construction-prop] > svg, [data-construction-fixture] svg)) {
-		transform: translateY(calc((1 - var(--ground-progress, 1)) * 100%));
+		transform: translate3d(0, calc((1 - var(--ground-progress, 1)) * 100%), 0);
 	}
 	.construction-ground-fixtures {
 		position: absolute;
@@ -211,6 +233,7 @@
 	@media (prefers-reduced-motion: no-preference) {
 		.construction-ground-stage
 			> :global([data-slot='construction-props'] :is([data-construction-prop] > svg, [data-construction-fixture] svg)) {
+			will-change: transform, opacity;
 			transition:
 				transform var(--duration-normal) var(--ease-out),
 				opacity var(--duration-normal) var(--ease-out);

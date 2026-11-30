@@ -67,6 +67,7 @@ export type { SurfaceProps } from './Surface.svelte';
 export { default as SurfaceRail } from './SurfaceRail.svelte';
 export type {
 	SurfaceRailContext,
+	SurfaceRailDetent,
 	SurfaceRailPresentation,
 	SurfaceRailProps,
 } from './SurfaceRail.svelte';
