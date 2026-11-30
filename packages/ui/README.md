@@ -1293,7 +1293,9 @@ menu starts below the app's `--chrome-offset` (default `--nav-clearance`), and p
 `--nav-clearance` from `base.css`.
 
 `menuGroups?: readonly SiteHeaderMenuGroup[]` supplies visible group headings and ordered items.
-Each group has `{ label, items, mobileCollapse? }`. When supplied, groups replace `menuItems`,
+Each group has `{ label, items, mobileCollapse? }`. Items accept either a Svelte icon component
+(`icon`) or an image/SVG URL (`iconSrc`, falling back to `icon` or the metro stop if loading fails).
+When supplied, groups replace `menuItems`,
 including an empty array. `menuItems` is optional and defaults to an empty array.
 Keep every header destination in the selected menu source. Headings use the supplied case and copy.
 Grouped menus form a centered block of content-sized columns from 768px; five or more groups switch

@@ -45,6 +45,8 @@
 		ariaLabel?: string;
 		/** A Lucide-style icon component, lit on the current page; without one the item shows a stop. */
 		icon?: Component<{ class?: string }>;
+		/** Optional image or SVG URL rendered in the icon slot (such as a site favicon or custom SVG). Falls back to `icon` or a stop if loading fails. */
+		iconSrc?: string;
 	}
 
 	export interface SiteHeaderMenuGroup {
@@ -100,6 +102,7 @@
 
 <script lang="ts">
 	import { onDestroy, onMount, tick } from 'svelte';
+	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import { Dialog } from 'bits-ui';
 	import { magnetic } from '@yesid/motion/actions';
 	import { isPrefersReducedMotion } from '@yesid/motion/stores/reducedMotion';
@@ -137,6 +140,7 @@
 
 	let mobileMenu = $state(false);
 	let mobileGroupOpen = $state<Record<string, boolean>>({});
+	let failedIcons = $state<Record<string, boolean>>({});
 	let hydrated = $state(false);
 	let fallbackMenu = $state<HTMLDivElement>();
 	let fallbackFocusIndex = -1;
@@ -376,7 +380,20 @@
 		onclick={close}
 		style="--item-index: {offset + i}"
 	>
-		{#if item.icon}
+		{#if item.iconSrc && !failedIcons[item.iconSrc]}
+			<img
+				src={item.iconSrc}
+				alt=""
+				aria-hidden="true"
+				class="menu-icon menu-icon-image"
+				width="24"
+				height="24"
+				decoding="async"
+				onerror={() => {
+					if (item.iconSrc) failedIcons = { ...failedIcons, [item.iconSrc]: true };
+				}}
+			/>
+		{:else if item.icon}
 			<item.icon class="menu-icon" />
 		{:else}
 			<span class="menu-stop" class:menu-stop-active={item.current}>
@@ -564,7 +581,9 @@
 													<span class="menu-group-toggle-label">{group.label}</span>
 													<span class="menu-group-toggle-meta" aria-hidden="true">
 														<span class="menu-group-count">{group.items.length}</span>
-														<span class="menu-group-chevron" class:menu-group-chevron-open={groupOpen}></span>
+														<span class="menu-group-chevron" class:menu-group-chevron-open={groupOpen}>
+															<ChevronDown size={16} aria-hidden="true" />
+														</span>
 													</span>
 												</button>
 											</h3>
@@ -672,6 +691,8 @@
 		background: transparent;
 		color: inherit;
 		font: inherit;
+		letter-spacing: inherit;
+		text-transform: inherit;
 		text-align: start;
 		cursor: pointer;
 		transition: color var(--duration-fast), border-color var(--duration-fast);
@@ -702,16 +723,14 @@
 		font-variant-numeric: tabular-nums;
 	}
 	.menu-group-chevron {
-		display: inline-block;
-		width: 0.5rem;
-		height: 0.5rem;
-		border-right: 1.75px solid currentColor;
-		border-bottom: 1.75px solid currentColor;
-		transform: translateY(-2px) rotate(45deg);
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		flex-shrink: 0;
 		transition: transform var(--duration-fast) var(--ease-default);
 	}
 	.menu-group-chevron-open {
-		transform: translateY(2px) rotate(-135deg);
+		transform: rotate(180deg);
 	}
 	.menu-content ul { list-style: none; padding: 0; margin: 0; }
 	.menu-content ul[hidden] { display: none; }
@@ -1431,14 +1450,18 @@
 		width: 24px;
 		height: 24px;
 		margin-top: calc(0.75em - 12px);
-		color: var(--muted-foreground);
+		color: var(--primary);
+		object-fit: contain;
 		stroke-width: 1.75;
 		transition:
 			color var(--duration-fast),
 			fill var(--duration-fast);
 	}
+	.menu-item :global(.menu-icon-image) {
+		border-radius: var(--radius-xs);
+	}
 	.menu-item:hover :global(.menu-icon) {
-		color: var(--primary);
+		color: var(--primary-hover);
 	}
 	.menu-item-active :global(.menu-icon) {
 		color: var(--primary);

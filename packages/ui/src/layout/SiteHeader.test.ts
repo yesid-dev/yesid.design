@@ -132,6 +132,7 @@ describe('SiteHeader', () => {
 			// Collapsed group without current item starts hidden and opens on click.
 			const servicesBtn = nav.getByRole('button', { name: /Services/ });
 			expect(servicesBtn.getAttribute('aria-expanded')).toBe('false');
+			expect(servicesBtn.querySelector('svg')).not.toBeNull();
 			expect(view.menu()!.querySelector<HTMLUListElement>(`#${servicesBtn.getAttribute('aria-controls')}`)!.hidden).toBe(true);
 			await fireEvent.click(servicesBtn);
 			expect(servicesBtn.getAttribute('aria-expanded')).toBe('true');
@@ -169,10 +170,19 @@ describe('SiteHeader', () => {
 	it('menu items show their icon, and items without one keep the stop', async () => {
 		const { menu, open } = setup({ menuItems: [
 			{ href: '/a', label: 'A', icon: Map },
+			{ href: '/b', label: 'B', iconSrc: 'https://example.com/favicon.svg', icon: Map },
 			{ href: 'https://example.com', label: 'Out', external: true },
 		] });
 		await open();
 		expect(within(menu()!).getByRole('link', { name: 'A' }).querySelector('svg')).not.toBeNull();
+		const imgLink = within(menu()!).getByRole('link', { name: 'B' });
+		const img = imgLink.querySelector('img');
+		expect(img).not.toBeNull();
+		expect(img!.getAttribute('src')).toBe('https://example.com/favicon.svg');
+		await fireEvent.error(img!);
+		await tick();
+		expect(imgLink.querySelector('img')).toBeNull();
+		expect(imgLink.querySelector('svg')).not.toBeNull();
 		expect(within(menu()!).getByRole('link', { name: 'Out' }).querySelector('svg')).toBeNull();
 	});
 
