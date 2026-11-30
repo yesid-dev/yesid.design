@@ -35,6 +35,34 @@ it('tracks scroll position in both directions in the active viewport and cleans 
 	expect(remove).toHaveBeenCalledWith('scroll', expect.any(Function));
 });
 
+it('skips scroll layout reads while revealAt is off screen and resumes on proximity', async () => {
+	vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} });
+	let onIntersect: IntersectionObserverCallback | undefined;
+	vi.stubGlobal('IntersectionObserver', class {
+		constructor(cb: IntersectionObserverCallback) { onIntersect = cb; }
+		observe() {}
+		disconnect() {}
+	});
+	const viewport = document.createElement('div'), marker = document.createElement('div');
+	Object.defineProperty(viewport, 'clientHeight', { value: 800 });
+	viewport.getBoundingClientRect = () => new DOMRect(0, 0, 1200, 800);
+	const measure = vi.fn(() => new DOMRect(0, 2400, 1, 1));
+	marker.getBoundingClientRect = measure;
+	const view = render(ConstructionProps, { props: { revealAt: marker, revealRoot: viewport } });
+	const floor = view.container.querySelector('[data-slot="construction-props"]')!;
+	measure.mockClear();
+
+	onIntersect!([{ isIntersecting: false } as IntersectionObserverEntry], {} as IntersectionObserver);
+	viewport.dispatchEvent(new Event('scroll'));
+	expect(measure).not.toHaveBeenCalled();
+
+	measure.mockReturnValue(new DOMRect(0, 660, 1, 1));
+	onIntersect!([{ isIntersecting: true } as IntersectionObserverEntry], {} as IntersectionObserver);
+	await tick();
+	expect(measure).toHaveBeenCalledTimes(1);
+	expect(Number(floor.getAttribute('data-progress'))).toBe(0.5);
+});
+
 it('keeps every clip and optional lighting reference local to its own instance', () => {
 	const first = render(ConstructionProps, { props: { lighting: true } });
 	const second = render(ConstructionProps, { props: { lighting: true } });

@@ -110,6 +110,47 @@ describe('ConstructionGround structure and prop passthrough', () => {
 		await tick();
 		expect(Number(floor.style.getPropertyValue('--ground-progress'))).toBe(1);
 	});
+
+	it('skips scroll layout reads while off screen and resumes once IntersectionObserver reports proximity', async () => {
+		stubResizeObserver();
+		let onIntersect: IntersectionObserverCallback | undefined;
+		vi.stubGlobal(
+			'IntersectionObserver',
+			class {
+				constructor(cb: IntersectionObserverCallback) { onIntersect = cb; }
+				observe() {}
+				unobserve() {}
+				disconnect() {}
+			},
+		);
+
+		const root = document.createElement('div');
+		Object.defineProperties(root, {
+			clientHeight: { value: 800 },
+			clientTop: { value: 0 },
+			scrollTop: { value: 0, configurable: true },
+			scrollHeight: { value: 4000, configurable: true },
+		});
+		root.getBoundingClientRect = () => new DOMRect(0, 0, 1200, 800);
+
+		const view = render(ConstructionGround, { props: { revealRoot: root } });
+		const floor = view.container.querySelector<HTMLElement>('[data-slot="construction-ground-floor"]')!;
+		const measure = vi.fn(() => new DOMRect(0, 3000, 1200, 240));
+		floor.getBoundingClientRect = measure;
+
+		// Report off screen: scroll events must not force layout measurements.
+		onIntersect!([{ isIntersecting: false } as IntersectionObserverEntry], {} as IntersectionObserver);
+		root.dispatchEvent(new Event('scroll'));
+		root.dispatchEvent(new Event('scroll'));
+		expect(measure).not.toHaveBeenCalled();
+
+		// Report entering proximity margin: updates immediately and tracks scroll again.
+		measure.mockReturnValue(new DOMRect(0, 660 - 240, 1200, 240)); // edge = 660 -> progress = 0.5
+		onIntersect!([{ isIntersecting: true } as IntersectionObserverEntry], {} as IntersectionObserver);
+		await tick();
+		expect(measure).toHaveBeenCalledTimes(1);
+		expect(Number(floor.style.getPropertyValue('--ground-progress'))).toBe(0.5);
+	});
 });
 
 describe('ConstructionGround focus and keyboard opening', () => {

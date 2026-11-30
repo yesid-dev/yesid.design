@@ -11,10 +11,20 @@ vi.mock('@yesid/motion/stores/reducedMotion', () => ({
 	isPrefersReducedMotion: () => motion.reduced,
 }));
 
+const intersectionObservers: IntersectionObserverStub[] = [];
 class IntersectionObserverStub {
 	observe = vi.fn();
 	disconnect = vi.fn();
 	unobserve = vi.fn();
+	constructor(private readonly callback: IntersectionObserverCallback) {
+		intersectionObservers.push(this);
+	}
+	trigger(isIntersecting: boolean) {
+		this.callback(
+			[{ isIntersecting } as IntersectionObserverEntry],
+			this as unknown as IntersectionObserver,
+		);
+	}
 }
 const resizeObservers: ResizeObserverStub[] = [];
 class ResizeObserverStub {
@@ -42,6 +52,7 @@ function host() {
 beforeEach(() => {
 	vi.clearAllMocks();
 	motion.reduced = false;
+	intersectionObservers.length = 0;
 	resizeObservers.length = 0;
 	vi.stubGlobal('IntersectionObserver', IntersectionObserverStub);
 	vi.stubGlobal('ResizeObserver', ResizeObserverStub);
@@ -100,5 +111,42 @@ describe('ManifestoCanvas', () => {
 		expect(ticker.unsubscribe).not.toHaveBeenCalled();
 		await view.unmount();
 		expect(ticker.unsubscribe).toHaveBeenCalledExactlyOnceWith(id);
+	});
+
+	it('stops redrawing once settled and wakes on pointer movement using transform', () => {
+		const containerEl = host();
+		const view = render(ManifestoCanvas, { props: { containerEl } });
+		const glow = view.container.querySelector<HTMLDivElement>('.manifesto__warm-glow')!;
+		const tickFrame = ticker.subscribe.mock.calls[0][1] as () => void;
+
+		resizeObservers[0].trigger();
+		intersectionObservers[0].trigger(true);
+
+		// First visible tick paints the initial static nodes and settles immediately.
+		tickFrame();
+		expect(context.clearRect).toHaveBeenCalledTimes(1);
+		tickFrame();
+		tickFrame();
+		expect(context.clearRect).toHaveBeenCalledTimes(1);
+
+		// Pointer movement repositions the glow via transform (no left/top layout writes) and wakes painting.
+		containerEl.dispatchEvent(new MouseEvent('mousemove', { clientX: 80, clientY: 80 }));
+		expect(glow.style.transform).toContain('translate3d(');
+		expect(glow.style.left).toBe('');
+		expect(glow.style.top).toBe('');
+
+		// Drive frames until the active nodes converge; subsequent ticks must stay idle.
+		for (let i = 0; i < 120; i++) tickFrame();
+		const settledCalls = vi.mocked(context.clearRect).mock.calls.length;
+		expect(settledCalls).toBeGreaterThan(1);
+		tickFrame();
+		tickFrame();
+		expect(context.clearRect).toHaveBeenCalledTimes(settledCalls);
+
+		// Leaving resets the transform and wakes painting to fade back to base.
+		containerEl.dispatchEvent(new MouseEvent('mouseleave'));
+		expect(glow.style.transform).toBe('');
+		tickFrame();
+		expect(vi.mocked(context.clearRect).mock.calls.length).toBeGreaterThan(settledCalls);
 	});
 });

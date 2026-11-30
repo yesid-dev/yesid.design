@@ -29,6 +29,7 @@
 	let mouseX = -999;
 	let mouseY = -999;
 	let isVisible = false;
+	let dirty = true;
 
 	interface CircuitNode {
 		x: number;
@@ -64,17 +65,19 @@
 		nodes = [];
 		for (let x = GRID; x < width; x += GRID) {
 			for (let y = GRID; y < height; y += GRID) {
+				const baseOpacity = 0.06 + Math.random() * 0.06;
 				nodes.push({
 					x,
 					y,
-					baseOpacity: 0.06 + Math.random() * 0.06,
-					currentOpacity: 0,
-					targetOpacity: 0,
+					baseOpacity,
+					currentOpacity: baseOpacity,
+					targetOpacity: baseOpacity,
 					size: 1.5 + Math.random() * 1.5,
 					glowSize: 0,
 				});
 			}
 		}
+		dirty = true;
 	}
 
 	function resize(host: HTMLElement) {
@@ -91,8 +94,10 @@
 		const rect = containerEl.getBoundingClientRect();
 		mouseX = clientX - rect.left;
 		mouseY = clientY - rect.top;
-		warmGlow.style.left = `${mouseX}px`;
-		warmGlow.style.top = `${mouseY}px`;
+		const dx = mouseX - rect.width / 2;
+		const dy = mouseY - rect.height / 2;
+		warmGlow.style.transform = `translate3d(${dx}px, ${dy}px, 0) translate(-50%, -50%)`;
+		dirty = true;
 	}
 
 	function onMouseMove(e: MouseEvent) {
@@ -100,14 +105,16 @@
 	}
 
 	function onTouchMove(e: TouchEvent) {
-		pointAt(e.touches[0].clientX, e.touches[0].clientY);
+		const touch = e.touches[0];
+		if (!touch) return;
+		pointAt(touch.clientX, touch.clientY);
 	}
 
 	function onMouseLeave() {
 		mouseX = -999;
 		mouseY = -999;
-		warmGlow.style.left = '50%';
-		warmGlow.style.top = '50%';
+		warmGlow.style.transform = '';
+		dirty = true;
 	}
 
 	function ripple(host: HTMLElement, className: string, x: number, y: number, lifetime: number) {
@@ -130,10 +137,11 @@
 	}
 
 	function animate() {
-		if (!isVisible || !ctx) return;
+		if (!isVisible || !ctx || !dirty) return;
 		ctx.clearRect(0, 0, width, height);
 
 		const activeNodes: CircuitNode[] = [];
+		let stillMoving = false;
 
 		for (const node of nodes) {
 			const dx = mouseX - node.x;
@@ -147,10 +155,19 @@
 				activeNodes.push(node);
 			} else {
 				node.targetOpacity = node.baseOpacity;
-				node.glowSize = Math.max(0, node.glowSize - 0.5);
+				if (node.glowSize > 0) {
+					node.glowSize = Math.max(0, node.glowSize - 0.5);
+					if (node.glowSize > 0) stillMoving = true;
+				}
 			}
 
-			node.currentOpacity += (node.targetOpacity - node.currentOpacity) * 0.15;
+			const diff = node.targetOpacity - node.currentOpacity;
+			if (Math.abs(diff) > 0.002) {
+				node.currentOpacity += diff * 0.15;
+				stillMoving = true;
+			} else {
+				node.currentOpacity = node.targetOpacity;
+			}
 
 			if (node.glowSize > 0.5) {
 				ctx.beginPath();
@@ -180,6 +197,8 @@
 				}
 			}
 		}
+
+		if (!stillMoving) dirty = false;
 	}
 
 	$effect(() => {
@@ -198,6 +217,7 @@
 
 		const onThemeChange = () => {
 			readPrimaryRgb();
+			dirty = true;
 			if (reducedMotion) paintStatic();
 		};
 		document.addEventListener('themechange', onThemeChange);
@@ -246,7 +266,6 @@
 <div
 	bind:this={warmGlow}
 	class="manifesto__warm-glow"
-	style="left:50%;top:50%;"
 	aria-hidden="true"
 ></div>
 
@@ -262,6 +281,8 @@
 	.manifesto__warm-glow {
 		opacity: var(--manifesto-background-strength);
 		position: absolute;
+		left: 50%;
+		top: 50%;
 		width: 800px;
 		height: 500px;
 		background: radial-gradient(
@@ -270,11 +291,10 @@
 			color-mix(in srgb, var(--accent) 2%, transparent) 30%,
 			transparent 60%
 		);
-		transform: translate(-50%, -50%);
+		transform: translate3d(0, 0, 0) translate(-50%, -50%);
+		will-change: transform;
 		pointer-events: none;
-		transition:
-			left 0.8s ease-out,
-			top 0.8s ease-out;
+		transition: transform 0.8s ease-out;
 		z-index: var(--z-base);
 	}
 
