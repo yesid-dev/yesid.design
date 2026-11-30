@@ -944,3 +944,47 @@ for (const width of [390, 1440]) {
         }
     });
 }
+
+test('five grouped columns form a single row from 1280px and collapse marked groups on phones', async ({ page }, testInfo) => {
+	test.skip(testInfo.project.name !== 'desktop', 'One run resizes across desktop, tablet, and phone widths');
+	for (const locale of LOCALES) {
+		for (const width of [1280, 1440]) {
+			await page.setViewportSize({ width, height: 900 });
+			await visitHeader(page, `${HOME}?groups=5&lang=${locale}`);
+			await toggle(page).click();
+			await expect(menu(page)).toBeVisible();
+			const nav = menuLinks(page);
+			await expect(nav.getByRole('heading', { level: 3 })).toHaveText([...MENU_GROUP_LABELS[locale][5]]);
+			const layout = await nav.evaluate((node) => {
+				const groups = [...node.querySelectorAll<HTMLElement>('[data-slot="menu-group"]')];
+				const boxes = groups.map((group) => group.getBoundingClientRect());
+				return {
+					tops: [...new Set(boxes.map((box) => Math.round(box.top)))],
+					lefts: boxes.map((box) => Math.round(box.left)),
+					toggleCount: node.querySelectorAll('.menu-group-toggle').length,
+					overflow: document.documentElement.scrollWidth > innerWidth,
+				};
+			});
+			expect(layout.tops, `${locale} ${width}px: all 5 groups share one row`).toHaveLength(1);
+			expect(new Set(layout.lefts).size, `${locale} ${width}px: 5 distinct columns`).toBe(5);
+			expect(layout.toggleCount, `${locale} ${width}px: desktop groups are not collapsible`).toBe(0);
+			expect(layout.overflow, `${locale} ${width}px: no horizontal overflow`).toBe(false);
+			if (width === 1440) await expectAccessible(page);
+		}
+	}
+
+	// On phones (< 768px), groups with mobileCollapse: 'collapsed' fold behind 44px disclosure buttons.
+	await page.setViewportSize({ width: 390, height: 844 });
+	await visitHeader(page, `${HOME}?groups=5&lang=en`);
+	await toggle(page).click();
+	const nav = menuLinks(page);
+	const servicesToggle = nav.getByRole('button', { name: /Services/ });
+	await expect(servicesToggle).toHaveAttribute('aria-expanded', 'false');
+	expect((await servicesToggle.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+	await expect(nav.getByRole('link', { name: 'Workflow Automation' })).toBeHidden();
+	await expect(nav.getByRole('link', { name: 'Listing' })).toBeVisible();
+	await servicesToggle.click();
+	await expect(servicesToggle).toHaveAttribute('aria-expanded', 'true');
+	await expect(nav.getByRole('link', { name: 'Workflow Automation' })).toBeVisible();
+	await expectAccessible(page);
+});

@@ -94,6 +94,70 @@ describe('SiteHeader', () => {
 			'/three',
 		]);
 	});
+
+	it('collapses marked groups on mobile viewports, auto-opens the group containing the current route, and keeps desktop groups open', async () => {
+		const originalMatchMedia = window.matchMedia;
+		let mobileMatches = true;
+		const listeners = new Set<(event: MediaQueryListEvent) => void>();
+		vi.stubGlobal('matchMedia', (query: string) => ({
+			matches: query === '(max-width: 767px)' ? mobileMatches : false,
+			media: query,
+			onchange: null,
+			addEventListener: (_: string, cb: (event: MediaQueryListEvent) => void) => {
+				if (query === '(max-width: 767px)') listeners.add(cb);
+			},
+			removeEventListener: (_: string, cb: (event: MediaQueryListEvent) => void) => {
+				listeners.delete(cb);
+			},
+			addListener() {},
+			removeListener() {},
+			dispatchEvent: () => false,
+		}));
+		try {
+			const view = setup({
+				menuGroups: [
+					{ label: 'Explore', items: [{ href: '/about', label: 'About' }] },
+					{ label: 'Services', mobileCollapse: 'collapsed', items: [{ href: '/services/web', label: 'Web' }] },
+					{ label: 'Client projects', mobileCollapse: 'collapsed', items: [{ href: '/projects/arona', label: 'Arona', current: true }] },
+					{ label: 'My projects', mobileCollapse: 'expanded', items: [{ href: '/projects/transit', label: 'Transit' }] },
+				],
+			});
+			await view.open();
+			const nav = within(view.menu()!);
+
+			// Non-collapsible group stays a plain heading + visible list.
+			expect(nav.queryByRole('button', { name: /Explore/ })).toBeNull();
+			expect(nav.getByRole('link', { name: 'About' }).closest('ul')!.hidden).toBe(false);
+
+			// Collapsed group without current item starts hidden and opens on click.
+			const servicesBtn = nav.getByRole('button', { name: /Services/ });
+			expect(servicesBtn.getAttribute('aria-expanded')).toBe('false');
+			expect(view.menu()!.querySelector<HTMLUListElement>(`#${servicesBtn.getAttribute('aria-controls')}`)!.hidden).toBe(true);
+			await fireEvent.click(servicesBtn);
+			expect(servicesBtn.getAttribute('aria-expanded')).toBe('true');
+			expect(view.menu()!.querySelector<HTMLUListElement>(`#${servicesBtn.getAttribute('aria-controls')}`)!.hidden).toBe(false);
+
+			// Collapsed group containing the current route auto-opens.
+			const clientBtn = nav.getByRole('button', { name: /Client projects/ });
+			expect(clientBtn.getAttribute('aria-expanded')).toBe('true');
+
+			// Expanded group starts open and collapses on click.
+			const ownBtn = nav.getByRole('button', { name: /My projects/ });
+			expect(ownBtn.getAttribute('aria-expanded')).toBe('true');
+			await fireEvent.click(ownBtn);
+			expect(ownBtn.getAttribute('aria-expanded')).toBe('false');
+
+			// Crossing to desktop removes disclosure buttons and exposes every group open.
+			mobileMatches = false;
+			for (const cb of listeners) cb({ matches: false } as MediaQueryListEvent);
+			await tick();
+			expect(nav.queryByRole('button', { name: /Services/ })).toBeNull();
+			expect(nav.queryByRole('button', { name: /My projects/ })).toBeNull();
+			expect(nav.getAllByRole('link')).toHaveLength(4);
+		} finally {
+			vi.stubGlobal('matchMedia', originalMatchMedia);
+		}
+	});
 	it('keeps the flat menu as direct links without group headings or lists', async () => {
 		const view = setup();
 		await view.open();

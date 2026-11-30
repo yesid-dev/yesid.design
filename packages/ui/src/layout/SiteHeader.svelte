@@ -50,6 +50,12 @@
 	export interface SiteHeaderMenuGroup {
 		label: string;
 		items: readonly SiteHeaderMenuItem[];
+		/**
+		 * Fold this group behind a disclosure toggle below 768px so multi-column menus stay quick to
+		 * scan on phones: `'collapsed'` starts closed (auto-opening when an item inside is `current`),
+		 * `'expanded'` starts open. From 768px every group is always open and non-collapsible.
+		 */
+		mobileCollapse?: 'collapsed' | 'expanded';
 	}
 
 	export interface SiteHeaderLabels {
@@ -77,7 +83,7 @@
 		wordmarkAutoPlay?: boolean;
 		links: readonly SiteHeaderLink[];
 		menuItems?: readonly SiteHeaderMenuItem[];
-		/** When supplied, replaces menuItems, including when empty. Groups lay out as organized columns from 768px and as one column below it. */
+		/** When supplied, replaces menuItems, including when empty. Groups lay out as organized columns from 768px (a five-column row from 1280px when five groups are supplied) and as one column below 768px. */
 		menuGroups?: readonly SiteHeaderMenuGroup[];
 		/** Raises the header width each link priority needs; omitted, the defaults apply. */
 		linkTiers?: SiteHeaderLinkTiers;
@@ -129,6 +135,8 @@
 		});
 	});
 
+	let mobileMenu = $state(false);
+	let mobileGroupOpen = $state<Record<string, boolean>>({});
 	let hydrated = $state(false);
 	let fallbackMenu = $state<HTMLDivElement>();
 	let fallbackFocusIndex = -1;
@@ -162,6 +170,12 @@
 	$effect(orderNetwork);
 
 	onMount(() => {
+		const mobileQuery = window.matchMedia('(max-width: 767px)');
+		mobileMenu = mobileQuery.matches;
+		const onMobileChange = (event: MediaQueryListEvent) => {
+			mobileMenu = event.matches;
+		};
+		mobileQuery.addEventListener('change', onMobileChange);
 		if (typeof fallbackMenu?.hidePopover === 'function' && fallbackMenu.matches(':popover-open')) {
 			const focused = fallbackMenu.ownerDocument.activeElement;
 			fallbackFocusIndex = Array.from(fallbackMenu.querySelectorAll('nav a')).findIndex((link) => link === focused);
@@ -170,6 +184,7 @@
 			menuOpen = active = true;
 		}
 		hydrated = true;
+		return () => mobileQuery.removeEventListener('change', onMobileChange);
 	});
 	let pillLanguageLink = $state<HTMLAnchorElement | null>(null);
 	function measureHeader(node: HTMLElement) {
@@ -265,8 +280,19 @@
 		languageLink: () => pillLanguageLink,
 	}));
 
+	function isMobileGroupOpen(group: SiteHeaderMenuGroup): boolean {
+		const override = mobileGroupOpen[group.label];
+		if (override !== undefined) return override;
+		return group.mobileCollapse === 'expanded' || group.items.some((item) => item.current);
+	}
+
+	function toggleMobileGroup(group: SiteHeaderMenuGroup) {
+		mobileGroupOpen = { ...mobileGroupOpen, [group.label]: !isMobileGroupOpen(group) };
+	}
+
 	$effect(() => {
 		if (active) return;
+		mobileGroupOpen = {};
 		navigation.menuClosed();
 	});
 
@@ -482,8 +508,15 @@
 							<nav aria-label={labels.menu}>
 								{#if menuGroups !== undefined}
 									{#each menuGroups as group, index}
-										<h2 id="{contentId}-fallback-group-{index}">{group.label}</h2>
-										{@render fallbackItems(group.items, `${contentId}-fallback-group-${index}`)}
+										{#if group.mobileCollapse !== undefined && group.items.length > 0}
+											<details class="fallback-menu-group" open={group.mobileCollapse === 'expanded' || group.items.some((item) => item.current)}>
+												<summary id="{contentId}-fallback-group-{index}">{group.label}</summary>
+												{@render fallbackItems(group.items, `${contentId}-fallback-group-${index}`)}
+											</details>
+										{:else}
+											<h2 id="{contentId}-fallback-group-{index}">{group.label}</h2>
+											{@render fallbackItems(group.items, `${contentId}-fallback-group-${index}`)}
+										{/if}
 									{/each}
 								{:else}
 									{@render fallbackItems(menuItems)}
@@ -506,17 +539,52 @@
 						<nav
 							class="menu-content"
 							class:menu-content-grouped={indexedGroups !== undefined}
+							style:--menu-group-count={indexedGroups ? Math.min(indexedGroups.length, 5) : undefined}
 							aria-label={labels.menu}
 						>
 							{#if indexedGroups !== undefined}
 								{#each indexedGroups as group, groupIndex}
-									<div class="menu-group" data-slot="menu-group">
-										<h3 class="menu-group-heading" id="{contentId}-group-{groupIndex}">{group.label}</h3>
-										<ul aria-labelledby="{contentId}-group-{groupIndex}">
-											{#each group.items as item, i (item.href)}
-												<li>{@render menuItem(item, i, group.items, group.offset)}</li>
-											{/each}
-										</ul>
+									{@const collapsible = mobileMenu && group.mobileCollapse !== undefined && group.items.length > 0}
+									{@const groupOpen = !collapsible || isMobileGroupOpen(group)}
+									<div
+										class="menu-group"
+										data-slot="menu-group"
+										data-collapsible={collapsible ? 'true' : undefined}
+										data-open={collapsible ? String(groupOpen) : undefined}
+									>
+										{#if collapsible}
+											<h3 class="menu-group-heading menu-group-heading-collapsible" id="{contentId}-group-{groupIndex}">
+												<button
+													type="button"
+													class="menu-group-toggle"
+													aria-expanded={groupOpen}
+													aria-controls="{contentId}-group-list-{groupIndex}"
+													onclick={() => toggleMobileGroup(group)}
+												>
+													<span class="menu-group-toggle-label">{group.label}</span>
+													<span class="menu-group-toggle-meta" aria-hidden="true">
+														<span class="menu-group-count">{group.items.length}</span>
+														<span class="menu-group-chevron" class:menu-group-chevron-open={groupOpen}></span>
+													</span>
+												</button>
+											</h3>
+											<ul
+												id="{contentId}-group-list-{groupIndex}"
+												aria-labelledby="{contentId}-group-{groupIndex}"
+												hidden={!groupOpen}
+											>
+												{#each group.items as item, i (item.href)}
+													<li>{@render menuItem(item, i, group.items, group.offset)}</li>
+												{/each}
+											</ul>
+										{:else}
+											<h3 class="menu-group-heading" id="{contentId}-group-{groupIndex}">{group.label}</h3>
+											<ul aria-labelledby="{contentId}-group-{groupIndex}">
+												{#each group.items as item, i (item.href)}
+													<li>{@render menuItem(item, i, group.items, group.offset)}</li>
+												{/each}
+											</ul>
+										{/if}
 									</div>
 								{/each}
 							{:else}
@@ -559,12 +627,20 @@
 		overscroll-behavior: contain;
 		pointer-events: auto;
 	}
-	.fallback-menu h2 {
+	.fallback-menu h2,
+	.fallback-menu-group > summary {
 		margin-block: 0.75rem 0.25rem;
 		font-size: var(--text-small);
 		color: var(--muted-foreground);
 	}
-	.fallback-menu h2:first-child { margin-block-start: 0; }
+	.fallback-menu-group > summary {
+		display: flex;
+		align-items: center;
+		min-block-size: var(--size-tap-min);
+		cursor: pointer;
+	}
+	.fallback-menu h2:first-child,
+	.fallback-menu-group:first-child > summary { margin-block-start: 0; }
 	.fallback-menu ul { list-style: none; padding: 0; margin: 0; }
 	.fallback-menu li a {
 		display: flex;
@@ -580,7 +656,65 @@
 		font-size: var(--text-small);
 		color: var(--muted-foreground);
 	}
+	.menu-group-heading-collapsible {
+		margin-bottom: 0;
+	}
+	.menu-group-toggle {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.75rem;
+		width: 100%;
+		min-block-size: var(--size-tap-min);
+		padding: 0.25rem 0;
+		border: 0;
+		border-bottom: 1px solid var(--border-subtle);
+		background: transparent;
+		color: inherit;
+		font: inherit;
+		text-align: start;
+		cursor: pointer;
+		transition: color var(--duration-fast), border-color var(--duration-fast);
+	}
+	.menu-group-toggle:hover,
+	.menu-group-toggle[aria-expanded='true'] {
+		color: var(--foreground);
+		border-bottom-color: var(--border);
+	}
+	.menu-group-toggle:focus-visible {
+		outline: 2px solid var(--ring);
+		outline-offset: 2px;
+		border-radius: var(--radius-xs);
+	}
+	.menu-group-toggle-label {
+		min-width: 0;
+	}
+	.menu-group-toggle-meta {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.5rem;
+		flex-shrink: 0;
+		color: var(--muted-foreground);
+	}
+	.menu-group-count {
+		font-family: var(--font-mono);
+		font-size: var(--text-caption);
+		font-variant-numeric: tabular-nums;
+	}
+	.menu-group-chevron {
+		display: inline-block;
+		width: 0.5rem;
+		height: 0.5rem;
+		border-right: 1.75px solid currentColor;
+		border-bottom: 1.75px solid currentColor;
+		transform: translateY(-2px) rotate(45deg);
+		transition: transform var(--duration-fast) var(--ease-default);
+	}
+	.menu-group-chevron-open {
+		transform: translateY(2px) rotate(-135deg);
+	}
 	.menu-content ul { list-style: none; padding: 0; margin: 0; }
+	.menu-content ul[hidden] { display: none; }
 	/* Off screen until focused, then above the header. */
 	.skip-link {
 		position: fixed;
@@ -1208,6 +1342,43 @@
 		.menu-content-grouped:has(> .menu-group:nth-child(4)) {
 			--menu-grouped-label-size: var(--text-menu-label-mobile);
 		}
+		.menu-content-grouped:has(> .menu-group:nth-child(5)) {
+			display: grid;
+			grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+			gap: 1.75rem var(--menu-column-gap);
+			inline-size: min(100%, var(--container-wide));
+			max-inline-size: 100%;
+			--menu-grouped-label-size: 1.125rem;
+		}
+		.menu-content-grouped:has(> .menu-group:nth-child(5)) .menu-item {
+			--menu-pad: 10px;
+			gap: 12px;
+		}
+		.menu-content-grouped:has(> .menu-group:nth-child(5)) .menu-item :global(.menu-icon) {
+			width: 18px;
+			height: 18px;
+			margin-top: calc(0.75em - 9px);
+		}
+		.menu-content-grouped:has(> .menu-group:nth-child(5)) .menu-item:has(> :global(.menu-icon)) .menu-line {
+			left: 8px;
+			top: calc(var(--menu-pad) + 0.75em + 9px);
+			bottom: calc(9px - 0.75em - var(--menu-pad));
+		}
+		.menu-content-grouped:has(> .menu-group:nth-child(5)) .menu-stop {
+			width: 12px;
+			height: 12px;
+			margin-top: calc(0.75em - 6px);
+		}
+		.menu-content-grouped:has(> .menu-group:nth-child(5)) .menu-line {
+			left: 5px;
+			top: calc(var(--menu-pad) + 0.75em + 6px);
+		}
+	}
+	@media (min-width: 1280px) {
+		.menu-content-grouped:has(> .menu-group:nth-child(5)) {
+			grid-template-columns: repeat(var(--menu-group-count, 5), minmax(0, 1fr));
+			inline-size: min(100%, 84rem);
+		}
 	}
 	.menu-item {
 		position: relative;
@@ -1358,7 +1529,7 @@
 		.menu-item {
 			min-height: 44px;
 			--menu-pad: 10px;
-			font-size: clamp(1.5rem, 2vw, 1.75rem);
+			font-size: var(--menu-grouped-label-size, clamp(1.5rem, 2vw, 1.75rem));
 		}
 	}
 
@@ -1370,7 +1541,9 @@
 		.menu-toggle-line,
 		.menu-overlay,
 		.menu-item,
-		.menu-item :global(.menu-icon) {
+		.menu-item :global(.menu-icon),
+		.menu-group-toggle,
+		.menu-group-chevron {
 			transition: none;
 		}
 	}

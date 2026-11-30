@@ -3752,6 +3752,7 @@ interface SiteHeaderMenuGroup {
     items: readonly SiteHeaderMenuItem[];
     // (undocumented)
     label: string;
+    mobileCollapse?: 'collapsed' | 'expanded';
 }
 
 // @public (undocumented)

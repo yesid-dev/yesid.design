@@ -1293,13 +1293,16 @@ menu starts below the app's `--chrome-offset` (default `--nav-clearance`), and p
 `--nav-clearance` from `base.css`.
 
 `menuGroups?: readonly SiteHeaderMenuGroup[]` supplies visible group headings and ordered items.
-Each group has `{ label, items }`. When supplied, groups replace `menuItems`, including an empty
-array. `menuItems` is optional and defaults to an empty array.
+Each group has `{ label, items, mobileCollapse? }`. When supplied, groups replace `menuItems`,
+including an empty array. `menuItems` is optional and defaults to an empty array.
 Keep every header destination in the selected menu source. Headings use the supplied case and copy.
-Grouped menus form a centered block of content-sized columns from 768px. Groups wrap onto another
-row when space runs out, and long labels wrap if their column reaches the available width. Below
-768px the groups stack in one column. Each heading labels its own list, and reading and tab order
-follow the supplied group order.
+Grouped menus form a centered block of content-sized columns from 768px; five or more groups switch
+to a compact mega-menu grid (responsive columns from 768px and a true five-column single row from
+1280px). Below 768px the groups stack in one column, and any group with
+`mobileCollapse: 'collapsed' | 'expanded'` folds behind an accessible disclosure button inside its
+heading (`'collapsed'` auto-opens when it contains the `current` route; from 768px every group is
+always open). Each heading labels its own list, and reading and tab order follow the supplied group
+order.
 
 Every vertical divider in the pill keeps one visual inline gap on both sides, from `--nav-split-space`
 on `.nav-pill`: 20px by default and 10px, 6px, 4px and 2px at the compaction tiers, with `.nav-trailing > .nav-divider`
