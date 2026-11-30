@@ -74,38 +74,49 @@ describe('ConstructionGround structure and prop passthrough', () => {
 			},
 		});
 
+		const host = view.container.querySelector<HTMLElement>('[data-slot="construction-ground"]')!;
 		const floor = view.container.querySelector<HTMLElement>('[data-slot="construction-ground-floor"]')!;
 		const stage = view.container.querySelector('[data-slot="construction-ground-stage"]')!;
 		stage.getBoundingClientRect = () => new DOMRect(0, 0, 1200, 240);
 
-		// viewportTop = 102, viewportHeight = 800 -> 95% trigger is at bottom = 102 + 760 = 862.
+		// viewportTop = 102, viewportHeight = 800 -> 95% trigger is at top = 102 + 760 = 862.
 		// With scrollHeight = 2000, remaining travel > 200 -> range = viewportHeight * 0.25 = 200.
-		for (const [bottom, expected] of [
-			[902, 0],
-			[862, 0],
-			[812, 0.25],
-			[762, 0.5],
-			[662, 1],
-			[762, 0.5],
+		for (const [top, height, expected] of [
+			[902, 0, 0],
+			[862, 0, 0],
+			[812, 60, 0.25],
+			[762, 120, 0.5],
+			[662, 240, 1],
+			[762, 120, 0.5],
 		]) {
-			floor.getBoundingClientRect = () => new DOMRect(0, bottom - 240, 1200, 240);
+			floor.getBoundingClientRect = () => new DOMRect(0, top, 1200, height);
 			root.dispatchEvent(new Event('scroll'));
 			await tick();
 			expect(Number(floor.style.getPropertyValue('--ground-progress'))).toBe(expected);
+			expect(Number(host.style.getPropertyValue('--ground-progress'))).toBe(expected);
 		}
 
-		// Short footer below the ground: range clamps to remaining scroll travel so 1.0 lands at max scroll.
-		Object.defineProperty(root, 'scrollTop', { value: 300, configurable: true });
-		Object.defineProperty(root, 'scrollHeight', { value: 1200, configurable: true });
-		// footerTopDoc = (edge = 760) + 300 = 1060 -> remaining = 1200 - 1060 - 40 = 100 (< 200).
-		floor.getBoundingClientRect = () => new DOMRect(0, 812 - 240, 1200, 240); // edge = 710, distance = 50
-		Object.defineProperty(root, 'scrollTop', { value: 350, configurable: true }); // footerTopDoc = 1060
-		root.dispatchEvent(new Event('scroll'));
-		await tick();
-		expect(Number(floor.style.getPropertyValue('--ground-progress'))).toBeCloseTo(0.5, 4);
+		// Expanding downward (growing floor.height and scrollHeight together) keeps fullScrollBottom
+		// and progress invariant with zero feedback oscillation, even with a short footer below.
+		// Base content above groundTopDoc = 1060; footer below = 100; fullHeight = 240 ->
+		// fullScrollBottom = 1060 + 240 + 100 = 1400, remaining = 1400 - 1060 - 40 = 300 -> range = 200.
+		// Now test an ultra-short footer where remaining < 200: fullScrollBottom = 1200 -> remaining = 100.
+		for (const [currentHeight, scrollHeight] of [
+			[0, 960],
+			[120, 1080],
+			[240, 1200],
+		]) {
+			Object.defineProperty(root, 'scrollHeight', { value: scrollHeight, configurable: true });
+			Object.defineProperty(root, 'scrollTop', { value: 350, configurable: true }); // groundTopDoc = 710 + 350 = 1060
+			floor.getBoundingClientRect = () => new DOMRect(0, 812, 1200, currentHeight); // edge = 710, distance = 50
+			root.dispatchEvent(new Event('scroll'));
+			await tick();
+			expect(Number(floor.style.getPropertyValue('--ground-progress'))).toBeCloseTo(0.5, 4);
+		}
 
-		floor.getBoundingClientRect = () => new DOMRect(0, 762 - 240, 1200, 240); // edge = 660, distance = 100
-		Object.defineProperty(root, 'scrollTop', { value: 400, configurable: true }); // footerTopDoc = 1060 (max scroll)
+		Object.defineProperty(root, 'scrollHeight', { value: 1200, configurable: true });
+		Object.defineProperty(root, 'scrollTop', { value: 400, configurable: true }); // groundTopDoc = 1060 (max scroll)
+		floor.getBoundingClientRect = () => new DOMRect(0, 762, 1200, 240); // edge = 660, distance = 100
 		root.dispatchEvent(new Event('scroll'));
 		await tick();
 		expect(Number(floor.style.getPropertyValue('--ground-progress'))).toBe(1);
@@ -145,7 +156,7 @@ describe('ConstructionGround structure and prop passthrough', () => {
 		expect(measure).not.toHaveBeenCalled();
 
 		// Report entering proximity margin: updates immediately and tracks scroll again.
-		measure.mockReturnValue(new DOMRect(0, 660 - 240, 1200, 240)); // edge = 660 -> progress = 0.5
+		measure.mockReturnValue(new DOMRect(0, 660, 1200, 120)); // top edge = 660 -> distance = 100, range = 200 -> progress = 0.5
 		onIntersect!([{ isIntersecting: true } as IntersectionObserverEntry], {} as IntersectionObserver);
 		await tick();
 		expect(measure).toHaveBeenCalledTimes(1);
@@ -228,6 +239,56 @@ describe('ConstructionGround focus and keyboard opening', () => {
 		fireEvent.keyDown(document, { key: ' ' });
 		expect(thirdFloor.dataset.opened).toBe('true');
 		third.unmount();
+
+		// macOS Cmd+ArrowDown behaves like End (opens regardless of distance, ignored inside inputs).
+		const fourth = render(ConstructionGround);
+		const fourthFloor = fourth.container.querySelector<HTMLElement>('[data-slot="construction-ground-floor"]')!;
+		fourthFloor.getBoundingClientRect = () => new DOMRect(0, 2200, 1200, 0);
+		const input = document.createElement('input');
+		document.body.append(input);
+		try {
+			fireEvent.keyDown(document, { key: 'ArrowDown' });
+			expect(fourthFloor.dataset.opened).toBeUndefined();
+			fireEvent.keyDown(input, { key: 'ArrowDown', metaKey: true });
+			expect(fourthFloor.dataset.opened).toBeUndefined();
+			fireEvent.keyDown(document, { key: 'ArrowDown', metaKey: true });
+			expect(fourthFloor.dataset.opened).toBe('true');
+		} finally {
+			input.remove();
+			fourth.unmount();
+		}
+	});
+
+	it('keeps progress at 1 on short pages where collapsedScrollBottom fits within the viewport', async () => {
+		stubResizeObserver();
+		const root = document.createElement('div');
+		Object.defineProperties(root, {
+			clientHeight: { value: 900 },
+			clientTop: { value: 0 },
+			scrollTop: { value: 0, configurable: true },
+			scrollHeight: { value: 1080, configurable: true },
+		});
+		root.getBoundingClientRect = () => new DOMRect(0, 0, 1200, 900);
+
+		const view = render(ConstructionGround, { props: { revealRoot: root } });
+		const floor = view.container.querySelector<HTMLElement>('[data-slot="construction-ground-floor"]')!;
+		const stage = view.container.querySelector('[data-slot="construction-ground-stage"]')!;
+		stage.getBoundingClientRect = () => new DOMRect(0, 0, 1200, 240);
+
+		// Base content + footer = 840px (<= 900px viewport), so collapsedScrollBottom = 840 regardless of floor height.
+		// Even with ground top near the bottom (edge = 860 > 95% * 900 = 855), the ground never collapses to 0.
+		for (const [currentHeight, scrollHeight] of [
+			[240, 1080],
+			[120, 960],
+			[0, 840],
+		]) {
+			Object.defineProperty(root, 'scrollHeight', { value: scrollHeight, configurable: true });
+			floor.getBoundingClientRect = () => new DOMRect(0, 860, 1200, currentHeight);
+			root.dispatchEvent(new Event('scroll'));
+			await tick();
+			expect(Number(floor.style.getPropertyValue('--ground-progress'))).toBe(1);
+		}
+		view.unmount();
 	});
 
 	it('accounts for visualViewport.offsetTop during pinch-zoomed document scroll', async () => {
