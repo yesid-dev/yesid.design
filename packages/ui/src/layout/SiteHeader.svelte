@@ -54,8 +54,8 @@
 		items: readonly SiteHeaderMenuItem[];
 		/**
 		 * Fold this group behind a disclosure toggle below 768px so multi-column menus stay quick to
-		 * scan on phones: `'collapsed'` starts closed (auto-opening when an item inside is `current`),
-		 * `'expanded'` starts open. From 768px every group is always open and non-collapsible.
+		 * scan on phones: `'collapsed'` starts closed, `'expanded'` starts open. From 768px every
+		 * group is always open and non-collapsible.
 		 */
 		mobileCollapse?: 'collapsed' | 'expanded';
 	}
@@ -287,7 +287,7 @@
 	function isMobileGroupOpen(group: SiteHeaderMenuGroup): boolean {
 		const override = mobileGroupOpen[group.label];
 		if (override !== undefined) return override;
-		return group.mobileCollapse === 'expanded' || group.items.some((item) => item.current);
+		return group.mobileCollapse === 'expanded';
 	}
 
 	function toggleMobileGroup(group: SiteHeaderMenuGroup) {
@@ -526,7 +526,7 @@
 								{#if menuGroups !== undefined}
 									{#each menuGroups as group, index}
 										{#if group.mobileCollapse !== undefined && group.items.length > 0}
-											<details class="fallback-menu-group" open={group.mobileCollapse === 'expanded' || group.items.some((item) => item.current)}>
+											<details class="fallback-menu-group" open={group.mobileCollapse === 'expanded'}>
 												<summary id="{contentId}-fallback-group-{index}">{group.label}</summary>
 												{@render fallbackItems(group.items, `${contentId}-fallback-group-${index}`)}
 											</details>
@@ -563,6 +563,7 @@
 								{#each indexedGroups as group, groupIndex}
 									{@const collapsible = mobileMenu && group.mobileCollapse !== undefined && group.items.length > 0}
 									{@const groupOpen = !collapsible || isMobileGroupOpen(group)}
+									{@const groupHasCurrent = group.items.some((item) => item.current)}
 									<div
 										class="menu-group"
 										data-slot="menu-group"
@@ -576,6 +577,7 @@
 													class="menu-group-toggle"
 													aria-expanded={groupOpen}
 													aria-controls="{contentId}-group-list-{groupIndex}"
+													data-has-current={groupHasCurrent ? 'true' : undefined}
 													onclick={() => toggleMobileGroup(group)}
 												>
 													<span class="menu-group-toggle-label">{group.label}</span>
@@ -587,15 +589,20 @@
 													</span>
 												</button>
 											</h3>
-											<ul
+											<div
 												id="{contentId}-group-list-{groupIndex}"
-												aria-labelledby="{contentId}-group-{groupIndex}"
-												hidden={!groupOpen}
+												class="menu-group-panel"
+												data-open={groupOpen ? 'true' : 'false'}
+												inert={!groupOpen}
 											>
-												{#each group.items as item, i (item.href)}
-													<li>{@render menuItem(item, i, group.items, group.offset)}</li>
-												{/each}
-											</ul>
+												<div class="menu-group-panel-inner">
+													<ul aria-labelledby="{contentId}-group-{groupIndex}">
+														{#each group.items as item, i (item.href)}
+															<li>{@render menuItem(item, i, group.items, group.offset)}</li>
+														{/each}
+													</ul>
+												</div>
+											</div>
 										{:else}
 											<h3 class="menu-group-heading" id="{contentId}-group-{groupIndex}">{group.label}</h3>
 											<ul aria-labelledby="{contentId}-group-{groupIndex}">
@@ -685,9 +692,10 @@
 		gap: 0.75rem;
 		width: 100%;
 		min-block-size: var(--size-tap-min);
-		padding: 0.25rem 0;
+		padding: 0.35rem 0.5rem;
 		border: 0;
 		border-bottom: 1px solid var(--border-subtle);
+		border-radius: var(--radius-sm) var(--radius-sm) 0 0;
 		background: transparent;
 		color: inherit;
 		font: inherit;
@@ -695,17 +703,28 @@
 		text-transform: inherit;
 		text-align: start;
 		cursor: pointer;
-		transition: color var(--duration-fast), border-color var(--duration-fast);
+		transition:
+			color var(--duration-fast) var(--ease-default),
+			background-color var(--duration-fast) var(--ease-default),
+			border-color var(--duration-fast) var(--ease-default);
 	}
-	.menu-group-toggle:hover,
+	.menu-group-toggle:hover {
+		color: var(--primary);
+		background: color-mix(in srgb, var(--primary) 6%, transparent);
+		border-bottom-color: var(--primary);
+	}
 	.menu-group-toggle[aria-expanded='true'] {
 		color: var(--foreground);
-		border-bottom-color: var(--border);
+		border-bottom-color: var(--border-brand);
+	}
+	.menu-group-toggle[aria-expanded='true']:hover {
+		color: var(--primary);
+		border-bottom-color: var(--primary);
 	}
 	.menu-group-toggle:focus-visible {
 		outline: 2px solid var(--ring);
 		outline-offset: 2px;
-		border-radius: var(--radius-xs);
+		border-radius: var(--radius-sm);
 	}
 	.menu-group-toggle-label {
 		min-width: 0;
@@ -718,22 +737,78 @@
 		color: var(--muted-foreground);
 	}
 	.menu-group-count {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		min-width: 1.5rem;
+		padding: 0.1rem 0.45rem;
+		border: 1px solid var(--border-subtle);
+		border-radius: var(--radius-pill);
+		background: color-mix(in srgb, var(--foreground) 5%, transparent);
 		font-family: var(--font-mono);
 		font-size: var(--text-caption);
+		line-height: 1.25;
 		font-variant-numeric: tabular-nums;
+		transition:
+			color var(--duration-fast) var(--ease-default),
+			background-color var(--duration-fast) var(--ease-default),
+			border-color var(--duration-fast) var(--ease-default);
+	}
+	.menu-group-toggle:hover .menu-group-count,
+	.menu-group-toggle[aria-expanded='true'] .menu-group-count,
+	.menu-group-toggle[data-has-current='true'] .menu-group-count {
+		color: var(--primary);
+		background: color-mix(in srgb, var(--primary) 10%, transparent);
+		border-color: color-mix(in srgb, var(--primary) 30%, transparent);
 	}
 	.menu-group-chevron {
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
 		flex-shrink: 0;
-		transition: transform var(--duration-fast) var(--ease-default);
+		transition:
+			transform var(--duration-normal) cubic-bezier(0.22, 1, 0.36, 1),
+			color var(--duration-fast) var(--ease-default);
+	}
+	.menu-group-toggle:hover .menu-group-chevron,
+	.menu-group-toggle[aria-expanded='true'] .menu-group-chevron {
+		color: var(--primary);
 	}
 	.menu-group-chevron-open {
 		transform: rotate(180deg);
 	}
+	.menu-group-panel {
+		display: grid;
+		grid-template-rows: 0fr;
+		opacity: 0;
+		visibility: hidden;
+		transition:
+			grid-template-rows var(--duration-normal) cubic-bezier(0.22, 1, 0.36, 1),
+			opacity var(--duration-fast) var(--ease-out),
+			visibility 0s linear var(--duration-normal);
+	}
+	.menu-group-panel[data-open='true'] {
+		grid-template-rows: 1fr;
+		opacity: 1;
+		visibility: visible;
+		transition:
+			grid-template-rows var(--duration-normal) cubic-bezier(0.22, 1, 0.36, 1),
+			opacity var(--duration-normal) var(--ease-out) 30ms,
+			visibility 0s linear 0s;
+	}
+	.menu-group-panel-inner {
+		overflow: hidden;
+		min-height: 0;
+	}
+	.menu-group-panel-inner > ul {
+		padding-top: 0.25rem;
+		transform: translateY(-8px);
+		transition: transform var(--duration-normal) cubic-bezier(0.22, 1, 0.36, 1);
+	}
+	.menu-group-panel[data-open='true'] .menu-group-panel-inner > ul {
+		transform: translateY(0);
+	}
 	.menu-content ul { list-style: none; padding: 0; margin: 0; }
-	.menu-content ul[hidden] { display: none; }
 	/* Off screen until focused, then above the header. */
 	.skip-link {
 		position: fixed;
@@ -1292,23 +1367,23 @@
 		overscroll-behavior: contain;
 		touch-action: pan-y;
 		opacity: 1;
-		transform: scaleY(1);
+		transform: translateY(0) scaleY(1);
 		transform-origin: top center;
 		transition:
-			opacity var(--duration-fast) var(--ease-default),
-			transform var(--duration-fast) cubic-bezier(0.33, 1, 0.68, 1);
+			opacity var(--duration-fast) var(--ease-out),
+			transform var(--duration-fast) cubic-bezier(0.22, 1, 0.36, 1);
 	}
 	/* The reveal starts from these as soon as the menu is inserted, with no timer in between, so the
 	   whole menu lands within 200ms of the tap. Without support the menu simply appears. */
 	@starting-style {
 		.menu-overlay {
 			opacity: 0;
-			transform: scaleY(0);
+			transform: translateY(-12px) scaleY(0.95);
 		}
 	}
 	.menu-overlay.closing {
 		opacity: 0;
-		transform: scaleY(0);
+		transform: translateY(-8px) scaleY(0.96);
 		transition:
 			opacity var(--duration-normal) ease-in,
 			transform var(--duration-normal) cubic-bezier(0.32, 0, 0.67, 0);
@@ -1339,6 +1414,17 @@
 		display: flex;
 		flex-direction: column;
 		min-width: 0;
+		opacity: 1;
+		transform: translateY(0);
+		transition:
+			opacity var(--duration-fast) var(--ease-out),
+			transform var(--duration-fast) cubic-bezier(0.22, 1, 0.36, 1);
+	}
+	@starting-style {
+		.menu-content-grouped .menu-group {
+			opacity: 0;
+			transform: translateY(8px);
+		}
 	}
 	.menu-content-grouped .menu-group-heading {
 		margin-top: 0;
@@ -1406,12 +1492,41 @@
 		gap: 20px;
 		--menu-pad: 14px;
 		padding-block: var(--menu-pad);
+		border-radius: 2px;
 		font-size: var(--text-menu-label-mobile);
 		text-decoration: none;
 		opacity: 1;
 		transform: translateY(0);
 		/* No per-item entrance: the panel's 150ms reveal shows the items with it. */
-		transition: color var(--duration-fast);
+		transition:
+			color var(--duration-fast) var(--ease-default),
+			background-color var(--duration-fast) var(--ease-default),
+			box-shadow var(--duration-fast) var(--ease-default),
+			transform var(--duration-fast) var(--ease-out);
+	}
+	.menu-item:hover {
+		background: color-mix(in srgb, var(--primary) 7%, transparent);
+		box-shadow:
+			0 0 0 6px color-mix(in srgb, var(--primary) 7%, transparent),
+			0 0 0 7px color-mix(in srgb, var(--primary) 24%, transparent);
+	}
+	.menu-item:focus-visible {
+		outline: 2px solid var(--ring);
+		outline-offset: 6px;
+	}
+	.menu-item-active {
+		background: color-mix(in srgb, var(--primary) 8%, transparent);
+		box-shadow:
+			0 0 0 6px color-mix(in srgb, var(--primary) 8%, transparent),
+			0 0 0 7px color-mix(in srgb, var(--primary) 26%, transparent);
+	}
+	@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+		.menu-item:hover {
+			transform: translateX(2px);
+		}
+		.menu-item:hover :global(.menu-icon) {
+			transform: scale(1.06);
+		}
 	}
 	.menu-overlay.closing .menu-item {
 		opacity: 0;
@@ -1454,8 +1569,9 @@
 		object-fit: contain;
 		stroke-width: 1.75;
 		transition:
-			color var(--duration-fast),
-			fill var(--duration-fast);
+			color var(--duration-fast) var(--ease-default),
+			fill var(--duration-fast) var(--ease-default),
+			transform var(--duration-fast) var(--ease-out);
 	}
 	.menu-item :global(.menu-icon-image) {
 		border-radius: var(--radius-xs);
@@ -1475,11 +1591,15 @@
 		bottom: calc(-1 * var(--menu-pad));
 		width: 2px;
 		background: color-mix(in srgb, var(--foreground) 6%, transparent);
+		transition: background-color var(--duration-fast) var(--ease-default);
 	}
 	.menu-item:has(> :global(.menu-icon)) .menu-line {
 		left: 11px;
 		top: calc(var(--menu-pad) + 0.75em + 12px);
 		bottom: calc(12px - 0.75em - var(--menu-pad));
+	}
+	.menu-item:hover .menu-line {
+		background: color-mix(in srgb, var(--primary) 30%, transparent);
 	}
 	.menu-line-active {
 		background: linear-gradient(
@@ -1563,11 +1683,19 @@
 		.nav-hydrated .nav-network,
 		.menu-toggle-line,
 		.menu-overlay,
+		.menu-content-grouped .menu-group,
 		.menu-item,
 		.menu-item :global(.menu-icon),
+		.menu-line,
 		.menu-group-toggle,
-		.menu-group-chevron {
+		.menu-group-count,
+		.menu-group-chevron,
+		.menu-group-panel,
+		.menu-group-panel-inner > ul {
 			transition: none;
+		}
+		.menu-group-panel-inner > ul {
+			transform: none;
 		}
 	}
 </style>

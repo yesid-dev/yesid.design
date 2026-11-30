@@ -18,36 +18,24 @@ const progress = (page: Page) =>
 const revealRange = (page: Page) =>
 	groundFloor(page).evaluate((el) => {
 		const vh = document.documentElement.clientHeight;
-		const floorRect = el.getBoundingClientRect();
-		const stage = el.querySelector('[data-slot="construction-ground-stage"]')!;
-		const fullHeight = stage.getBoundingClientRect().height;
-		const groundTopDoc = floorRect.top + window.scrollY;
-		const fullScrollBottom = document.documentElement.scrollHeight + Math.max(0, fullHeight - floorRect.height);
-		const remaining = fullScrollBottom - groundTopDoc - vh * 0.05;
+		const footerTopDoc = el.getBoundingClientRect().bottom + window.scrollY;
+		const remaining = document.documentElement.scrollHeight - footerTopDoc - vh * 0.05;
 		const range = Math.min(vh * 0.25, Math.max(48, remaining));
-		const startY = groundTopDoc - vh * 0.95;
-		return { vh, groundTopDoc, fullScrollBottom, remaining, range, startY };
+		const startY = footerTopDoc - vh * 0.95;
+		return { vh, footerTopDoc, remaining, range, startY };
 	});
 
 const scrollToRevealShare = async (page: Page, share: number) => {
 	await groundFloor(page).evaluate(async (el, share) => {
 		const vh = document.documentElement.clientHeight;
-		const floorRect = el.getBoundingClientRect();
-		const stage = el.querySelector('[data-slot="construction-ground-stage"]')!;
-		const fullHeight = stage.getBoundingClientRect().height;
-		const groundTopDoc = floorRect.top + window.scrollY;
-		const fullScrollBottom = document.documentElement.scrollHeight + Math.max(0, fullHeight - floorRect.height);
-		const remaining = fullScrollBottom - groundTopDoc - vh * 0.05;
+		const footerTopDoc = el.getBoundingClientRect().bottom + window.scrollY;
+		const remaining = document.documentElement.scrollHeight - footerTopDoc - vh * 0.05;
 		const range = Math.min(vh * 0.25, Math.max(48, remaining));
-		const startY = groundTopDoc - vh * 0.95;
-		const target = Math.max(0, Math.ceil(startY + range * share));
-		// Growing the ground expands scrollHeight; two scroll passes let a direct jump reach target if needed.
-		window.scrollTo(0, Math.min(document.documentElement.scrollHeight - vh, target));
+		const startY = footerTopDoc - vh * 0.95;
+		const maxScroll = document.documentElement.scrollHeight - vh;
+		const target = Math.max(0, Math.min(maxScroll, Math.ceil(startY + range * share)));
+		window.scrollTo(0, target);
 		await new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())));
-		if (window.scrollY < target) {
-			window.scrollTo(0, Math.min(document.documentElement.scrollHeight - vh, target));
-			await new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())));
-		}
 	}, share);
 };
 
@@ -117,12 +105,11 @@ for (const width of [1440, 1024, 768, 390] as const) {
 				await page.setViewportSize({ width, height });
 				await openFixture(page, lang);
 
-				// Before scrolling under no-preference, height collapses to 0 so there is zero blank gap above the footer.
+				// Static full height is reserved from first paint in every motion mode.
+				expect(await floorHeight(page)).toBe(expectedHeight);
 				if (reducedMotion === 'reduce') {
-					expect(await floorHeight(page)).toBe(expectedHeight);
 					expect(await progress(page)).toBe(1);
 				} else {
-					expect(await floorHeight(page)).toBe(0);
 					expect(await progress(page)).toBe(0);
 				}
 
@@ -133,19 +120,9 @@ for (const width of [1440, 1024, 768, 390] as const) {
 					contentType: 'application/json',
 				});
 
-				if (reducedMotion === 'reduce') {
-					expect(shifts, `${width}px ${lang} ${reducedMotion}: ${JSON.stringify(shifts)}`).toEqual([]);
-				} else {
-					// Growing the ground downward pushes only the footer below it; nothing above the ground
-					// or inside the GPU-translated stage may shift, and total CLS stays well under 0.1.
-					const nonFooterSources = shifts.flatMap((entry) =>
-						entry.sources.filter((src) => !src.startsWith('<footer')),
-					);
-					expect(nonFooterSources, `${width}px ${lang}: unexpected shift sources`).toEqual([]);
-					expect(cls, `${width}px ${lang}: CLS`).toBeLessThan(0.1);
-				}
+				expect(shifts, `${width}px ${lang} ${reducedMotion}: ${JSON.stringify(shifts)}`).toEqual([]);
 				await expect.poll(() => progress(page)).toBe(1);
-				await expect.poll(() => floorHeight(page)).toBe(expectedHeight);
+				expect(await floorHeight(page)).toBe(expectedHeight);
 				const floorBottom = await groundFloor(page).evaluate((el) => el.getBoundingClientRect().bottom);
 				expect(Math.abs(floorBottom - (await footerTop(page)))).toBeLessThanOrEqual(0.5);
 				await expect(page.getByTestId('ground-stationary-fixture')).toBeVisible();
@@ -173,11 +150,7 @@ for (const deviceScaleFactor of [1, 2]) {
 					await openFixture(page, variant);
 					await expect(page.locator('html')).toHaveAttribute('data-theme', info.project.name);
 
-					// Confirm smooth CSS transitions are attached under no-preference before sampling exact frames.
-					const groundTransition = await page
-						.locator('[data-slot="construction-ground"]')
-						.evaluate((el) => getComputedStyle(el).transitionProperty);
-					expect(groundTransition).toContain('block-size');
+					// Confirm smooth CSS transition is attached under no-preference before sampling exact frames.
 					const transitionProp = await groundProps(page)
 						.locator('[data-construction-prop] > svg')
 						.first()
@@ -187,6 +160,7 @@ for (const deviceScaleFactor of [1, 2]) {
 
 					// Disable transitions for instant deterministic frame sampling.
 					await page.addStyleTag({ content: '*{transition:none!important}' });
+					await trackLayoutShifts(page);
 
 					const artwork = groundProps(page).locator('[data-construction-prop] > svg, [data-construction-fixture] svg');
 					const artLayout = () => artwork.evaluateAll((elements) => elements.map((element) => {
@@ -194,35 +168,33 @@ for (const deviceScaleFactor of [1, 2]) {
 						return { width, height, top, bottom };
 					}));
 					const initial = await artLayout();
-					const groundTopPos = () => groundFloor(page).evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
-					const initialGroundTop = await groundTopPos();
+					const footerPosition = () => footer(page).evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
+					const initialFooterPosition = await footerPosition();
 					expect(initial).toHaveLength(variant === 'spread' ? 5 : 4);
 					expect(await progress(page)).toBe(0);
-					expect(await floorHeight(page)).toBe(0);
+					expect(await floorHeight(page)).toBe(ground);
 
-					// Before ground top crosses 95% of viewport: hidden at 0% with zero blank gap.
+					// Before footer top crosses 95% of viewport: hidden at 0%.
 					await scrollToRevealShare(page, -0.05);
 					expect(await progress(page)).toBe(0);
-					expect(await floorHeight(page)).toBe(0);
 
 					for (const share of [0, 0.25, 0.5, 0.75, 1]) {
 						await scrollToRevealShare(page, share);
 						const revealProgress = await progress(page);
 						expect(revealProgress).toBeCloseTo(share, 2);
-						expect(Math.abs((await floorHeight(page)) - ground * revealProgress)).toBeLessThanOrEqual(1);
-						// Top edge stays rock-solid while the ground grows downward (zero scroll feedback).
-						expect(await groundTopPos()).toBeCloseTo(initialGroundTop, 1);
+						expect(await floorHeight(page)).toBe(ground);
 
 						const floorBottom = await groundFloor(page).evaluate((el) => el.getBoundingClientRect().bottom);
 						const ft = await footerTop(page);
 						// Ground bottom stays flush with the top of SiteFooter at every step.
 						expect(Math.abs(floorBottom - ft)).toBeLessThanOrEqual(0.5);
+						expect(await footerPosition()).toBeCloseTo(initialFooterPosition, 2);
 
 						const visible = await artLayout();
 						for (const [i, art] of visible.entries()) {
 							expect(art.width).toBeCloseTo(initial[i]!.width, 2);
 							expect(art.height).toBeCloseTo(initial[i]!.height, 2);
-							// Props rise straight out of the footer top (floorBottom) with zero stretching.
+							// Props rise straight out of the footer top (floorBottom).
 							expect(Math.abs(art.top - (floorBottom - art.height * revealProgress))).toBeLessThan(1.5);
 						}
 					}
@@ -250,10 +222,11 @@ for (const deviceScaleFactor of [1, 2]) {
 						expect(Math.abs(art.bottom - floorBottom)).toBeLessThanOrEqual(1);
 					}
 
-					// Scrolling back to top resets progress and height cleanly back to 0.
+					// Scrolling back to top resets progress to 0 with zero layout shift.
 					await page.evaluate(() => window.scrollTo(0, 0));
 					await expect.poll(() => progress(page)).toBe(0);
-					expect(await floorHeight(page)).toBe(0);
+					expect(await floorHeight(page)).toBe(ground);
+					expect(await layoutShifts(page)).toEqual([]);
 				});
 			}
 		}
@@ -268,7 +241,7 @@ test('focus into footer, End, and PageDown each open the ground before the foote
 	// 1. Focus moving into the footer opens the ground synchronously and keeps the link in view.
 	await openFixture(page, 'en');
 	expect(await progress(page)).toBe(0);
-	expect(await floorHeight(page)).toBe(0);
+	expect(await floorHeight(page)).toBe(240);
 	const footerLink = footer(page).getByRole('link').first();
 	await footerLink.focus();
 	await expect(footerLink).toBeFocused();
@@ -304,10 +277,10 @@ test('focus into footer, End, and PageDown each open the ground before the foote
 
 	// 3. PageDown when within two screens opens the ground before the footer enters view.
 	await openFixture(page, 'en');
-	const { groundTopDoc } = await revealRange(page);
+	const { footerTopDoc } = await revealRange(page);
 	await page.evaluate((docY) => {
 		window.scrollTo(0, Math.max(0, docY - window.innerHeight * 1.5));
-	}, groundTopDoc);
+	}, footerTopDoc);
 	await page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => done())));
 	expect(await footerTop(page)).toBeGreaterThan(900);
 	await expect(groundFloor(page)).not.toHaveAttribute('data-opened', 'true');
