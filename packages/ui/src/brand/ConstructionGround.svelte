@@ -117,7 +117,7 @@
 		viewport.addEventListener('scroll', onScroll, { passive: true });
 		if (!root) window.addEventListener('resize', update);
 		visualViewport?.addEventListener('resize', update);
-		visualViewport?.addEventListener('scroll', update);
+		visualViewport?.addEventListener('scroll', onScroll, { passive: true });
 		const stopRoot = observeSize(root ?? document.documentElement, update);
 		const stopArtwork = observeSize(artwork, update);
 		return () => {
@@ -126,7 +126,7 @@
 			viewport.removeEventListener('scroll', onScroll);
 			if (!root) window.removeEventListener('resize', update);
 			visualViewport?.removeEventListener('resize', update);
-			visualViewport?.removeEventListener('scroll', update);
+			visualViewport?.removeEventListener('scroll', onScroll);
 			stopRoot();
 			stopArtwork();
 		};
