@@ -182,7 +182,7 @@ test.describe('D3 map legends', { tag: '@theme' }, () => {
 
 	test('serializes the same status shapes that the inline marks render', async ({ page }) => {
 		await page.goto(path);
-		for (const status of ['early', 'on_time', 'late', 'severe', 'unknown'] as const) {
+		for (const status of ['early', 'on_time', 'late', 'unknown'] as const) {
 			const mark = page.locator(`[data-slot="status-mark"][data-status="${status}"] svg`);
 			const { source, ink } = await mark.evaluate((svg) => {
 				const copy = svg.cloneNode(true) as SVGElement;

@@ -327,7 +327,7 @@ every locale before enabling those routes.
 
 For grouped menus, pass `menuGroups={[{ label, items }]}` instead of `menuItems`. Groups take
 precedence when both are supplied, and lay out in columns from 768px and in one column below. The theme and language toggles stay in the pill at every
-width (D19); `compactControls` is deprecated, so omit it. Give your main call to action
+width (D19). Give your main call to action
 `priority: 1`: priority 2 links show from a 600px header, and links that do not fit leave a whole
 priority at a time. For a product navbar such as "yesid. | Login", pass the Experimental
 `ProductBrand` through the `brand` snippets of SiteHeader and SiteFooter; `houseStyle`,
@@ -346,10 +346,7 @@ example of what each brand snippet renders:
 Read [the doctrine](DOCTRINE.md) before composing a page and apply its five-minute review
 before completion. Declare the page register; keep the theme and language toggles unchanged.
 
-The footer status pair is deprecated. Use `statusStart` only for a real
-status with its source, subject and observation time, or omit status entirely. See
-[the migration](migrations/footer-status.md). Supply both footer status props (`statusPrefix` and `liveLabel`) or omit both. Omit both to hide
-its lamp and date. The status row then renders only if `statusStart` is supplied.
+Use `statusStart` only for a real status with its source, subject and observation time, or omit it entirely. The status row renders only when `statusStart` is supplied.
 
 `SiteHeader.language` renders `LanguageToggle`; a second language control is unnecessary.
 Standalone `LanguageToggle` from `@yesid/ui/brand` accepts the same `locale`, `locales`,
@@ -372,8 +369,7 @@ stream carrying native events. Direct language switches keep an open menu and re
 An eventless language redirect closes it and restores ordinary page focus. Do not fabricate a
 subscription from `$app/state` or document clicks. A custom router may supply a complete
 accepted-start subscription under the [migration contract](migrations/navigation-lifecycle.md);
-that optional path retains fake-adapter coverage. The lifecycle interrupts Lenis momentum but
-leaves scroll restoration, analytics, view transitions and routing policy with the product.
+that optional path retains fake-adapter coverage. The lifecycle leaves scroll restoration, analytics, view transitions and routing policy with the product.
 
 Render `SeoHead` from `@yesid/ui/head` once with the route's resolved `title`, `description`,
 `siteName`, `ogLocale` and absolute `image` (`url` and `alt`), plus `canonical` and `alternates`

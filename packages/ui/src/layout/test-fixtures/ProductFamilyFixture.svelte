@@ -22,7 +22,7 @@
 	} = $props();
 </script>
 
-<SiteRoot family={rootFamily} smoothScroll={false}>
+<SiteRoot family={rootFamily}>
 	<PageSections family={scopedFamily}>
 		<PageSection>
 			<ArticleHeader title="How we measure" backHref="/" backLabel="Home" />

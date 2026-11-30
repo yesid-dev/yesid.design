@@ -404,29 +404,15 @@ test('an evidence sheet keeps its layer through its closing animation', async ({
 test.describe('desktop input', () => {
 	test.use({ hasTouch: false, isMobile: false });
 
-	test('wheel scroll reaches the full-viewport main with Lenis enabled', async ({ page }) => {
+	test('wheel scroll reaches the full-viewport main natively', async ({ page }) => {
 		await page.setViewportSize({ width: 1200, height: 800 });
 		await openFrame(page, '/app-frame/viewport');
-		await expect(page.locator('html')).toHaveClass(/\blenis\b/);
 		const main = page.getByRole('main');
 		const box = (await main.boundingBox())!;
 		await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
 		await page.mouse.wheel(0, 400);
 		await expect.poll(() => main.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
 		expect(await page.evaluate(() => window.scrollY)).toBe(0);
-	});
-
-	test('client navigation activates Lenis only on app-frame routes', async ({ page }) => {
-		await page.emulateMedia({ reducedMotion: 'no-preference' });
-		await page.goto('/');
-		const html = page.locator('html');
-		await expect(html).toHaveAttribute('data-gallery-ready', 'true');
-		await expect(html).not.toHaveClass(/\blenis\b/);
-		await page.getByRole('link', { name: 'App frame with network and date controls' }).click();
-		await expect(html).toHaveClass(/\blenis\b/);
-		await page.getByRole('link', { name: 'Gallery home' }).click();
-		await expect(page).toHaveURL(/\/$/);
-		await expect(html).not.toHaveClass(/\blenis\b/);
 	});
 });
 

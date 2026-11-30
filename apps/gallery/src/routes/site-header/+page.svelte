@@ -95,7 +95,6 @@
 	menuItems={MENU_ITEMS.map((item) => ({ ...item, icon: ICONS[item.href] }))}
 	menuGroups={groups}
 	brand={productBrand ? productBrandMarkup : undefined}
-	compactControls={compact}
 	actions={compact && !compactFixture ? action : undefined}
 	labels={LABELS}
 	language={{ locale, locales: scrambled ? ['fr', 'en', 'es'] : LOCALES, href: next => scrambled ? `${languageHref(next)}&scrambled&compact` : languageHref(next), label: LANGUAGE_LABEL, names: LANGUAGE_NAMES, preserveState: true }}
@@ -110,13 +109,6 @@
 		stay in the pill at every width. The menu holds every destination, like the
 		<a href="/listing-frame">listing frame</a>; a language switch from the open menu keeps it open.
 	</p>
-	{#if compact}
-		<p class="mt-4 max-w-prose text-reading leading-[1.7]" data-testid="compact-deprecated">
-			<strong>Deprecated since v0.44.0, not a pattern to copy.</strong> <code>compactControls</code>
-			moves the toggles into the menu below 600px. The toggles belong in the pill at every width
-			(DECISIONS.md D19): omit the prop. This page keeps it only to prove it still works until removal.
-		</p>
-	{/if}
 	{#if compact}<input id="fixture-search" type="search" aria-label="Search destinations" class="mt-6 h-11 border border-border-subtle px-4" />{/if}
 </main>
 {#if compact}

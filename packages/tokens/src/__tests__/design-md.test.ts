@@ -64,11 +64,11 @@ describe('generateDesignMd', () => {
 
   it('documents the supplied public UI inventory without stale app paths', () => {
     const inventoryMd = generateDesignMd(fixture, {
-      brandComponents: ['BlueprintShell', 'MetroStation'],
+      brandComponents: ['BlueprintShell', 'StopLabel'],
       primitiveSubpaths: ['button', 'card', 'tabs'],
     });
 
-    expect(inventoryMd).toContain('@yesid/ui/brand` (2 components: `BlueprintShell`, `MetroStation`)');
+    expect(inventoryMd).toContain('@yesid/ui/brand` (2 components: `BlueprintShell`, `StopLabel`)');
     expect(inventoryMd).toContain('3 primitive subpaths (`@yesid/ui/button`, `@yesid/ui/card`, `@yesid/ui/tabs`)');
     expect(inventoryMd).not.toContain(['apps', 'web'].join('/'));
     expect(inventoryMd).not.toContain('12 brand primitives');

@@ -48,11 +48,6 @@
 - `types` → `./src/utils/gsap.ts`
 - `default` → `./src/utils/gsap.ts`
 
-### `./utils/lenis`
-
-- `types` → `./src/utils/lenis.ts`
-- `default` → `./src/utils/lenis.ts`
-
 ### `./utils/ticker`
 
 - `types` → `./src/utils/ticker.ts`
@@ -62,10 +57,6 @@
 
 - `types` → `./src/utils/viewTransition.ts`
 - `default` → `./src/utils/viewTransition.ts`
-
-### `./lenis.css`
-
-- `default` → `./lenis.css`
 
 ### `./ripple.css`
 
@@ -77,7 +68,6 @@
 
 ## Direct public assets
 
-- `./lenis.css` — direct asset `./lenis.css` (`default`), sha256 `ab21ffdeba92306b34ebad0120342d0f47060b77fd95b6c6f75c71f44e7997c0`
 - `./ripple.css` — direct asset `./ripple.css` (`default`), sha256 `82b517fcefcae016cb209c4837100c37283e108b906a0cdac8d2400f4f796235`
 - `./tap-feedback.css` — direct asset `./tap-feedback.css` (`default`), sha256 `238c46d07f5bc16b8c9b6057d92e1a4930af6f9709710da50375deaa117c5319`
 
@@ -92,7 +82,6 @@
 - `UtilsDevice` → `./src/utils/device.ts` (`./utils/device`)
 - `UtilsGlobalRipple` → `./src/utils/globalRipple.ts` (`./utils/globalRipple`)
 - `UtilsGsap` → `./src/utils/gsap.ts` (`./utils/gsap`)
-- `UtilsLenis` → `./src/utils/lenis.ts` (`./utils/lenis`)
 - `UtilsTicker` → `./src/utils/ticker.ts` (`./utils/ticker`)
 - `UtilsViewTransition` → `./src/utils/viewTransition.ts` (`./utils/viewTransition`)
 
@@ -103,7 +92,6 @@
 ```ts
 
 import { gsap } from 'gsap';
-import Lenis from 'lenis';
 import { Readable } from 'svelte/store';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { SplitText } from 'gsap/SplitText';
@@ -125,7 +113,6 @@ declare namespace Actions {
         cardParallax,
         wordmarkHover,
         WordmarkHoverParams,
-        scrollChain,
         pressBounce
     }
 }
@@ -165,9 +152,6 @@ interface CursorGlowParams {
 }
 
 // @public (undocumented)
-function destroyLenis(): void;
-
-// @public (undocumented)
 const duration: {
     readonly instant: 100;
     readonly fast: 150;
@@ -195,9 +179,6 @@ type EaseKey = keyof typeof ease;
 
 // @public
 function ensureSplitTextRegistered(): void;
-
-// @public (undocumented)
-function getLenis(): Lenis | null;
 
 declare namespace Index {
     export {
@@ -231,9 +212,6 @@ function initGlobalRipple(options?: {
     exclude?: string;
 }): () => void;
 
-// @public (undocumented)
-function initLenis(scroller?: LenisScroller): void;
-
 // @public
 function initScrollTriggerConfig(): void;
 
@@ -245,14 +223,6 @@ function isTouchDevice(): boolean;
 
 // @public
 function isViewportAtMost(maxWidthPx: number): boolean;
-
-// @public
-interface LenisScroller {
-    // (undocumented)
-    readonly content: HTMLElement;
-    // (undocumented)
-    readonly wrapper: HTMLElement;
-}
 
 // @public (undocumented)
 const loadCustomEase: () => Promise<void>;
@@ -290,11 +260,6 @@ const prefersReducedMotion: Readable<boolean>;
 
 // @public (undocumented)
 function pressBounce(node: HTMLElement): ActionReturn;
-
-// @public (undocumented)
-function scrollChain(node: HTMLElement): {
-    destroy(): void;
-};
 
 // @public
 function sectionGlow(node: HTMLElement): {
@@ -359,15 +324,6 @@ declare namespace UtilsGsap {
         gsap,
         ScrollTrigger,
         SplitText
-    }
-}
-
-declare namespace UtilsLenis {
-    export {
-        initLenis,
-        destroyLenis,
-        getLenis,
-        LenisScroller
     }
 }
 

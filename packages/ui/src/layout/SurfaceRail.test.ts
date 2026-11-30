@@ -21,8 +21,6 @@ it('exposes the compact dialog only while the sheet is present and closes via th
 		await fireEvent.click(view.getByRole('button', { name: /Open controls/ }));
 		const dialog = view.getByRole('dialog', { name: 'Controls' });
 		expect(dialog.textContent).toContain('Service filters');
-		expect(dialog.hasAttribute('data-lenis-prevent')).toBe(false);
-		expect(view.container.querySelector('[data-slot="surface-rail-mobile"]')?.hasAttribute('data-lenis-prevent')).toBe(true);
 
 		const closeBtn = view.getByRole('button', { name: 'Close controls' });
 		expect(closeBtn.dataset.slot).toBe('surface-rail-close');
@@ -88,7 +86,6 @@ it('opens and closes cleanly via controlled open and imperative openSheet when s
 		});
 		expect(view.container.querySelector('.surface-rail-pill')).toBeNull();
 		expect(view.container.querySelector('[data-slot="surface-rail-mobile"]')?.getAttribute('data-pill')).toBe('false');
-		expect(view.container.querySelector('[data-slot="surface-rail"]')?.hasAttribute('data-lenis-prevent')).toBe(false);
 
 		trigger.focus();
 		expect(document.activeElement).toBe(trigger);

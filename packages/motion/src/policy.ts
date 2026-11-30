@@ -11,7 +11,7 @@
 //   pinned/scroll scrubs, cardParallax, pointer-tracking translation through
 //   magnetic/wordmarkHover, scale jumps > 1.05 such as morph entrances and
 //   image zooms, content rotation, infinite loops/pulses/particles,
-//   smooth-scroll easing through Lenis, and FLIP filter transitions.
+//   and FLIP filter transitions.
 //
 // Gating is mount-time-only because isPrefersReducedMotion() is a synchronous
 // snapshot. An OS-setting change takes effect on the next initialization or

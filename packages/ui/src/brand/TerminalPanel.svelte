@@ -38,7 +38,6 @@
 	import { onMount } from 'svelte';
 	import { shouldAnimate } from '@yesid/motion/policy';
 	import StatusDot from './StatusDot.svelte';
-	import { scrollChain } from '@yesid/motion/actions';
 	import { cn } from '../cn/index.js';
 	import { Separator } from '../primitives/separator/index.js';
 
@@ -91,7 +90,7 @@
 		<Separator variant="hazard" hazardSize="sm" class="terminal-rule" />
 	{/if}
 
-	<div class="terminal-body" class:no-pad={noPadding} use:scrollChain>
+	<div class="terminal-body" class:no-pad={noPadding}>
 		{@render children()}
 	</div>
 

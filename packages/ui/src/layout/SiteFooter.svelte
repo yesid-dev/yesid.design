@@ -1,7 +1,7 @@
 <!--
   Site footer: the street edge (D22: one dashed road marking, yellow and white dashes alternating,
   along its top edge), a brand block with tagline, one labelled navigation per link group,
-  and a status row with a live lamp and today's date. `data-in-view` reports whether the footer
+  and an optional status row via `statusStart`. `data-in-view` reports whether the footer
   is on screen, for chrome that should step aside.
 -->
 <script lang="ts" module>
@@ -29,7 +29,7 @@
 
 	export type SiteFooterEdge = 'street' | 'hazard' | 'none';
 
-	export type SiteFooterProps = {
+	export interface SiteFooterProps {
 		brand: Snippet;
 		tagline: string;
 		groups: readonly SiteFooterGroup[];
@@ -41,30 +41,17 @@
 		 * draws no edge. Groups, links and the status row are the same in every case.
 		 */
 		edge?: SiteFooterEdge;
-	} & (
-		| {
-				/** Supply both status props to render the lamp and date. */
-				statusPrefix: string;
-				/** Screen-reader text for the live lamp. Required with statusPrefix. */
-				liveLabel: string;
-			}
-		| {
-				/** Omit both status props to hide the lamp and date. */
-				statusPrefix?: never;
-				liveLabel?: never;
-			}
-	);
+	}
 </script>
 
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { FooterGroup, FooterLink } from '../primitives/footer/index.js';
 	import { Separator } from '../primitives/separator/index.js';
-	import StatusDot from '../brand/StatusDot.svelte';
 	import { FOOTER_BALANCE_READY, observeFooterBalance } from './footer-balance.js';
 	import { productFamilyContext } from './product-family.js';
 
-	let { brand, tagline, groups, statusStart, statusPrefix, liveLabel, edge }: SiteFooterProps = $props();
+	let { brand, tagline, groups, statusStart, edge }: SiteFooterProps = $props();
 
 	const parentFamily = productFamilyContext();
 	const resolvedEdge = $derived<SiteFooterEdge>(
@@ -74,9 +61,6 @@
 	// Decorative only (D22). One object because Svelte's checker flags `aria-hidden` beside
 	// `role="none"`, a valid ARIA pair.
 	const decorativeAttributes = { role: 'none', 'aria-hidden': 'true' } as const;
-
-	const now = new Date();
-	const systemDate = `${now.getFullYear()}.${String(now.getMonth() + 1).padStart(2, '0')}.${String(now.getDate()).padStart(2, '0')}`;
 
 	let footer: HTMLElement;
 	let columns = $state<HTMLElement>();
@@ -117,7 +101,7 @@
 	<div
 		bind:this={columns}
 		class="footer-columns grid w-full gap-10 px-6 pb-8 pt-10 sm:px-10 sm:pt-12 lg:gap-8 lg:px-16 lg:pt-14"
-		class:with-status={!!statusStart || statusPrefix !== undefined}
+		class:with-status={!!statusStart}
 	>
 		<div class="footer-brand flex flex-col items-start">
 			{@render brand()}
@@ -143,18 +127,11 @@
 			</nav>
 		{/each}
 	</div>
-	{#if statusStart || statusPrefix !== undefined}
+	{#if statusStart}
 		<div
 			class="footer-status-border flex w-full flex-col items-center gap-2 px-6 py-4 font-mono text-caption text-[var(--muted-foreground)] sm:flex-row sm:justify-between sm:px-10 lg:px-16"
 		>
-			{@render statusStart?.()}
-			{#if statusPrefix !== undefined}
-			<span class="flex items-center gap-1.5 text-[var(--accent-text)]">
-				<StatusDot color="orange" pulse label={liveLabel} />
-				{statusPrefix}
-				{systemDate}
-			</span>
-			{/if}
+			{@render statusStart()}
 		</div>
 	{/if}
 	<span class="footer-end" hidden></span>

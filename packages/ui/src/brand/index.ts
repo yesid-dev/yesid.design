@@ -25,9 +25,6 @@ export type { CopyButtonProps, CopyButtonResult } from './CopyButton.svelte';
 export { default as CornerMarks } from './CornerMarks.svelte';
 export type { CornerMarksProps } from './CornerMarks.svelte';
 
-export { default as CornerMeta } from './CornerMeta.svelte';
-export type { CornerMetaProps } from './CornerMeta.svelte';
-
 export { default as ConstructionFloodlight } from './ConstructionFloodlight.svelte';
 export type { ConstructionFloodlightProps } from './ConstructionFloodlight.svelte';
 
@@ -55,9 +52,6 @@ export type { ManifestoCanvasProps } from './ManifestoCanvas.svelte';
 
 export { default as MetricDisplay } from './MetricDisplay.svelte';
 export type { MetricDisplayProps } from './MetricDisplay.svelte';
-
-export { default as MetroStation } from './MetroStation.svelte';
-export type { MetroStationProps } from './MetroStation.svelte';
 
 export { default as ProductBrand } from './ProductBrand.svelte';
 export type { ProductBrandProps } from './ProductBrand.svelte';
