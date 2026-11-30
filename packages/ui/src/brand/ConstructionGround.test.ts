@@ -215,6 +215,13 @@ describe('ConstructionGround structure and prop passthrough', () => {
 		expect(measure).toHaveBeenCalledTimes(1);
 		expect(Number(floor.style.getPropertyValue('--ground-progress'))).toBe(1);
 
+		// Additional scrolling inside the tall footer while already at progress === 1 must not force layout reads.
+		Object.defineProperty(root, 'scrollTop', { value: 2900, configurable: true });
+		currentTop = -900;
+		root.dispatchEvent(new Event('scroll'));
+		await tick();
+		expect(measure).toHaveBeenCalledTimes(1);
+
 		// Instant jump back to top while IO stays false resets progress cleanly to 0.
 		Object.defineProperty(root, 'scrollTop', { value: 0, configurable: true });
 		currentTop = 2000;
@@ -232,7 +239,10 @@ describe('ConstructionGround focus and keyboard opening', () => {
 		const footerLink = document.createElement('a');
 		footerLink.href = '#privacy';
 		footerLink.textContent = 'Privacy';
-		document.body.append(host, footerLink);
+		const widget = document.createElement('button');
+		widget.textContent = 'Widget';
+		widget.addEventListener('keydown', (event) => event.stopPropagation());
+		document.body.append(widget, host, footerLink);
 
 		try {
 			const view = render(ConstructionGround, { target: host });
@@ -262,7 +272,40 @@ describe('ConstructionGround focus and keyboard opening', () => {
 			fireEvent.focusIn(footerLink);
 			expect(floor.dataset.opened).toBe('true');
 			expect(floor.style.getPropertyValue('--ground-progress')).toBe('1');
+			view.unmount();
+
+			// Native link drag emits pointerdown -> mousedown -> pointercancel without mouseup:
+			// pointercancel must clear both flags so subsequent keyboard focus still opens.
+			const dragView = render(ConstructionGround, { target: host });
+			const dragFloor = dragView.container.querySelector<HTMLElement>('[data-slot="construction-ground-floor"]')!;
+			fireEvent.pointerDown(footerLink);
+			fireEvent.mouseDown(footerLink);
+			fireEvent.pointerCancel(window);
+			fireEvent.focusIn(footerLink);
+			expect(dragFloor.dataset.opened).toBe('true');
+			dragView.unmount();
+
+			// Right-click contextmenu without mouseup must clear both flags so subsequent focus opens.
+			const menuView = render(ConstructionGround, { target: host });
+			const menuFloor = menuView.container.querySelector<HTMLElement>('[data-slot="construction-ground-floor"]')!;
+			fireEvent.pointerDown(footerLink);
+			fireEvent.mouseDown(footerLink);
+			fireEvent.contextMenu(footerLink);
+			fireEvent.focusIn(footerLink);
+			expect(menuFloor.dataset.opened).toBe('true');
+			menuView.unmount();
+
+			// Capture-phase window keydown clears stuck pointer state even if a child stops propagation.
+			const keyView = render(ConstructionGround, { target: host });
+			const keyFloor = keyView.container.querySelector<HTMLElement>('[data-slot="construction-ground-floor"]')!;
+			fireEvent.pointerDown(footerLink);
+			fireEvent.mouseDown(footerLink);
+			fireEvent.keyDown(widget, { key: 'Tab' });
+			fireEvent.focusIn(footerLink);
+			expect(keyFloor.dataset.opened).toBe('true');
+			keyView.unmount();
 		} finally {
+			widget.remove();
 			host.remove();
 			footerLink.remove();
 		}

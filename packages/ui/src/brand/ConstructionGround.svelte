@@ -125,8 +125,9 @@
 			// without ever triggering isIntersecting: true. Catch those jumps without forcing layout
 			// reads on normal upper-page scrolls.
 			const { viewportHeight, scrollTop, scrollBottom } = readViewportMetrics();
-			const reachedEnd = scrollBottom > viewportHeight && scrollTop + viewportHeight >= scrollBottom - 1;
-			const crossedForward = lastGroundTopDoc > viewportHeight && scrollTop + viewportHeight >= lastGroundTopDoc;
+			const reachedEnd = progress < 1 && scrollBottom > viewportHeight && scrollTop + viewportHeight >= scrollBottom - 1;
+			const crossedForward =
+				progress < 1 && lastGroundTopDoc > viewportHeight && scrollTop + viewportHeight >= lastGroundTopDoc;
 			const crossedBackward =
 				progress > 0 && lastGroundTopDoc > viewportHeight && scrollTop + viewportHeight < lastGroundTopDoc;
 			if (reachedEnd || crossedForward || crossedBackward) {
@@ -205,16 +206,24 @@
 		const opts: AddEventListenerOptions = { capture: true, passive: true };
 		window.addEventListener('pointerdown', onPointerDown, opts);
 		window.addEventListener('pointerup', onPointerUp, opts);
-		window.addEventListener('pointercancel', onPointerUp, opts);
+		window.addEventListener('pointercancel', clearPointerState, opts);
 		window.addEventListener('mousedown', onMouseDown, opts);
 		window.addEventListener('mouseup', onMouseUp, opts);
+		window.addEventListener('dragstart', clearPointerState, opts);
+		window.addEventListener('dragend', clearPointerState, opts);
+		window.addEventListener('contextmenu', clearPointerState, opts);
+		window.addEventListener('keydown', clearPointerState, opts);
 		window.addEventListener('blur', clearPointerState);
 		return () => {
 			window.removeEventListener('pointerdown', onPointerDown, opts);
 			window.removeEventListener('pointerup', onPointerUp, opts);
-			window.removeEventListener('pointercancel', onPointerUp, opts);
+			window.removeEventListener('pointercancel', clearPointerState, opts);
 			window.removeEventListener('mousedown', onMouseDown, opts);
 			window.removeEventListener('mouseup', onMouseUp, opts);
+			window.removeEventListener('dragstart', clearPointerState, opts);
+			window.removeEventListener('dragend', clearPointerState, opts);
+			window.removeEventListener('contextmenu', clearPointerState, opts);
+			window.removeEventListener('keydown', clearPointerState, opts);
 			window.removeEventListener('blur', clearPointerState);
 			clearPointerState();
 		};
