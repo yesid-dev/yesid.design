@@ -3767,6 +3767,7 @@ interface SiteHeaderMenuItem {
     icon?: Component<{
         class?: string;
     }>;
+    iconSrc?: string;
     // (undocumented)
     label: string;
     // (undocumented)
