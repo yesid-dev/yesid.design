@@ -95,7 +95,7 @@ describe('SiteHeader', () => {
 		]);
 	});
 
-	it('collapses marked groups on mobile viewports, auto-opens the group containing the current route, and keeps desktop groups open', async () => {
+	it('collapses marked groups on mobile viewports starting closed even for the current route, and keeps desktop groups open', async () => {
 		const originalMatchMedia = window.matchMedia;
 		let mobileMatches = true;
 		const listeners = new Set<(event: MediaQueryListEvent) => void>();
@@ -129,18 +129,22 @@ describe('SiteHeader', () => {
 			expect(nav.queryByRole('button', { name: /Explore/ })).toBeNull();
 			expect(nav.getByRole('link', { name: 'About' }).closest('ul')!.hidden).toBe(false);
 
-			// Collapsed group without current item starts hidden and opens on click.
+			// Collapsed group starts closed (inert panel) and opens on click.
 			const servicesBtn = nav.getByRole('button', { name: /Services/ });
 			expect(servicesBtn.getAttribute('aria-expanded')).toBe('false');
 			expect(servicesBtn.querySelector('svg')).not.toBeNull();
-			expect(view.menu()!.querySelector<HTMLUListElement>(`#${servicesBtn.getAttribute('aria-controls')}`)!.hidden).toBe(true);
+			const servicesPanel = view.menu()!.querySelector<HTMLElement>(`#${servicesBtn.getAttribute('aria-controls')}`)!;
+			expect(servicesPanel.dataset.open).toBe('false');
+			expect(servicesPanel.hasAttribute('inert')).toBe(true);
 			await fireEvent.click(servicesBtn);
 			expect(servicesBtn.getAttribute('aria-expanded')).toBe('true');
-			expect(view.menu()!.querySelector<HTMLUListElement>(`#${servicesBtn.getAttribute('aria-controls')}`)!.hidden).toBe(false);
+			expect(servicesPanel.dataset.open).toBe('true');
+			expect(servicesPanel.hasAttribute('inert')).toBe(false);
 
-			// Collapsed group containing the current route auto-opens.
+			// Collapsed group containing the current route also starts closed, flagging its toggle with data-has-current.
 			const clientBtn = nav.getByRole('button', { name: /Client projects/ });
-			expect(clientBtn.getAttribute('aria-expanded')).toBe('true');
+			expect(clientBtn.getAttribute('aria-expanded')).toBe('false');
+			expect(clientBtn.getAttribute('data-has-current')).toBe('true');
 
 			// Expanded group starts open and collapses on click.
 			const ownBtn = nav.getByRole('button', { name: /My projects/ });

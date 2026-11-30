@@ -160,13 +160,13 @@
 		pointer-events: none;
 	}
 
-	/* The lamp rises over the first 35% of the reveal so it stays inside the growing ground on mobile and desktop. */
+	/* The lamp rises over the first fifth of the reveal. */
 	.lamp {
 		display: block;
-		translate: 0 calc((1 - clamp(0, var(--ground-progress) / 0.35, 1)) * 100%);
+		translate: 0 calc((1 - clamp(0, var(--ground-progress) / 0.2, 1)) * 100%);
 	}
 
-	/* A cone from the lens (the lamp is 52 units tall in a 64-unit box), on from 35% to 55%. */
+	/* A cone from the lens (the lamp is 52 units tall in a 64-unit box), on from 10% to 30%. */
 	.beam {
 		position: absolute;
 		inset-block-end: calc(var(--lamp-width) * 52 / 64 - 2px);
@@ -179,7 +179,7 @@
 			color-mix(in srgb, var(--accent) 14%, transparent)
 		);
 		clip-path: polygon(0 0, 100% 0, calc(100% - var(--lamp-width) * 0.3) 100%, calc(100% - var(--lamp-width) * 0.7) 100%);
-		opacity: clamp(0, (var(--ground-progress) - 0.35) / 0.2, 1);
+		opacity: clamp(0, (var(--ground-progress) - 0.1) / 0.2, 1);
 	}
 
 	@media (min-width: 1280px) {
