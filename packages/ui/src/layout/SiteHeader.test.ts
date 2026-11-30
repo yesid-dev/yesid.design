@@ -141,9 +141,9 @@ describe('SiteHeader', () => {
 			expect(servicesPanel.dataset.open).toBe('true');
 			expect(servicesPanel.hasAttribute('inert')).toBe(false);
 
-			// Collapsed group containing the current route also starts closed, flagging its toggle with data-has-current.
+			// Collapsed group containing the current route auto-opens on mobile.
 			const clientBtn = nav.getByRole('button', { name: /Client projects/ });
-			expect(clientBtn.getAttribute('aria-expanded')).toBe('false');
+			expect(clientBtn.getAttribute('aria-expanded')).toBe('true');
 			expect(clientBtn.getAttribute('data-has-current')).toBe('true');
 
 			// Expanded group starts open and collapses on click.

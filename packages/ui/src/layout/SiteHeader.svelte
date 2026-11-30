@@ -54,8 +54,8 @@
 		items: readonly SiteHeaderMenuItem[];
 		/**
 		 * Fold this group behind a disclosure toggle below 768px so multi-column menus stay quick to
-		 * scan on phones: `'collapsed'` starts closed, `'expanded'` starts open. From 768px every
-		 * group is always open and non-collapsible.
+		 * scan on phones: `'collapsed'` starts closed (auto-opening when an item inside is `current`),
+		 * `'expanded'` starts open. From 768px every group is always open and non-collapsible.
 		 */
 		mobileCollapse?: 'collapsed' | 'expanded';
 	}
@@ -264,6 +264,21 @@
 	// True while the menu is visible, including its close animation; the pill's compact state follows this.
 	let active = $state(false);
 	let closing = $state(false);
+	let inkStrokeUrl = $state('');
+
+	$effect(() => {
+		if (!active) return;
+		const syncInk = () => {
+			const color = getComputedStyle(document.documentElement).getPropertyValue('--primary').trim();
+			if (!color) return;
+			const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 8" preserveAspectRatio="none"><path d="M1.5 4.6C60 3.4 120 3.5 190 4.3S310 5.4 400 4.5S520 3 610 3.8S760 5.3 850 4.6S960 3.4 998.5 3.9" fill="none" stroke="${color}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>`;
+			inkStrokeUrl = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+		};
+		syncInk();
+		const observer = new MutationObserver(syncInk);
+		observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'style', 'class'] });
+		return () => observer.disconnect();
+	});
 
 	let dismissVersion = 0;
 
@@ -287,7 +302,7 @@
 	function isMobileGroupOpen(group: SiteHeaderMenuGroup): boolean {
 		const override = mobileGroupOpen[group.label];
 		if (override !== undefined) return override;
-		return group.mobileCollapse === 'expanded';
+		return group.mobileCollapse === 'expanded' || group.items.some((item) => item.current);
 	}
 
 	function toggleMobileGroup(group: SiteHeaderMenuGroup) {
@@ -526,7 +541,7 @@
 								{#if menuGroups !== undefined}
 									{#each menuGroups as group, index}
 										{#if group.mobileCollapse !== undefined && group.items.length > 0}
-											<details class="fallback-menu-group" open={group.mobileCollapse === 'expanded'}>
+											<details class="fallback-menu-group" open={group.mobileCollapse === 'expanded' || group.items.some((item) => item.current)}>
 												<summary id="{contentId}-fallback-group-{index}">{group.label}</summary>
 												{@render fallbackItems(group.items, `${contentId}-fallback-group-${index}`)}
 											</details>
@@ -548,6 +563,7 @@
 						bind:this={overlay}
 						class="menu-overlay"
 						class:closing
+						style:--menu-ink-stroke={inkStrokeUrl || undefined}
 						ontransitionend={(event) => {
 							if (closing && event.target === overlay && event.propertyName === 'transform') finishClose();
 						}}
@@ -708,31 +724,10 @@
 			color var(--duration-fast) var(--ease-default),
 			border-color var(--duration-fast) var(--ease-default);
 	}
-	.menu-group-toggle::after {
-		content: '';
-		position: absolute;
-		left: 0;
-		right: 0;
-		bottom: -3px;
-		height: 6px;
-		background: var(--primary);
-		pointer-events: none;
-		-webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 8' preserveAspectRatio='none'%3E%3Cpath d='M1.5 4.6C60 3.4 120 3.5 190 4.3S310 5.4 400 4.5S520 3 610 3.8S760 5.3 850 4.6S960 3.4 998.5 3.9' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") no-repeat center / 100% 100%;
-		mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 8' preserveAspectRatio='none'%3E%3Cpath d='M1.5 4.6C60 3.4 120 3.5 190 4.3S310 5.4 400 4.5S520 3 610 3.8S760 5.3 850 4.6S960 3.4 998.5 3.9' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") no-repeat center / 100% 100%;
-		clip-path: inset(0 100% 0 0);
-		opacity: 0;
-		transition:
-			clip-path var(--duration-normal) cubic-bezier(0.22, 1, 0.36, 1),
-			opacity var(--duration-fast) var(--ease-out);
-	}
 	@media (hover: hover) {
 		.menu-group-toggle:hover {
 			color: var(--primary);
-			border-bottom-color: transparent;
-		}
-		.menu-group-toggle:hover::after {
-			clip-path: inset(0 0 0 0);
-			opacity: 1;
+			border-bottom-color: var(--border-brand);
 		}
 		.menu-group-toggle:hover .menu-group-count {
 			color: var(--primary);
@@ -744,11 +739,7 @@
 	}
 	.menu-group-toggle[aria-expanded='true'] {
 		color: var(--foreground);
-		border-bottom-color: transparent;
-	}
-	.menu-group-toggle[aria-expanded='true']::after {
-		clip-path: inset(0 0 0 0);
-		opacity: 1;
+		border-bottom-color: var(--border-subtle);
 	}
 	.menu-group-toggle:focus-visible {
 		outline: 2px solid var(--ring);
@@ -1613,41 +1604,29 @@
 	}
 
 	.menu-text {
-		display: flex;
-		flex-direction: column;
-		gap: 2px;
+		display: block;
 		min-width: 0;
 		overflow-wrap: anywhere;
 	}
+	/* Inline fragment painting with box-decoration-break: clone keeps the hand-drawn subline
+	   tight to each wrapped line's own words rather than spanning the full column width. */
 	.menu-label {
-		position: relative;
-		display: inline-block;
-		align-self: flex-start;
+		display: inline;
 		font-family: var(--font-heading);
 		font-weight: 600;
 		line-height: 1.5;
 		color: var(--secondary-foreground);
+		padding-bottom: 4px;
+		background-image: var(--menu-ink-stroke);
+		background-repeat: no-repeat;
+		background-position: 0 100%;
+		background-size: 0% 6px;
+		-webkit-box-decoration-break: clone;
+		box-decoration-break: clone;
 		transition:
 			color var(--duration-fast) var(--ease-default),
-			text-shadow var(--duration-fast) var(--ease-default);
-	}
-	/* Hand-drawn ink subline matching HandDrawnStroke; animates left-to-right on hover/focus. */
-	.menu-label::after {
-		content: '';
-		position: absolute;
-		left: 0;
-		right: 0;
-		bottom: -2px;
-		height: 6px;
-		background: var(--primary);
-		pointer-events: none;
-		-webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 8' preserveAspectRatio='none'%3E%3Cpath d='M1.5 4.6C60 3.4 120 3.5 190 4.3S310 5.4 400 4.5S520 3 610 3.8S760 5.3 850 4.6S960 3.4 998.5 3.9' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") no-repeat center / 100% 100%;
-		mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 8' preserveAspectRatio='none'%3E%3Cpath d='M1.5 4.6C60 3.4 120 3.5 190 4.3S310 5.4 400 4.5S520 3 610 3.8S760 5.3 850 4.6S960 3.4 998.5 3.9' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") no-repeat center / 100% 100%;
-		clip-path: inset(0 100% 0 0);
-		opacity: 0;
-		transition:
-			clip-path var(--duration-normal) cubic-bezier(0.22, 1, 0.36, 1),
-			opacity var(--duration-fast) var(--ease-out);
+			text-shadow var(--duration-fast) var(--ease-default),
+			background-size var(--duration-normal) cubic-bezier(0.22, 1, 0.36, 1);
 	}
 	@media (min-width: 768px) {
 		.menu-item {
@@ -1657,20 +1636,16 @@
 	.menu-item-active .menu-label {
 		color: var(--primary);
 		text-shadow: 0 0 8px color-mix(in srgb, var(--glow) 50%, transparent);
+		background-size: 100% 6px;
 	}
-	.menu-item-active .menu-label::after,
-	.menu-item:focus-visible .menu-label::after {
-		clip-path: inset(0 0 0 0);
-		opacity: 1;
+	.menu-item:focus-visible .menu-label {
+		background-size: 100% 6px;
 	}
 	/* Hover recolours the label and draws its hand-drawn subline; it never adds a halo (owner ruling, 15 November 2026). */
 	@media (hover: hover) {
 		.menu-item:hover .menu-label {
 			color: var(--primary);
-		}
-		.menu-item:hover .menu-label::after {
-			clip-path: inset(0 0 0 0);
-			opacity: 1;
+			background-size: 100% 6px;
 		}
 		.menu-item:hover .menu-stop {
 			border-color: var(--primary);
@@ -1683,10 +1658,15 @@
 		}
 	}
 	.menu-subtitle {
+		display: block;
+		margin-top: 2px;
 		font-family: var(--font-mono);
 		font-size: var(--text-menu-subtitle);
 		color: var(--muted-foreground);
 		letter-spacing: 0;
+	}
+	.menu-subtitle:empty {
+		display: none;
 	}
 
 	/* In flow, so it never overlaps the last item. */
@@ -1729,11 +1709,10 @@
 		.menu-overlay,
 		.menu-content-grouped .menu-group,
 		.menu-item,
-		.menu-label::after,
+		.menu-label,
 		.menu-item :global(.menu-icon),
 		.menu-line,
 		.menu-group-toggle,
-		.menu-group-toggle::after,
 		.menu-group-count,
 		.menu-group-chevron,
 		.menu-group-panel,
