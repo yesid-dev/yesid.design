@@ -8,10 +8,8 @@
 		"README.md",
 		"LICENSE",
 		"NOTICE",
-		"tsconfig/base.json",
 		"tsconfig/library.json",
 		"tsconfig/svelte-kit.json",
-		"turbo/base.json",
 		"svelte/project-runes.js",
 		"svelte/project-runes.d.ts",
 		"playwright/index.js",
@@ -19,10 +17,8 @@
 	],
 	"exports": {
 		"./package.json": "./package.json",
-		"./tsconfig/base.json": "./tsconfig/base.json",
 		"./tsconfig/library.json": "./tsconfig/library.json",
 		"./tsconfig/svelte-kit.json": "./tsconfig/svelte-kit.json",
-		"./turbo/base.json": "./turbo/base.json",
 		"./svelte/project-runes.js": {
 			"types": "./svelte/project-runes.d.ts",
 			"default": "./svelte/project-runes.js"

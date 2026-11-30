@@ -126,7 +126,6 @@ components:
   CollapsibleSection: {}
   CopyButton: {}
   CornerMarks: {}
-  CornerMeta: {}
   ConstructionFloodlight: {}
   ConstructionGround: {}
   ConstructionProps: {}
@@ -136,7 +135,6 @@ components:
   FilterSummary: {}
   ManifestoCanvas: {}
   MetricDisplay: {}
-  MetroStation: {}
   ProductBrand: {}
   RailTitle: {}
   RoutePlate: {}
@@ -264,7 +262,7 @@ phone rows, scoped comparison scrolling, narrative facts and in-row confirmation
 ## Elevation & Depth
 
 Shadow tokens use `color-mix(in srgb, var(--primary) N%, transparent)` for brand-connected
-glows. Six tiers: `glow-sm`, `glow-md`, `glow-lg`, `card`, `section`, `nav`. No raw
+glows. Five tiers: `glow-md`, `glow-lg`, `card`, `section`, `nav`. No raw
 `box-shadow` in components except the existing Card, SiteHeader, TocNav and StopLabel surface,
 chrome and signage shadows. These exceptions do not authorize new glow on reading or task
 surfaces. Only the D15 bulk control and lit artwork in a signature region may glow there.
@@ -276,7 +274,7 @@ A hovered button, card, section heading, link or illustration may lift 1px, chan
 border or change its underline, but it never gains a box-shadow, text-shadow or drop-shadow glow, and
 cards and section headings cast no outer shadow on hover. Keyboard focus gives an interactive Card
 and a section heading the same lift and edge as hover, beside the 2px focus ring. Active-state lamps
-are not hover effects. Deprecated shadow tokens: `glow-sm`, `cta-hover`.
+are not hover effects.
 
 ## Motion
 
@@ -294,7 +292,7 @@ Borders use semantic tokens (`border`, `border-subtle`, `border-strong`).
 
 ## Components
 
-See `@yesid/ui/brand` (44 components: `ActionBar`, `ActionButton`, `AnswerLead`, `BlueprintShell`, `ChevronToggle`, `CodeBlock`, `CollapsibleSection`, `CopyButton`, `CornerMarks`, `CornerMeta`, `ConstructionFloodlight`, `ConstructionGround`, `ConstructionProps`, `ErrorIllustration`, `FilterGroup`, `FilterSection`, `FilterSummary`, `ManifestoCanvas`, `MetricDisplay`, `MetroStation`, `ProductBrand`, `RailTitle`, `RoutePlate`, `SectionsToggle`, `SearchInput`, `SectionHeading`, `SliderButton`, `SectionIcon`, `SectionLabel`, `SegmentedChoice`, `StatusDot`, `Stamp`, `StatusMark`, `StopLabel`, `TerminalCursor`, `TerminalPanel`, `ThemeToggle`, `TocBadge`, `TocNav`, `TocPill`, `ToggleChip`, `Wordmark`, `HeadingPermalink`, `LanguageToggle`) and
+See `@yesid/ui/brand` (42 components: `ActionBar`, `ActionButton`, `AnswerLead`, `BlueprintShell`, `ChevronToggle`, `CodeBlock`, `CollapsibleSection`, `CopyButton`, `CornerMarks`, `ConstructionFloodlight`, `ConstructionGround`, `ConstructionProps`, `ErrorIllustration`, `FilterGroup`, `FilterSection`, `FilterSummary`, `ManifestoCanvas`, `MetricDisplay`, `ProductBrand`, `RailTitle`, `RoutePlate`, `SectionsToggle`, `SearchInput`, `SectionHeading`, `SliderButton`, `SectionIcon`, `SectionLabel`, `SegmentedChoice`, `StatusDot`, `Stamp`, `StatusMark`, `StopLabel`, `TerminalCursor`, `TerminalPanel`, `ThemeToggle`, `TocBadge`, `TocNav`, `TocPill`, `ToggleChip`, `Wordmark`, `HeadingPermalink`, `LanguageToggle`) and
 14 primitive subpaths (`@yesid/ui/badge`, `@yesid/ui/button`, `@yesid/ui/card`, `@yesid/ui/collapsible`, `@yesid/ui/combobox`, `@yesid/ui/footer`, `@yesid/ui/resizable`, `@yesid/ui/scroll-area`, `@yesid/ui/separator`, `@yesid/ui/sheet`, `@yesid/ui/skeleton`, `@yesid/ui/switch`, `@yesid/ui/tabs`, `@yesid/ui/tooltip`). Design-system documentation:
 the public `@yesid/ui` package documentation and the living Gallery.
 

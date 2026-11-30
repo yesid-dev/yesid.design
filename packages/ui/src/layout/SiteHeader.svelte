@@ -29,7 +29,7 @@
 	 * full pill fits: links-fit only takes links out, never brings back a tier these widths hide.
 	 */
 	export interface SiteHeaderLinkTiers {
-		/** Defaults to 600px (500px with the deprecated `compactControls`). */
+		/** Defaults to 600px. */
 		priority2?: 768 | 1024 | 1280;
 		/** Defaults to 1024px. */
 		priority3?: 1280 | 1440 | 1600;
@@ -81,12 +81,6 @@
 		menuGroups?: readonly SiteHeaderMenuGroup[];
 		/** Raises the header width each link priority needs; omitted, the defaults apply. */
 		linkTiers?: SiteHeaderLinkTiers;
-		/**
-		 * Moves theme and language controls into the menu below a 600px header width.
-		 * @deprecated Since v0.44.0. The theme and language toggles stay in the pill at every width
-		 * (owner decision of 14 November 2026, DECISIONS.md D19). Omit this prop.
-		 */
-		compactControls?: boolean;
 		labels: SiteHeaderLabels;
 		language?: Omit<LanguageToggleProps, 'ref' | 'class'>;
 		/** Shown from a 1024px header; folds away with the links while the menu is open. */
@@ -103,26 +97,23 @@
 	import { Dialog } from 'bits-ui';
 	import { magnetic } from '@yesid/motion/actions';
 	import { isPrefersReducedMotion } from '@yesid/motion/stores/reducedMotion';
-	import { getLenis } from '@yesid/motion/utils/lenis';
-	import { orderLanguages } from '../brand/language-order.js';
 	import LanguageToggle from '../brand/LanguageToggle.svelte';
 	import ThemeToggle from '../brand/ThemeToggle.svelte';
 	import Wordmark from '../brand/Wordmark.svelte';
 	import { linksFit } from './links-fit.js';
 
-	let { navigation, home, wordmark, brand, wordmarkAutoPlay = true, links, menuItems = [], menuGroups, linkTiers, compactControls = false, labels, language, search, network, actions }: SiteHeaderProps =
+	let { navigation, home, wordmark, brand, wordmarkAutoPlay = true, links, menuItems = [], menuGroups, linkTiers, labels, language, search, network, actions }: SiteHeaderProps =
 		$props();
 
 	const hasMenu = $derived(menuGroups !== undefined
 		? menuGroups.some(group => group.items.length > 0) : menuItems.length > 0);
-	const compactMenuControls = $derived(compactControls && hasMenu);
 	const contentId = $props.id();
 	const linksFrom = $derived(Math.min(...links.map((link) => link.priority ?? 1)));
 	// The header width (px at the default font size) from which each priority shows; the CSS tiers
-	// below use the same widths in em. Compact mode keeps priority 1 at every width.
+	// below use the same widths in em.
 	const tierFloors = $derived({
-		1: compactMenuControls ? 0 : 375,
-		2: linkTiers?.priority2 ?? (compactMenuControls ? 500 : 600),
+		1: 375,
+		2: linkTiers?.priority2 ?? 600,
 		3: linkTiers?.priority3 ?? 1024,
 	});
 	const rowFrom = $derived(links.length ? Math.min(...links.map((link) => tierFloors[link.priority ?? 1])) : 0);
@@ -137,11 +128,7 @@
 			return indexed;
 		});
 	});
-	const menuLanguageLabel = $derived(language
-		? `${language.label}: ${orderLanguages(language.locales).map(locale => language.names[locale]).join(' / ')}`
-		: '');
 
-	let narrow = $state(false);
 	let hydrated = $state(false);
 	let fallbackMenu = $state<HTMLDivElement>();
 	let fallbackFocusIndex = -1;
@@ -175,10 +162,6 @@
 	$effect(orderNetwork);
 
 	onMount(() => {
-		if (compactMenuControls) {
-			// Match the CSS container before relocating the pill controls.
-			narrow = headerElement.getBoundingClientRect().width - parseFloat(getComputedStyle(headerElement).paddingInlineEnd) < 600;
-		}
 		if (typeof fallbackMenu?.hidePopover === 'function' && fallbackMenu.matches(':popover-open')) {
 			const focused = fallbackMenu.ownerDocument.activeElement;
 			fallbackFocusIndex = Array.from(fallbackMenu.querySelectorAll('nav a')).findIndex((link) => link === focused);
@@ -188,11 +171,9 @@
 		}
 		hydrated = true;
 	});
-	const controlsInMenu = $derived(compactMenuControls && narrow);
 	let pillLanguageLink = $state<HTMLAnchorElement | null>(null);
 	function measureHeader(node: HTMLElement) {
-		const observer = new ResizeObserver(([entry]) => {
-			narrow = entry.contentRect.width < 600;
+		const observer = new ResizeObserver(() => {
 			orderNetwork();
 		});
 		observer.observe(node);
@@ -257,7 +238,6 @@
 			node.removeEventListener('focusin', onFocusIn);
 		} };
 	}
-	let languageLink = $state<HTMLAnchorElement | null>(null);
 	let menuToggle = $state<HTMLButtonElement>();
 	let overlay: HTMLElement | undefined = $state();
 
@@ -282,7 +262,7 @@
 		get open() { return menuOpen; },
 		get active() { return active; },
 		close: () => { menuOpen = false; },
-		languageLink: () => controlsInMenu ? languageLink : pillLanguageLink,
+		languageLink: () => pillLanguageLink,
 	}));
 
 	$effect(() => {
@@ -326,9 +306,6 @@
 	}
 
 	async function focusMenu(event: Event) {
-		// Cancel in-flight page momentum; bits-ui owns the scroll lock.
-		const lenis = getLenis();
-		lenis?.scrollTo(lenis.scroll, { immediate: true });
 		event.preventDefault();
 		const index = fallbackFocusIndex;
 		fallbackFocusIndex = -1;
@@ -418,7 +395,6 @@
 				{...(active ? {} : { 'aria-labelledby': undefined, 'aria-describedby': undefined, tabindex: undefined })}
 				style:pointer-events={active ? 'auto' : 'none'}
 				style:contain="none"
-				data-lenis-prevent={active ? true : undefined}
 			>
 				<header
 					data-testid="nav"
@@ -437,7 +413,6 @@
 						aria-label={labels.nav}
 						class="nav-pill pointer-events-auto flex items-center"
 						class:nav-pill-compact={active}
-						class:nav-pill-compact-controls={compactMenuControls}
 						class:nav-pill-network={!!network}
 						class:nav-hydrated={hydrated}
 						use:linksFit={{ paused: active, links }}
@@ -472,13 +447,11 @@
 						{/if}
 						<div class="nav-trailing" bind:this={trailingControls}>
 							<span class="nav-divider" aria-hidden="true"></span>
-							{@render actions?.()}
-							{#if !controlsInMenu}
-								<span class="pill-controls" class:compact-controls={compactMenuControls}>
-									<ThemeToggle label={labels.theme} />
-									{#if language}<LanguageToggle {...language} bind:ref={pillLanguageLink} />{/if}
-								</span>
-							{/if}
+							{#if actions}{@render actions()}{/if}
+							<span class="pill-controls">
+								<ThemeToggle label={labels.theme} />
+								{#if language}<LanguageToggle {...language} bind:ref={pillLanguageLink} />{/if}
+							</span>
 							{#if hasMenu}
 								<button
 									bind:this={menuToggle}
@@ -516,17 +489,6 @@
 									{@render fallbackItems(menuItems)}
 								{/if}
 							</nav>
-							{#if compactMenuControls}
-								<div class="fallback-menu-controls">
-									<div><span aria-hidden="true">{labels.theme}</span><ThemeToggle label={labels.theme} /></div>
-									{#if language && language.locales.length >= 2}
-										<div>
-											<span aria-hidden="true">{menuLanguageLabel}</span>
-											<LanguageToggle {...language} label={menuLanguageLabel} />
-										</div>
-									{/if}
-								</div>
-							{/if}
 						</div>
 					{/if}
 				</header>
@@ -561,17 +523,6 @@
 								{#each menuItems as item, i (item.href)}{@render menuItem(item, i, menuItems)}{/each}
 							{/if}
 						</nav>
-						{#if controlsInMenu}
-							<div class="menu-controls">
-								<div><span aria-hidden="true">{labels.theme}</span><ThemeToggle label={labels.theme} /></div>
-								{#if language && language.locales.length >= 2}
-									<div>
-										<span aria-hidden="true">{menuLanguageLabel}</span>
-										<LanguageToggle {...language} label={menuLanguageLabel} bind:ref={languageLink} />
-									</div>
-								{/if}
-							</div>
-						{/if}
 						{#if menuFooter}
 							<div class="menu-footer">
 								<span class="menu-footer-line"></span>
@@ -588,7 +539,7 @@
 
 <style>
 	.pill-controls { display: contents; }
-	.fallback-menu, .fallback-menu-controls { display: none; }
+	.fallback-menu { display: none; }
 	.fallback-menu:popover-open {
 		--fallback-menu-top: calc(var(--app-frame-header-height, var(--nav-clearance)) + 0.5rem);
 		display: block;
@@ -623,17 +574,6 @@
 		overflow-wrap: anywhere;
 	}
 	.fallback-menu li a:is(:hover, [aria-current='page']) { color: var(--primary); }
-	@container site-header (width < 600px) {
-		.pill-controls.compact-controls { display: none; }
-		.fallback-menu-controls {
-			display: grid;
-			gap: 0.25rem;
-			margin-block-start: 0.75rem;
-			padding-block-start: 0.75rem;
-			border-block-start: 1px solid var(--border);
-		}
-		.fallback-menu-controls > div { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
-	}
 	.menu-group-heading {
 		margin-top: 24px;
 		font-family: var(--font-body);
@@ -641,8 +581,6 @@
 		color: var(--muted-foreground);
 	}
 	.menu-content ul { list-style: none; padding: 0; margin: 0; }
-	.menu-controls { padding-top: 24px; font-family: var(--font-body); }
-	.menu-controls > div { display: flex; align-items: center; gap: 16px; }
 	/* Off screen until focused, then above the header. */
 	.skip-link {
 		position: fixed;
@@ -809,14 +747,9 @@
 			display: none;
 		}
 	}
-	@container site-header (width < 31.25em) {
-		.nav-links [data-priority='2'] {
-			display: none;
-		}
-	}
 	/* The theme and language controls sit in the pill, so priority 2 waits for room beside them. */
 	@container site-header (width < 37.5em) {
-		.nav-pill:not(.nav-pill-compact-controls) .nav-links [data-priority='2'] {
+		.nav-links [data-priority='2'] {
 			display: none;
 		}
 	}
@@ -899,11 +832,6 @@
 	   supplied links shows (data-row-from), so a raised tier never hides a lower one. */
 	@container site-header (width < 23.4375em) {
 		.nav-pill[data-row-from='375'] .nav-links-part {
-			display: none;
-		}
-	}
-	@container site-header (width < 31.25em) {
-		.nav-pill[data-row-from='500'] .nav-links-part {
 			display: none;
 		}
 	}

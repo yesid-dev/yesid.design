@@ -92,7 +92,7 @@ test('the brand keeps a divider before the first control at 320px, and every pil
 	const variants = [
 		{ path: HOME, links: false },
 		{ path: `${HOME}?brand=product`, links: false },
-		{ path: `${HOME}?compact`, links: true },
+		{ path: `${HOME}?compact`, links: false },
 		{ path: '/site-header-mixed', links: false },
 		{ path: '/product-brand/en', links: false },
 		{ path: '/app-frame/record-parts/en', links: false },
@@ -632,32 +632,20 @@ test.describe('in a short viewport', () => {
 });
 
 for (const width of [390, 599, 600, 1024, 1440]) {
-	test(`grouped compact shell at ${width}px`, async ({ page }) => {
+	test(`grouped shell keeps controls in the pill at ${width}px`, async ({ page }) => {
 		await page.setViewportSize({ width, height: 900 });
 		await visitHeader(page, `${HOME}?compact`);
 		await header(page).getByRole('button', { name: SEARCH_LABEL, exact: true }).click();
 		await expect(page.getByRole('searchbox', { name: 'Search destinations' })).toBeFocused();
 		await expect(page.getByRole('contentinfo').locator('[data-slot="status-dot"], .footer-status-border')).toHaveCount(0);
-		await expect(header(page).getByRole('switch', { name: LABELS.theme })).toHaveCount(width < 600 ? 0 : 1);
+		await expect(header(page).getByRole('switch', { name: LABELS.theme })).toHaveCount(1);
 		await toggle(page).click();
 		await expect(menu(page).getByRole('heading', { name: LABELS.menu, level: 2 })).toHaveCount(1);
 		await expect(menuLinks(page).getByRole('heading', { level: 3 })).toHaveText(['Explore routes', 'More destinations']);
 		await expect(page.getByRole('switch', { name: LABELS.theme })).toHaveCount(1);
 		await expect(language(page)).toHaveCount(1);
 		await expect(language(page)).toHaveAttribute('data-sveltekit-reset', 'false');
-		await expect(header(page).getByRole('switch')).toHaveCount(width < 600 ? 0 : 1);
-		if (width < 600) {
-			const controls = menu(page).locator('.menu-controls');
-			await expect(controls.getByText(LABELS.theme, { exact: true })).toHaveAttribute('aria-hidden', 'true');
-			await expect(controls.getByText('Language: English / Français', { exact: true })).toHaveAttribute('aria-hidden', 'true');
-			await expect(controls.getByRole('switch')).toHaveAccessibleName(LABELS.theme);
-			await expect(language(page)).toHaveAccessibleName('Language: English / Français: Français (EN FR)');
-			const accessible = await controls.ariaSnapshot();
-			expect(accessible.split(LABELS.theme)).toHaveLength(2);
-			expect(accessible.split('Language: English / Français')).toHaveLength(2);
-			await expect(menu(page).getByText(LABELS.theme, { exact: true })).toBeVisible();
-			await expect(menu(page).getByText('Language: English / Français', { exact: true })).toBeVisible();
-		}
+		await expect(header(page).getByRole('switch')).toHaveCount(1);
 		await expectAccessible(page);
 		await expect(page.locator('.menu-overlay')).toHaveCSS('transition-duration', '0s');
 		await toggle(page).focus();
@@ -842,18 +830,6 @@ test('grouped labels wrap when enlarged text exceeds the desktop menu width', as
 	await expect(toggle(page)).toBeFocused();
 });
 
-test('compact placement follows the header container and adapts while open', async ({ page }) => {
-	await page.setViewportSize({ width: 1024, height: 900 });
-	await visitHeader(page, `${HOME}?compact`);
-	await toggle(page).click();
-	for (const width of [599, 600, 390, 1024]) {
-		await page.locator('[data-slot="site-header"]').evaluate((node, width) => node.style.setProperty('--site-header-inset-end', `${1024 - width}px`), width);
-		await expect(header(page).getByRole('switch')).toHaveCount(width < 600 ? 0 : 1);
-		await expect(page.getByRole('switch', { name: LABELS.theme })).toHaveCount(1);
-		await expect(language(page)).toHaveCount(1);
-	}
-});
-
 test('the menu reveals with its panel and lands within 200ms of the tap', async ({ page }) => {
 	await page.emulateMedia({ reducedMotion: 'no-preference' });
 	await visitHeader(page, `${HOME}?compact`);
@@ -896,15 +872,12 @@ for (const width of [390, 1440]) {
     test(`scrambled three-language header follows the brand order at ${width}px`, async ({ page }) => {
         await page.setViewportSize({ width, height: 900 });
         await visitHeader(page, `${HOME}?scrambled&compact`);
-        if (width < 600) await toggle(page).click();
         // Each page names the link by the language it leads to, in that language, with no live region.
         // The French page puts a no-break space before the colon.
         for (const [destination, next, colon] of [['Français', 'fr', ': '], ['Español', 'es', '\u00a0: '], ['English', 'en', ': ']]) {
             const control = language(page);
             const href = `${languageHref(next)}&scrambled&compact`;
-            const name = width < 600
-                ? `Language: English / Français / Español${colon}${destination} (EN FR ES)`
-                : `Language${colon}${destination} (EN FR ES)`;
+            const name = `Language${colon}${destination} (EN FR ES)`;
             await expect(control.locator('svg text')).toHaveText(['EN', 'FR', 'ES']);
             await expect(control).toHaveAttribute('href', href);
             await expect(control).toHaveAttribute('hreflang', next);

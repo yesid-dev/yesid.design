@@ -14,5 +14,4 @@ export { cursorGlow, type CursorGlowParams } from './cursorGlow.js';
 export { sectionGlow } from './sectionGlow.js';
 export { cardParallax } from './cardParallax.js';
 export { wordmarkHover, type WordmarkHoverParams } from './wordmarkHover.js';
-export { scrollChain } from './scrollChain.js';
 export { pressBounce } from './pressBounce.js';

@@ -3,15 +3,6 @@ import type { NavigationLifecycle, NavigationMenu } from './navigation-lifecycle
 import { fakeRouter, linkNavigation as link } from './test-fixtures/fake-router.js';
 import { mountLifecycle } from './test-fixtures/mount-lifecycle.js';
 
-const lenis = vi.hoisted(() => ({ current: null as null | {
-	isScrolling: boolean | string; isStopped: boolean; scroll: number; stop: ReturnType<typeof vi.fn>; start: ReturnType<typeof vi.fn>;
-} }));
-vi.mock('@yesid/motion/utils/lenis', () => ({ getLenis: () => lenis.current }));
-
-function momentum(scroll: number) {
-	return { isScrolling: 'smooth', isStopped: false, scroll, stop: vi.fn(), start: vi.fn() };
-}
-
 function setup() {
 	const hooks = fakeRouter();
 	const { lifecycle, unmount } = mountLifecycle(hooks.router);
@@ -35,7 +26,6 @@ function attach(lifecycle: NavigationLifecycle) {
 }
 
 afterEach(() => {
-	lenis.current = null;
 	vi.restoreAllMocks();
 	document.body.replaceChildren();
 });
@@ -249,14 +239,6 @@ describe('navigation lifecycle', () => {
 		expect(lifecycle.version).toBeGreaterThan(version);
 	});
 
-	it('interrupts header-less momentum in onNavigate when beforeNavigate was skipped', () => {
-		const { hooks } = setup();
-		lenis.current = momentum(1200);
-		hooks.on(link('/superseding'));
-		expect(lenis.current.stop).toHaveBeenCalledOnce();
-		expect(lenis.current.start).toHaveBeenCalledOnce();
-	});
-
 	it('retains locale intent and focuses its updated link after a redirect with no native event', async () => {
 		const { hooks, lifecycle } = setup();
 		const { state, language } = attach(lifecycle);
@@ -297,16 +279,6 @@ describe('navigation lifecycle', () => {
 		expect(await held).toBeUndefined();
 	});
 
-	it('interrupts momentum started during the loader before committing without a header', () => {
-		const { hooks } = setup();
-		const event = link('/slow');
-		hooks.before(event);
-		lenis.current = momentum(2600);
-		hooks.on(event);
-		expect(lenis.current.stop).toHaveBeenCalledOnce();
-		expect(lenis.current.start).toHaveBeenCalledOnce();
-	});
-
 	it('registers each hook once, independently of header mounting', () => {
 		const { hooks, lifecycle } = setup();
 		attach(lifecycle).detach();
@@ -314,31 +286,14 @@ describe('navigation lifecycle', () => {
 		for (const register of Object.values(hooks.router)) expect(register).toHaveBeenCalledOnce();
 	});
 
-	it('interrupts window or element-scroller momentum with no header', () => {
-		const { hooks } = setup();
-		lenis.current = momentum(4200);
-		hooks.before(link('/next'));
-		expect(lenis.current.stop).toHaveBeenCalledOnce();
-		expect(lenis.current.start).toHaveBeenCalledOnce();
-		lenis.current.isScrolling = false;
-		lenis.current.stop.mockClear();
-		lenis.current.start.mockClear();
-		hooks.before(link('/other'));
-		expect(lenis.current.stop).not.toHaveBeenCalled();
-		expect(lenis.current.start).not.toHaveBeenCalled();
-	});
-
-	it('ignores shallow goto without closing, stopping scroll or advancing the focus guard', () => {
+	it('ignores shallow goto without closing or advancing the focus guard', () => {
 		const { hooks, lifecycle } = setup();
 		const { menu } = attach(lifecycle);
-		lenis.current = momentum(20);
 		const event = { ...link('/next'), type: 'goto', shallow: true };
 		hooks.before(event);
 		expect(hooks.on(event)).toBeUndefined();
 		hooks.after(event);
 		expect(menu.close).not.toHaveBeenCalled();
-		expect(lenis.current.stop).not.toHaveBeenCalled();
-		expect(lenis.current.start).not.toHaveBeenCalled();
 		expect(lifecycle.version).toBe(0);
 	});
 

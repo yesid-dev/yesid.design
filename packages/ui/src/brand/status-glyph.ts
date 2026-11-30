@@ -5,7 +5,6 @@ const paths: Record<StatusMarkStatus, string> = {
 	early: 'M2 4h12l-6 9z',
 	on_time: 'M8 2.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 1 0 0-11z',
 	late: 'M8 3l6 9H2z',
-	severe: 'M8 2l6 6-6 6-6-6z',
 	unknown: 'M8 2a6 6 0 1 0 0 12 6 6 0 1 0 0-12zM8 4a4 4 0 1 1 0 8 4 4 0 1 1 0-8z',
 };
 

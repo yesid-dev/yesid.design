@@ -14,17 +14,6 @@ for (const width of [320, 390]) {
  });
 }
 
-test('native popover shows the hydrated control labels', async ({ browser, baseURL }) => {
- const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
- try {
-  const page = await context.newPage();
-  await page.goto(`${baseURL}/site-header-compact`);
-  await page.getByRole('button', { name: 'Open menu', exact: true }).click();
-  await expect(page.getByText('Dark theme', { exact: true })).toBeVisible();
-  await expect(page.getByText('Language: English / Français', { exact: true })).toBeVisible();
- } finally { await context.close(); }
-});
-
 test('menu control focus follows the round pill', async ({ page }) => {
  await page.goto('/site-header');
  await page.locator('html[data-gallery-ready="true"]').waitFor();

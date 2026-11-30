@@ -104,7 +104,6 @@
 			role="region"
 			aria-labelledby={captionId}
 			tabindex="0"
-			data-lenis-prevent
 			data-initial-scroll={initialScroll === 'end' ? 'end' : undefined}
 			onscroll={() => handleScroll?.()}
 		>

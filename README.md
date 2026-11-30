@@ -23,7 +23,7 @@ explain them and name the release they were checked against.
 | --- | --- |
 | [`@yesid/tokens`](packages/tokens/README.md) | Token source, generated CSS and Tailwind theme, bundled Inter and JetBrains Mono |
 | [`@yesid/ui`](packages/ui/README.md) | Svelte 5 primitives, brand components, page frames, site shell and head |
-| [`@yesid/motion`](packages/motion/README.md) | Svelte actions, reduced-motion policy, GSAP and Lenis helpers |
+| [`@yesid/motion`](packages/motion/README.md) | Svelte actions, reduced-motion policy and GSAP helpers |
 | [`@yesid/gates`](packages/gates/README.md) | Brand and contrast checks that run as a product's lint script |
 | [`@yesid/seo-kit`](packages/seo-kit/README.md) | JSON-LD, sitemap and robots, share cards, favicon mark, security headers, server-side code highlighting |
 | [`@yesid/analytics`](packages/analytics/README.md) | Cookieless Plausible pageviews and events, web-vitals collection |
@@ -107,7 +107,7 @@ reports: [SUPPORT.md](SUPPORT.md). Vulnerabilities: [SECURITY.md](SECURITY.md). 
 
 ## License
 
-The code is under the [MIT License](LICENSE). GSAP, the bundled fonts and the Lenis stylesheet keep
+The code is under the [MIT License](LICENSE). GSAP and the bundled fonts keep
 their own licenses; see [NOTICE](NOTICE). The yesid name and marks are covered by
 [TRADEMARK.md](TRADEMARK.md).
 

@@ -135,7 +135,6 @@
 	class:full-viewport={fullViewport}
 	data-slot="app-frame"
 	data-rail-layout={pairedRails === undefined ? undefined : pairedRails ? 'paired' : 'compact'}
-	data-lenis-prevent={fullViewport ? '' : undefined}
 	style:--app-frame-header-height={headerHeight === undefined ? undefined : `${headerHeight}px`}
 	style:--app-frame-chrome-height={chromeHeight === undefined ? undefined : `${chromeHeight}px`}
 >
@@ -143,7 +142,7 @@
 	<div class="app-frame-chrome" class:tall-chrome={tallChrome} data-slot="app-frame-chrome" use:measureChrome>
 		<div data-slot="app-frame-header">{@render header()}</div>
 		{#if controls}
-			<div class="app-frame-controls" data-slot="app-frame-controls" data-lenis-prevent>{@render controls()}</div>
+			<div class="app-frame-controls" data-slot="app-frame-controls">{@render controls()}</div>
 		{/if}
 	</div>
 	<div
@@ -157,7 +156,7 @@
 		{#if controlsRail}
 			<SurfaceRail {...controlsRail} class="app-frame-controls-rail" />
 		{/if}
-		<main bind:this={frameMain} id="main" class="app-frame-main" aria-label={mainLabel} tabindex="-1" data-lenis-prevent={fullViewport ? '' : undefined}>
+		<main bind:this={frameMain} id="main" class="app-frame-main" aria-label={mainLabel} tabindex="-1">
 			{@render children()}
 		</main>
 		{#if evidence}<SurfaceRail {...evidence} class="app-frame-evidence" />{/if}

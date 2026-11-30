@@ -31,9 +31,9 @@
 
 ## Direct public assets
 
-- `./tokens.json` — direct asset `./tokens.json` (`default`), sha256 `86db0a84cb49ae054b09a647e3428607d9d5477f874c4ca1dbed8325a78b9ed6`
-- `./tokens.css` — direct asset `./tokens.css` (`default`), sha256 `d900e0e9bf76d94b59810baea027f3e37a9eac06d98898d236d6a57f6360797d`
-- `./theme.css` — direct asset `./theme.css` (`default`), sha256 `a19d555000d7b9d0129c81f0ca4478805dfebf10f2d159913e21c9fbdf09a5b3`
+- `./tokens.json` — direct asset `./tokens.json` (`default`), sha256 `367f053286bfbf95d252e8d393a57c62cce8507479a36d5131857dba98f5a365`
+- `./tokens.css` — direct asset `./tokens.css` (`default`), sha256 `28ff57666b4da4d8d5272472dd85c2a5624a2a1b893edf0a77a31278aa8dadd1`
+- `./theme.css` — direct asset `./theme.css` (`default`), sha256 `4253dc92054824edc0bb20b7f68b86ba4bf7439d618cb4629ec4e49187e6e1c9`
 - `./fonts.css` — direct asset `./fonts.css` (`default`), sha256 `a178259a046e1a0f59ab8dc6056568befb1b9addb19541bd66f648b7f42a844d`
 
 ## Declaration namespaces

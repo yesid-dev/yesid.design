@@ -7,9 +7,9 @@ const calls = vi.hoisted(() => vi.fn(() => ({ destroy() {} })));
 vi.mock('@yesid/motion/actions', async original => ({ ...await original<object>(), wordmarkHover: calls }));
 afterEach(() => { cleanup(); calls.mockClear(); });
 const labels = { openMenu: 'Open menu', closeMenu: 'Close menu', menu: 'Menu', theme: 'Theme', menuFooter: '', skipToContent: 'Skip' };
-it.each([undefined, [], [{ label: 'Empty', items: [] }]])('omits an empty menu and keeps compact controls reachable: %j', menuGroups => {
+it.each([undefined, [], [{ label: 'Empty', items: [] }]])('omits an empty menu and keeps controls reachable: %j', menuGroups => {
  const navigation = mountLifecycle(fakeRouter().router).lifecycle;
- const view = render(SiteHeader, { navigation, home: '/', links: [], menuItems: menuGroups ? [{ href: '/old', label: 'Old' }] : [], menuGroups, compactControls: true, labels });
+ const view = render(SiteHeader, { navigation, home: '/', links: [], menuItems: menuGroups ? [{ href: '/old', label: 'Old' }] : [], menuGroups, labels });
  expect(view.queryByRole('button', { name: 'Open menu' })).toBeNull();
  expect(view.getByRole('switch', { name: 'Theme' })).toBeInTheDocument();
 });

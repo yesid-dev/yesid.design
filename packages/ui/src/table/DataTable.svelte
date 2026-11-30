@@ -385,7 +385,6 @@
 		aria-labelledby={scrollRegion && reflows ? undefined : restProps['aria-labelledby']}
 		aria-busy={loading || restProps['aria-busy']}
 		tabindex={scrollRegion ? 0 : restProps.tabindex}
-		{...(scrollRegion ? { 'data-lenis-prevent': '' } : {})}
 		onscroll={scrollMode || reflows ? onFrameScroll : restProps.onscroll}
 >
 	{@render tableMarkup()}

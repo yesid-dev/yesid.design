@@ -327,15 +327,7 @@ const siteFooterProps: SiteFooterProps = {
 	brand: ignoredChildren,
 	tagline: 'Built in Montreal',
 	groups: [{ label: 'Links', links: [{ href: 'https://example.com', label: 'Site', external: true }] }],
-	statusPrefix: 'System',
-	liveLabel: 'Live',
 };
-// @ts-expect-error the live lamp needs a screen-reader label
-const invalidSiteFooter: SiteFooterProps = { ...siteFooterProps, liveLabel: undefined };
-// @ts-expect-error a status prefix must include the live lamp label
-const invalidSiteFooterMissingLabel: SiteFooterProps = { brand: ignoredChildren, tagline: 'Built in Montreal', groups: [], statusPrefix: 'System' };
-// @ts-expect-error a live label without a status prefix is not a status
-const invalidSiteFooterLabel: SiteFooterProps = { brand: ignoredChildren, tagline: 'Built in Montreal', groups: [], liveLabel: 'Live' };
 const optionalSiteFooter: SiteFooterProps = { brand: ignoredChildren, tagline: 'Built in Montreal', groups: [], statusStart: ignoredChildren };
 const hazardSiteFooter: SiteFooterProps = { ...siteFooterProps, edge: 'hazard' };
 // @ts-expect-error the footer edge is a closed set

@@ -3,7 +3,7 @@
   "version": "0.68.0",
   "private": true,
   "type": "module",
-  "description": "Svelte motion actions, reduced-motion policy, GSAP and Lenis helpers, and opt-in CSS for yesid products.",
+  "description": "Svelte motion actions, reduced-motion policy, GSAP helpers, and opt-in CSS for yesid products.",
   "files": ["src", "*.css", "!**/*.test.ts", "!**/__tests__", "NOTICE"],
   "sideEffects": ["**/*.css"],
   "exports": {
@@ -43,10 +43,6 @@
       "types": "./src/utils/gsap.ts",
       "default": "./src/utils/gsap.ts"
     },
-    "./utils/lenis": {
-      "types": "./src/utils/lenis.ts",
-      "default": "./src/utils/lenis.ts"
-    },
     "./utils/ticker": {
       "types": "./src/utils/ticker.ts",
       "default": "./src/utils/ticker.ts"
@@ -55,7 +51,6 @@
       "types": "./src/utils/viewTransition.ts",
       "default": "./src/utils/viewTransition.ts"
     },
-    "./lenis.css": "./lenis.css",
     "./ripple.css": "./ripple.css",
     "./tap-feedback.css": "./tap-feedback.css"
   },
@@ -65,8 +60,7 @@
     "check": "tsc --noEmit"
   },
   "dependencies": {
-    "gsap": "^3.14.2",
-    "lenis": "^1.3.21"
+    "gsap": "^3.14.2"
   },
   "peerDependencies": {
     "svelte": "^5.0.0"

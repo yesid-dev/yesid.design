@@ -23,7 +23,7 @@ export { default as SiteFooter } from './SiteFooter.svelte';
 export type { SiteFooterEdge, SiteFooterGroup, SiteFooterLink, SiteFooterProps } from './SiteFooter.svelte';
 
 export { default as SiteRoot } from './SiteRoot.svelte';
-export type { SiteRootProps, SiteRootScroller } from './SiteRoot.svelte';
+export type { SiteRootProps } from './SiteRoot.svelte';
 export { productFamily, provideProductFamily } from './product-family.js';
 export type { ProductFamily } from './product-family.js';
 

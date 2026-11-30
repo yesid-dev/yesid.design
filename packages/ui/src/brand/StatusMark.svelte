@@ -1,7 +1,7 @@
 <script lang="ts" module>
 	import type { HTMLAttributes } from 'svelte/elements';
 
-	export type StatusMarkStatus = 'early' | 'on_time' | 'late' | 'severe' | 'unknown';
+	export type StatusMarkStatus = 'early' | 'on_time' | 'late' | 'unknown';
 
 	export interface StatusMarkProps extends Omit<HTMLAttributes<HTMLSpanElement>, 'children'> {
 		status: StatusMarkStatus;
@@ -46,7 +46,6 @@
 	[data-status='early'] > .status-glyph { color: var(--dataviz-status-early); }
 	[data-status='on_time'] > .status-glyph { color: var(--dataviz-status-on-time); }
 	[data-status='late'] > .status-glyph { color: var(--dataviz-status-late); }
-	[data-status='severe'] > .status-glyph { color: var(--dataviz-status-severe); }
 	.status-word { font-weight: 600; }
 	.status-detail {
 		color: var(--muted-foreground);

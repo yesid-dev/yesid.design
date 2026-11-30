@@ -25,12 +25,14 @@ async function tabTo(page: Page, target: ReturnType<Page['getByRole']>) {
 }
 
 for (const width of [320, 390, 599]) {
-	test(`compact controls without JavaScript at ${width}px`, async ({ browser, baseURL }) => {
+	test(`pill controls and grouped fallback menu work without JavaScript at ${width}px`, async ({ browser, baseURL }) => {
 		const context = await browser.newContext({ javaScriptEnabled: false, hasTouch: true, viewport: { width, height: 844 } });
 		const page = await context.newPage();
 		try {
 			await page.goto(`${baseURL}/site-header-compact`);
 			await expect(menu(page)).toBeHidden();
+			await expect(page.getByTestId('nav-pill').getByTestId('language-toggle')).toBeVisible();
+			await expect(page.getByRole('switch', { name: LABELS.theme })).toHaveCount(1);
 			await trigger(page).focus();
 			await page.keyboard.press('Enter');
 			await expect(menu(page).getByRole('heading')).toHaveText([...MENU_GROUP_LABELS.en[2]]);
@@ -42,24 +44,17 @@ for (const width of [320, 390, 599]) {
 				await page.keyboard.press('Tab');
 				await expect(link).toBeFocused();
 			}
-			await expect(language(page)).toBeVisible();
 			await page.keyboard.press('Escape');
 			await expect(menu(page)).toBeHidden();
 			await expect(trigger(page)).toBeFocused();
-			await page.keyboard.press('Enter');
 			await expect(language(page)).toHaveCount(1);
-			await expect(page.locator('.fallback-menu').getByTestId('language-toggle')).toBeVisible();
-			await expect(page.getByTestId('nav-pill').getByTestId('language-toggle')).toBeHidden();
-			await expect(page.getByRole('switch', { name: LABELS.theme })).toHaveCount(1);
-			await tabTo(page, page.getByRole('switch', { name: LABELS.theme }));
-			await tabTo(page, language(page));
 			const href = await language(page).getAttribute('href');
 			await language(page).tap();
 			await expect(page).toHaveURL(new URL(href!, baseURL!).href);
 		} finally { await context.close(); }
 	});
 
-	test(`compact controls with hydration held at ${width}px`, async ({ page }) => {
+	test(`pill controls stay steady with hydration held at ${width}px`, async ({ page }) => {
 		await page.setViewportSize({ width, height: 844 });
 		let release!: () => void;
 		const gate = new Promise<void>(resolve => { release = resolve; });
@@ -78,10 +73,11 @@ for (const width of [320, 390, 599]) {
 				}).observe({ type: 'layout-shift' });
 			});
 			const before = await page.getByTestId('nav-pill').boundingBox();
-			await trigger(page).click();
 			await expect(language(page)).toBeVisible();
 			await tabTo(page, page.getByRole('switch', { name: LABELS.theme }));
 			await tabTo(page, language(page));
+			await trigger(page).click();
+			await expect(menu(page)).toBeVisible();
 			await page.keyboard.press('Escape');
 			release();
 			await expect(page.locator('html')).toHaveAttribute('data-gallery-ready', 'true');
@@ -108,7 +104,6 @@ for (const width of [320, 390, 599]) {
 		const page = await context.newPage();
 		try {
 			await page.goto(`${baseURL}/site-header-compact`, { waitUntil: 'commit' });
-			await trigger(page).tap();
 			await expect(language(page)).toBeVisible();
 			const href = await language(page).getAttribute('href');
 			await language(page).tap();
@@ -175,35 +170,4 @@ for (const { route, width } of [{ route: '/site-header-compact', width: 390 }, {
 			await context.close();
 		}
 	});
-}
-
-for (const width of [320, 360, 390]) {
-	for (const label of ['Contact', 'Écrivez-moi', 'Escríbeme aquí']) {
-		test(`compact priority-one action ${label} fits at ${width}px`, async ({ page }) => {
-			await page.setViewportSize({ width, height: 844 });
-			await page.goto('/site-header-compact');
-			await expect(page.locator('html')).toHaveAttribute('data-gallery-ready', 'true');
-			const links = page.getByTestId('nav-pill').locator('.nav-links');
-			await links.locator('[data-priority="1"] a').evaluateAll((nodes, label) => {
-				for (const node of nodes) node.textContent = label;
-			}, label);
-			await page.evaluate(() => document.fonts.ready);
-			const action = links.getByRole('link', { name: label, exact: true });
-			await expect(action).toBeVisible();
-			await expect(links.locator('[data-priority="2"] a')).toBeHidden();
-			await expect(links.locator('[data-priority="3"] a')).toBeHidden();
-			const boxes = await page.getByTestId('nav-pill').evaluate(nav => {
-				const rect = (el: Element) => { const r = el.getBoundingClientRect(); return { x: r.x, right: r.right, width: r.width, height: r.height }; };
-				const link = nav.querySelector('.nav-links [data-priority="1"] a')!;
-				const range = document.createRange(); range.selectNodeContents(link);
-				return { pill: rect(nav), word: rect(nav.querySelector('.nav-wordmark')!), link: rect(link), menu: rect(nav.querySelector('.menu-toggle')!), lines: range.getClientRects().length };
-			});
-			expect(boxes.pill.x).toBeGreaterThanOrEqual(0);
-			expect(boxes.pill.right).toBeLessThanOrEqual(width);
-			expect(boxes.link.x).toBeGreaterThanOrEqual(boxes.word.right);
-			expect(boxes.link.right).toBeLessThanOrEqual(boxes.menu.x);
-			expect(boxes.lines).toBe(1);
-		}
-		);
-	}
 }

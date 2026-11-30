@@ -44,7 +44,6 @@
 <script lang="ts">
 	import { getContext, onMount, tick } from 'svelte';
 	import XIcon from '@lucide/svelte/icons/x';
-	import { scrollChain } from '@yesid/motion/actions';
 	import { cn } from '../cn/index.js';
 	import ChevronToggle from '../brand/ChevronToggle.svelte';
 	import { Dialog } from 'bits-ui';
@@ -262,7 +261,6 @@
 		data-pill={pillVisible ? 'true' : 'false'}
 		data-open={open}
 		data-present={sheetPresent}
-		data-lenis-prevent={sheetPresent ? '' : undefined}
 	>
 		{#if pillVisible}
 			<button
@@ -306,7 +304,6 @@
 				<aside
 					{...props}
 					bind:this={railEl}
-					use:scrollChain
 					use:sheetDrag={() => ({
 						detents: compact && open ? RAIL_DETENTS : [],
 						change: changeDetent,
@@ -372,7 +369,7 @@
 							</div>
 						</div>
 					{/if}
-					<div bind:this={bodyEl} use:scrollChain class="surface-rail-body" data-slot="surface-rail-body">
+					<div bind:this={bodyEl} class="surface-rail-body" data-slot="surface-rail-body">
 						{@render rail({ closeSheet, presentation })}
 					</div>
 				</aside>
