@@ -1,5 +1,66 @@
 # Changelog
 
+## 0.69.0
+
+<!-- release-fragment: five-column-collapsible-menu -->
+- `@yesid/ui` (minor): Add native five-column mega-menu layout and optional mobile collapsible group disclosures to
+  `SiteHeader`:
+
+  - Five or more `menuGroups` now lay out systematically in a compact responsive grid from `768px` and
+    a single equal-width five-column row from `1280px` (`max-inline-size: 84rem`) so long EN/FR/ES
+    destination labels stay scannable without wrapping onto a second row.
+  - `SiteHeaderMenuGroup` accepts optional `mobileCollapse?: 'collapsed' | 'expanded'`, rendering an
+    accessible `44px` disclosure toggle inside the group heading below `768px` (with `<details>` in
+    the no-JS popover fallback) while auto-opening any collapsed group containing the `current` route
+    and keeping every group open from `768px` upward.
+
+<!-- release-fragment: remove-deprecated-and-lenis -->
+- `@yesid/tokens` (minor), `@yesid/motion` (minor), `@yesid/ui` (minor), `@yesid/config` (minor): Remove all deprecated public contracts and Lenis smooth-scrolling helpers (owner gate waiver,
+  2026-11-30; see `DEPRECATION.md`):
+
+  - `@yesid/ui`: remove `CornerMeta`, `MetroStation` (and their props types), `SiteHeader.compactControls`,
+    `SiteFooter.statusPrefix` and `liveLabel`, `StatusMarkStatus` `'severe'` (from `StatusMark`,
+    `statusGlyph`, `statusGlyphSvg`), `SiteRoot.smoothScroll` / `scroller` / `SiteRootScroller`, and
+    `data-lenis-prevent` / `scrollChain` hooks.
+  - `@yesid/motion`: remove `@yesid/motion/utils/lenis`, `@yesid/motion/actions/scrollChain`,
+    `@yesid/motion/lenis.css`, and the `lenis` dependency.
+  - `@yesid/tokens`: remove `--shadow-glow-sm` (`shadow-glow-sm`) and `--shadow-cta-hover`.
+  - `@yesid/config`: remove `./tsconfig/base.json` (inlined into `library.json` and `svelte-kit.json`)
+    and `./turbo/base.json`.
+
+<!-- release-fragment: scroll-perf-canvas-closer-header -->
+- `@yesid/ui` (patch): Reduce idle and scroll-time main-thread and compositor cost across three `@yesid/ui` primitives
+  without changing any public API or visual behavior:
+
+  - `ManifestoCanvas`: stop redrawing the 2D canvas on every ticker frame once nodes settle while the
+    pointer is stationary, wake on pointer/resize/theme changes, and move `.manifesto__warm-glow` via
+    compositor-only `transform` (`translate3d`) instead of layout-triggering `left`/`top`.
+  - `ConstructionGround` and `ConstructionProps`: gate passive scroll layout measurements behind an
+    `IntersectionObserver` (`50%` vertical proximity margin) and skip sub-0.001 progress rewrites so
+    scrolling upper page sections skips off-screen closer measurements.
+  - `ArticleHeader`: promote `.header__circuit-grid` with `contain: strict; will-change: transform`
+    to prevent viewport-sized grid repaints during scroll.
+
+<!-- release-fragment: v069-top-drag-sheet-uniform-navbar -->
+- `@yesid/ui` (minor): `SurfaceRail` and `AppFrame` allow the mobile controls sheet to drag all the way to the top of the
+  viewport (clearing only the top safe-area inset or `0.5rem`, painting above the sticky header while
+  remaining below the open site menu), raise the `tall` detent to `100dvh` clamped to the viewport
+  ceiling, and hold the user's chosen height continuously on controlled pointer release while keeping
+  fast flick snapping and keyboard detent stepping (`compact`, `mid`, `tall`).
+
+  `SiteHeader`, `NetworkPicker`, and `LanguageToggle` unify visual icon, vertical divider, and outer
+  pill spacing across every viewport width from `320px` to `1920px+`:
+  - Raise `.nav-collapsible` `max-width` from `300px` to `40rem` so multi-link navigation rows never
+    overflow into the adjacent divider.
+  - Match `.product-brand-divider` height inside `.nav-pill` to `18px` so every navbar divider shares
+    identical dimensions.
+  - Remove outer horizontal padding bloat on `.nav-pill-link` and desktop inline `NetworkPicker`
+    (`--network-picker-padding-inline: 0px`), keeping `0.65em` when floating below the pill on compact
+    widths.
+  - Optically balance trailing divider margins, pill trailing padding, and `LanguageToggle` side
+    spacing (`--lang-toggle-padding-inline`) so icons and dividers space uniformly while keeping all
+    `44x44px` tap targets non-overlapping and single-row `320px` fit intact.
+
 ## 0.68.0
 
 <!-- release-fragment: v068-phase-a-mobile-tactile -->
