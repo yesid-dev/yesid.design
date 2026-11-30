@@ -274,13 +274,13 @@ test('fixtures read the reveal from --ground-progress', async ({ page }) => {
 			};
 		});
 
-	for (const target of [0.1, 0.2, 0.5]) {
+	for (const target of [0.15, 0.35, 0.45, 0.6]) {
 		await revealTo(page, target);
 		const state = await read();
 		expect(state.progress).toBeCloseTo(target, 1);
-		// The lamp rises over the first fifth; the beam comes on from 10% to 30%.
-		expect(state.lamp).toBeCloseTo(1 - Math.min(1, state.progress / 0.2), 2);
-		expect(state.beam).toBeCloseTo(Math.max(0, Math.min(1, (state.progress - 0.1) / 0.2)), 2);
+		// The lamp rises over 0% to 35%; the beam comes on from 35% to 55%.
+		expect(state.lamp).toBeCloseTo(1 - Math.min(1, state.progress / 0.35), 2);
+		expect(state.beam).toBeCloseTo(Math.max(0, Math.min(1, (state.progress - 0.35) / 0.2)), 2);
 	}
 
 	await revealTo(page, 1);

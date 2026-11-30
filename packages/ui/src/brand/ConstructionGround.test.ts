@@ -239,6 +239,56 @@ describe('ConstructionGround focus and keyboard opening', () => {
 		fireEvent.keyDown(document, { key: ' ' });
 		expect(thirdFloor.dataset.opened).toBe('true');
 		third.unmount();
+
+		// macOS Cmd+ArrowDown behaves like End (opens regardless of distance, ignored inside inputs).
+		const fourth = render(ConstructionGround);
+		const fourthFloor = fourth.container.querySelector<HTMLElement>('[data-slot="construction-ground-floor"]')!;
+		fourthFloor.getBoundingClientRect = () => new DOMRect(0, 2200, 1200, 0);
+		const input = document.createElement('input');
+		document.body.append(input);
+		try {
+			fireEvent.keyDown(document, { key: 'ArrowDown' });
+			expect(fourthFloor.dataset.opened).toBeUndefined();
+			fireEvent.keyDown(input, { key: 'ArrowDown', metaKey: true });
+			expect(fourthFloor.dataset.opened).toBeUndefined();
+			fireEvent.keyDown(document, { key: 'ArrowDown', metaKey: true });
+			expect(fourthFloor.dataset.opened).toBe('true');
+		} finally {
+			input.remove();
+			fourth.unmount();
+		}
+	});
+
+	it('keeps progress at 1 on short pages where collapsedScrollBottom fits within the viewport', async () => {
+		stubResizeObserver();
+		const root = document.createElement('div');
+		Object.defineProperties(root, {
+			clientHeight: { value: 900 },
+			clientTop: { value: 0 },
+			scrollTop: { value: 0, configurable: true },
+			scrollHeight: { value: 1080, configurable: true },
+		});
+		root.getBoundingClientRect = () => new DOMRect(0, 0, 1200, 900);
+
+		const view = render(ConstructionGround, { props: { revealRoot: root } });
+		const floor = view.container.querySelector<HTMLElement>('[data-slot="construction-ground-floor"]')!;
+		const stage = view.container.querySelector('[data-slot="construction-ground-stage"]')!;
+		stage.getBoundingClientRect = () => new DOMRect(0, 0, 1200, 240);
+
+		// Base content + footer = 840px (<= 900px viewport), so collapsedScrollBottom = 840 regardless of floor height.
+		// Even with ground top near the bottom (edge = 860 > 95% * 900 = 855), the ground never collapses to 0.
+		for (const [currentHeight, scrollHeight] of [
+			[240, 1080],
+			[120, 960],
+			[0, 840],
+		]) {
+			Object.defineProperty(root, 'scrollHeight', { value: scrollHeight, configurable: true });
+			floor.getBoundingClientRect = () => new DOMRect(0, 860, 1200, currentHeight);
+			root.dispatchEvent(new Event('scroll'));
+			await tick();
+			expect(Number(floor.style.getPropertyValue('--ground-progress'))).toBe(1);
+		}
+		view.unmount();
 	});
 
 	it('accounts for visualViewport.offsetTop during pinch-zoomed document scroll', async () => {

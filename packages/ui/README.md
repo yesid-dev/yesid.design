@@ -569,21 +569,15 @@ stacking layer.
 from 0 to 1. It follows scrolling in both directions, and is 1 once focus or a key has opened the
 ground, in server HTML without JavaScript and under reduced motion. Drive fixture motion from it in
 CSS, with no timed transition; read it, never set it. For example, a lamp that rises over the first
-20% of the reveal and a beam that comes on from 10% to 30%:
+35% of the reveal and a beam that comes on from 35% to 55%:
 
 ```css
-.lamp { translate: 0 calc((1 - clamp(0, var(--ground-progress) / 0.2, 1)) * 100%); }
-.beam { opacity: clamp(0, (var(--ground-progress) - 0.1) / 0.2, 1); }
+.lamp { translate: 0 calc((1 - clamp(0, var(--ground-progress) / 0.35, 1)) * 100%); }
+.beam { opacity: clamp(0, (var(--ground-progress) - 0.35) / 0.2, 1); }
 ```
 
 Under reduced motion and without JavaScript, the full ground and the whole headroom show at once.
 Focus or a key that opens the ground shows both too.
-When the collapsed floor reaches the active viewport's bottom edge, it grows by one pixel for
-each pixel scrolled until it reaches the resolved ground height. The ground line stays at the
-viewport edge and the footer stays below it throughout the reveal. The unopened part of the ground
-is reserved below that edge, keeping the footer's document position stable. Focus landing after the ground,
-`End`, and `PageDown` or `Space` within two viewports open the ground synchronously before scroll. Reduced
-motion and SSR without JavaScript hold the full height with the props shown in place.
 
 Use raw `ConstructionProps` for always-visible artwork (omit `revealAt`) or when a caller must
 control a fixed-height positioned scene directly. It renders the four original yesid.dev

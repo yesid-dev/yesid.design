@@ -91,13 +91,18 @@
 			const edge = floorRect.top - viewportTop;
 			const groundTopDoc = edge + scrollTop;
 			const fullHeight = artwork.getBoundingClientRect().height;
+			const collapsedScrollBottom = scrollBottom - floorRect.height;
 			const fullScrollBottom = scrollBottom + Math.max(0, fullHeight - floorRect.height);
 			const remaining = fullScrollBottom - groundTopDoc - viewportHeight * 0.05;
 			const range = Math.min(viewportHeight * 0.25, Math.max(48, remaining));
 			const distance = viewportHeight * 0.95 - edge;
 			const atScrollEnd = fullScrollBottom > viewportHeight && scrollTop + viewportHeight >= fullScrollBottom - 0.5;
 			const next =
-				motion.matches || viewportHeight <= 0 || range <= 0 || (atScrollEnd && distance > 0)
+				motion.matches ||
+				viewportHeight <= 0 ||
+				collapsedScrollBottom <= viewportHeight + 0.5 ||
+				range <= 0 ||
+				(atScrollEnd && distance > 0)
 					? 1
 					: Math.max(0, Math.min(1, distance / range));
 			if (next === 0 || next === 1 || Math.abs(next - progress) > 0.001) {
@@ -181,7 +186,7 @@
 	function openForPageKeys(event: KeyboardEvent) {
 		const target = event.target;
 		if (target instanceof Element && target.closest(OVERLAY_SELECTOR)) return;
-		if (event.key === 'End') {
+		if (event.key === 'End' || (event.key === 'ArrowDown' && event.metaKey)) {
 			if (target instanceof Element && target.closest('input, textarea, [contenteditable]')) return;
 			open();
 		} else if (event.key === 'PageDown' || event.key === ' ') {
@@ -272,6 +277,14 @@
 				transform var(--duration-normal) var(--ease-out),
 				opacity var(--duration-normal) var(--ease-out);
 		}
+		.construction-ground[data-hydrated='true']:not([data-opened='true'])
+			.construction-ground-floor[data-fixtures],
+		.construction-ground[data-hydrated='true']:not([data-opened='true'])
+			.construction-ground-floor[data-fixtures]
+			.construction-ground-stage
+			> :global([data-slot='construction-props'] :is([data-construction-prop], [data-construction-fixture])) {
+			transition: clip-path var(--duration-normal) var(--ease-out);
+		}
 		.construction-ground-floor[data-revealed='false']
 			.construction-ground-stage
 			> :global([data-slot='construction-props'] :is([data-construction-prop] > svg, [data-construction-fixture] svg)) {
@@ -301,7 +314,7 @@
 	.construction-ground-floor[data-fixtures]
 		.construction-ground-stage
 		> :global([data-slot='construction-props'] :is([data-construction-prop], [data-construction-fixture])) {
-		clip-path: inset(max(-1px, calc(100% - var(--ground-height) * var(--ground-progress, 1))) -1px -1px);
+		clip-path: inset(calc(100% - var(--ground-height) * var(--ground-progress, 1)) -1px -1px);
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.construction-ground,
@@ -325,6 +338,7 @@
 		/* The ground is whole wherever the page is scrolled, so fixtures see a finished reveal. */
 		.construction-ground-floor[data-fixtures] {
 			clip-path: inset(calc(-1 * var(--construction-ground-headroom, 0px)) 0 0);
+			transition: none;
 		}
 		.construction-ground-fixtures {
 			--ground-progress: 1;
@@ -332,7 +346,8 @@
 		.construction-ground-floor[data-fixtures]
 			.construction-ground-stage
 			> :global([data-slot='construction-props'] :is([data-construction-prop], [data-construction-fixture])) {
-			clip-path: inset(max(-1px, calc(100% - var(--ground-height))) -1px -1px);
+			clip-path: inset(calc(100% - var(--ground-height)) -1px -1px);
+			transition: none;
 		}
 	}
 </style>
