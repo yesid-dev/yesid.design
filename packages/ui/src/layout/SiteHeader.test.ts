@@ -280,4 +280,65 @@ describe('SiteHeader', () => {
 		expect(view.menu()).toBeNull();
 		expect(focus).not.toHaveBeenCalled();
 	});
+
+	it('hides the compact network switcher on downward scroll and reveals it on upward scroll, top, focus, or open popup', async () => {
+		const { createRawSnippet } = await import('svelte');
+		let scrollY = 0;
+		const scrollDescriptor = Object.getOwnPropertyDescriptor(window, 'scrollY');
+		Object.defineProperty(window, 'scrollY', { configurable: true, get: () => scrollY });
+		const scrollToY = async (next: number) => {
+			scrollY = next;
+			window.dispatchEvent(new Event('scroll'));
+			await tick();
+		};
+		try {
+			const view = setup({
+				network: createRawSnippet(() => ({
+					render: () => '<button type="button" data-slot="network-picker" aria-expanded="false">MTL</button>',
+				})),
+			});
+			const network = view.container.querySelector<HTMLElement>('[data-slot="site-header-network"]')!;
+			const picker = view.getByRole('button', { name: 'MTL' });
+			expect(network.dataset.networkHidden).toBeUndefined();
+
+			// Visible near top (<= 48px) and below hide threshold (<= 64px).
+			await scrollToY(40);
+			expect(network.dataset.networkHidden).toBeUndefined();
+			await scrollToY(60);
+			expect(network.dataset.networkHidden).toBeUndefined();
+
+			// Downward scroll crossing y > 64 and accumulated delta >= 24 hides it.
+			await scrollToY(100);
+			expect(network.dataset.networkHidden).toBe('true');
+
+			// Any upward scroll >= 6px reveals it.
+			await scrollToY(92);
+			expect(network.dataset.networkHidden).toBeUndefined();
+
+			// Downward scroll >= 24px hides it again.
+			await scrollToY(120);
+			expect(network.dataset.networkHidden).toBe('true');
+
+			// Focus inside the network slot reveals it.
+			await fireEvent.focusIn(picker);
+			await tick();
+			expect(network.dataset.networkHidden).toBeUndefined();
+
+			// Open picker (aria-expanded="true") keeps it visible even on downward scroll.
+			picker.setAttribute('aria-expanded', 'true');
+			await scrollToY(240);
+			expect(network.dataset.networkHidden).toBeUndefined();
+
+			// Closing the picker allows downward scroll to hide it again.
+			picker.setAttribute('aria-expanded', 'false');
+			await scrollToY(300);
+			expect(network.dataset.networkHidden).toBe('true');
+
+			// Returning near top (<= 48px) reveals it.
+			await scrollToY(30);
+			expect(network.dataset.networkHidden).toBeUndefined();
+		} finally {
+			if (scrollDescriptor) Object.defineProperty(window, 'scrollY', scrollDescriptor);
+		}
+	});
 });

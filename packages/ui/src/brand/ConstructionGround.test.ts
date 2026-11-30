@@ -130,6 +130,22 @@ describe('ConstructionGround focus and keyboard opening', () => {
 			fireEvent.focusIn(beforeBtn);
 			expect(floor.dataset.opened).toBeUndefined();
 
+			// Portaled dialogs/listboxes appended after the ground in document.body must never freeze scroll reveal.
+			const portal = document.createElement('div');
+			portal.setAttribute('role', 'dialog');
+			const portalBtn = document.createElement('button');
+			portalBtn.textContent = 'Close controls';
+			portal.append(portalBtn);
+			document.body.append(portal);
+			try {
+				fireEvent.focusIn(portalBtn);
+				expect(floor.dataset.opened).toBeUndefined();
+				fireEvent.keyDown(portalBtn, { key: 'End' });
+				expect(floor.dataset.opened).toBeUndefined();
+			} finally {
+				portal.remove();
+			}
+
 			fireEvent.focusIn(afterBtn);
 			expect(floor.dataset.opened).toBe('true');
 			expect(floor.style.getPropertyValue('--ground-progress')).toBe('1');

@@ -198,22 +198,57 @@
 		observer.observe(node);
 		return { destroy: () => observer.disconnect() };
 	}
+	let networkHidden = $state(false);
 	function followPageScroll(node: HTMLElement) {
-		if (CSS.supports('(animation-timeline: scroll(root block)) and (animation-range: 0px 100dvh)')) return;
 		const view = node.ownerDocument.defaultView!;
-		let previous = -1;
+		let lastY = Math.max(0, view.scrollY);
+		let downAccum = 0;
+		let upAccum = 0;
+		const isLocked = () =>
+			node.matches(':focus-within') ||
+			node.querySelector('[aria-expanded="true"]') !== null ||
+			node.closest('.app-frame-chrome.tall-chrome') !== null;
 		const update = () => {
-			const scroll = Math.min(view.innerHeight, Math.max(0, view.scrollY));
-			if (scroll === previous) return;
-			previous = scroll;
-			node.style.setProperty('--site-header-network-scroll', `${scroll}px`);
+			const y = Math.max(0, view.scrollY);
+			const delta = y - lastY;
+			lastY = y;
+			if (y <= 48 || isLocked()) {
+				downAccum = 0;
+				upAccum = 0;
+				networkHidden = false;
+				return;
+			}
+			if (delta > 0) {
+				upAccum = 0;
+				downAccum += delta;
+				if (y > 64 && downAccum >= 24) networkHidden = true;
+			} else if (delta < 0) {
+				downAccum = 0;
+				upAccum += -delta;
+				if (upAccum >= 6) networkHidden = false;
+			}
+		};
+		const onFocusIn = () => {
+			downAccum = 0;
+			upAccum = 0;
+			networkHidden = false;
+		};
+		const onResize = () => {
+			lastY = Math.max(0, view.scrollY);
+			if (lastY <= 48 || isLocked()) {
+				downAccum = 0;
+				upAccum = 0;
+				networkHidden = false;
+			}
 		};
 		view.addEventListener('scroll', update, { passive: true });
-		view.addEventListener('resize', update);
+		view.addEventListener('resize', onResize);
+		node.addEventListener('focusin', onFocusIn);
 		update();
 		return { destroy() {
 			view.removeEventListener('scroll', update);
-			view.removeEventListener('resize', update);
+			view.removeEventListener('resize', onResize);
+			node.removeEventListener('focusin', onFocusIn);
 		} };
 	}
 	let languageLink = $state<HTMLAnchorElement | null>(null);
@@ -457,7 +492,7 @@
 							{/if}
 						</div>
 						{#if network}
-							<div bind:this={networkElement} use:followPageScroll inert={active} class="nav-network nav-collapsible" class:nav-collapsed={active} data-slot="site-header-network">
+							<div bind:this={networkElement} use:followPageScroll inert={active} class="nav-network nav-collapsible" class:nav-collapsed={active} data-slot="site-header-network" data-network-hidden={networkHidden ? 'true' : undefined}>
 								{@render network()}
 							</div>
 						{/if}
@@ -813,25 +848,19 @@
 			-webkit-backdrop-filter: blur(var(--glass-blur));
 			backdrop-filter: blur(var(--glass-blur));
 		}
-		/* Clip the departing row at the pill edge. Keyboard focus brings the same control back. */
-		.nav-network:not(.nav-collapsed, :global(.app-frame-chrome.tall-chrome *)):not(:has(:focus-visible)) {
-			--network-scroll: var(--site-header-network-scroll, 0px);
-			translate: -50% calc(-1 * var(--network-scroll));
-			clip-path: inset(calc(var(--network-scroll) - 0.5rem + var(--nav-border)) -32px -32px);
-			@supports (animation-timeline: scroll(root block)) and (animation-range: 0px 100dvh) {
-				animation: scroll-compact-network auto linear both;
-				animation-timeline: scroll(root block);
-				animation-range: 0px 100dvh;
-			}
+		/* Smart scroll-direction hide/reveal on compact widths: hides on downward scroll, reveals on upward scroll,
+		   near top of page, on focus, or when a picker popup is open. */
+		.nav-hydrated .nav-network {
+			will-change: translate, opacity;
+			transition:
+				translate var(--duration-normal) var(--ease-out),
+				opacity var(--duration-normal) var(--ease-out);
 		}
-	}
-	@property --site-header-network-scroll {
-		syntax: '<length>';
-		inherits: false;
-		initial-value: 0px;
-	}
-	@keyframes scroll-compact-network {
-		to { --site-header-network-scroll: 100dvh; }
+		.nav-network[data-network-hidden='true']:not(.nav-collapsed, :global(.app-frame-chrome.tall-chrome *)):not(:focus-within):not(:has([aria-expanded='true'])) {
+			translate: -50% calc(-100% - 0.75rem);
+			opacity: 0;
+			pointer-events: none;
+		}
 	}
 	/* linkTiers: caller widths for a wider brand, named in px at the default 16px font size. */
 	@container site-header (width < 48em) {
@@ -992,8 +1021,16 @@
 			opacity var(--duration-normal) var(--ease-default),
 			margin var(--duration-slow) var(--ease-default);
 	}
-	/* Network placement changes in one layout pass. The menu still fades its picker. */
+	/* Network placement changes in one layout pass. The menu still fades its picker;
+	   compact scroll-direction hide/reveal also transitions GPU-composited translate. */
 	.nav-hydrated .nav-network { transition-property: opacity; }
+	@container site-header (width < max(1024px, calc(824px + 12.5em))) {
+		.nav-hydrated .nav-network {
+			transition:
+				translate var(--duration-normal) var(--ease-out),
+				opacity var(--duration-normal) var(--ease-out);
+		}
+	}
 	.nav-search.nav-collapsible {
 		max-width: 40rem;
 	}
@@ -1338,6 +1375,7 @@
 		.nav-root,
 		.nav-pill.nav-hydrated,
 		.nav-hydrated .nav-collapsible,
+		.nav-hydrated .nav-network,
 		.menu-toggle-line,
 		.menu-overlay,
 		.menu-item,

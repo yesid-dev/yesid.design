@@ -113,13 +113,34 @@ test('Controls keep their input, scroll position and focus across presentations'
 	await expect(dialog).toHaveAttribute('aria-modal', 'true');
 	await expect(dialog.getByText('Presentation: mobile')).toBeVisible();
 	const close = dialog.getByRole('button', { name: 'Close controls', exact: true });
+	const handle = dialog.getByRole('slider', { name: 'Controls' });
+	const scrollBody = dialog.locator('[data-slot="surface-rail-body"]');
 	await expect(close).toBeFocused();
 	await expect(close).toBeInViewport({ ratio: 1 });
+	await expect(close).toHaveAttribute('data-slot', 'surface-rail-close');
+	await expect(panel).toHaveCSS('box-shadow', 'none');
+	const carrier = page.locator('.surface-rail-carrier');
 	await expect.poll(async () => {
 		const [sheetBox, pillBox] = await Promise.all([dialog.boundingBox(), pill.boundingBox()]);
 		return pillBox!.y - sheetBox!.y - sheetBox!.height;
 	}).toBeCloseTo(4, 0);
-	expect((await dialog.boundingBox())!.height).toBeLessThanOrEqual(844 * 0.7);
+	await expect.poll(async () => {
+		const [sheetBox, carrierBox] = await Promise.all([dialog.boundingBox(), carrier.boundingBox()]);
+		return carrierBox!.width - sheetBox!.width;
+	}).toBeCloseTo(12, 0);
+	const initialBox = (await dialog.boundingBox())!;
+	expect(initialBox.height).toBeLessThanOrEqual(844 * 0.7);
+
+	// Draggable / keyboard-resizable top handle expands to tall (up to 88dvh) and compact (42dvh).
+	await handle.focus();
+	await page.keyboard.press('ArrowUp');
+	await expect(dialog).toHaveAttribute('data-detent', 'tall');
+	await expect.poll(async () => (await dialog.boundingBox())!.height).toBeGreaterThan(844 * 0.72);
+	await page.keyboard.press('Home');
+	await expect(dialog).toHaveAttribute('data-detent', 'compact');
+	await expect.poll(async () => (await dialog.boundingBox())!.height).toBeLessThan(initialBox.height - 20);
+	await page.keyboard.press('ArrowUp');
+	await expect(dialog).toHaveAttribute('data-detent', 'mid');
 
 	const body = page.locator('body');
 	const userSelect = await body.evaluate((element) => element.style.userSelect);
@@ -139,7 +160,7 @@ test('Controls keep their input, scroll position and focus across presentations'
 	await page.keyboard.press('Tab');
 	await expect(dialog.getByRole('button', { name: 'Close controls', exact: true })).toBeFocused();
 	await last.focus();
-	const scrollTop = await dialog.evaluate((element) => element.scrollTop);
+	const scrollTop = await scrollBody.evaluate((element) => element.scrollTop);
 	expect(scrollTop).toBeGreaterThan(0);
 	await page.keyboard.press('Escape');
 	await expect(panel).toBeHidden();
@@ -149,7 +170,7 @@ test('Controls keep their input, scroll position and focus across presentations'
 	await expect(input).toHaveValue('Morning service');
 	await expect(last).toBeFocused();
 	await expect(last).toBeInViewport({ ratio: 1 });
-	expect(await dialog.evaluate((element) => element.scrollTop)).toBe(scrollTop);
+	expect(await scrollBody.evaluate((element) => element.scrollTop)).toBe(scrollTop);
 	await last.click();
 	await expect(page).toHaveURL(/#last-section$/);
 	await expect(panel).toBeHidden();

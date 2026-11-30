@@ -172,7 +172,7 @@
 
 - `./station-tabs.css` — direct asset `./station-tabs.css` (`default`), sha256 `00af002eb573b00f418b0d9bc9c8755cf8e07a64a51fdfcda8e6a60e9ca7b0d4`
 - `./article-body.css` — direct asset `./article-body.css` (`default`), sha256 `d1f695dcc99c6631c7fdacdb8f9f31e77c4d74db03d1c4260e312d8e5dd9b753`
-- `./base.css` — direct asset `./base.css` (`default`), sha256 `6914dbc51c70c9aa451455ae52d80c7355251dbb1f06cb4d44ca27f2259c2e0d`
+- `./base.css` — direct asset `./base.css` (`default`), sha256 `67e32ff40c8913004997015887858f43cfd82e3f496faf393ff3fa760306d5ab`
 - `./boot.json` — direct asset `./src/head/boot.json` (`default`), sha256 `ee6082ae88a0b60ccd33c026a8d952ec00922b7869773a3e8573244af3fa60e0`
 
 ## Declaration namespaces
@@ -355,13 +355,66 @@ class __sveltets_Render_2<T> {
 }
 
 // @public (undocumented)
-type AnchorOnlyProps = Exclude<keyof HTMLAnchorAttributes, keyof HTMLAttributes<HTMLSpanElement>>;
+const ActionBar: Component<ActionBarProps, {}, "">;
 
 // @public (undocumented)
-type AnchorOnlyProps_2 = Exclude<keyof HTMLAnchorAttributes, keyof HTMLButtonAttributes>;
+type ActionBar = ReturnType<typeof ActionBar>;
+
+// @public (undocumented)
+type ActionBarLayout = 'wrap' | 'even-mobile';
+
+// @public (undocumented)
+interface ActionBarProps {
+    // (undocumented)
+    children: Snippet;
+    // (undocumented)
+    class?: string;
+    label: string;
+    layout?: ActionBarLayout;
+}
+
+// @public (undocumented)
+const ActionButton: Component<ActionButtonProps, {}, "ref">;
+
+// @public (undocumented)
+type ActionButton = ReturnType<typeof ActionButton>;
+
+// @public (undocumented)
+type ActionButtonElementProps = (WithElementRef<Omit<HTMLButtonAttributes, 'children'>, HTMLButtonElement> & ForbidProps<Exclude<AnchorOnlyProps, 'href'>> & {
+    href?: null | undefined;
+}) | (WithElementRef<Omit<HTMLAnchorAttributes, 'children'>, HTMLAnchorElement> & ForbidProps<Exclude<ButtonOnlyProps, 'disabled'>> & {
+    href: string;
+    disabled?: boolean;
+});
+
+// @public (undocumented)
+type ActionButtonOwnProps = {
+    icon?: Snippet;
+    tone?: ActionButtonTone;
+    size?: ActionButtonSize;
+    children: Snippet;
+};
+
+// @public (undocumented)
+type ActionButtonProps = ActionButtonOwnProps & ActionButtonElementProps;
+
+// @public (undocumented)
+type ActionButtonSize = 'default' | 'compact';
+
+// @public (undocumented)
+type ActionButtonTone = 'default' | 'confirmed' | 'accent';
+
+// @public (undocumented)
+type AnchorOnlyProps = Exclude<keyof HTMLAnchorAttributes, keyof HTMLButtonAttributes>;
+
+// @public (undocumented)
+type AnchorOnlyProps_2 = Exclude<keyof HTMLAnchorAttributes, keyof HTMLAttributes<HTMLSpanElement>>;
 
 // @public (undocumented)
 type AnchorOnlyProps_3 = Exclude<keyof HTMLAnchorAttributes, keyof HTMLButtonAttributes>;
+
+// @public (undocumented)
+type AnchorOnlyProps_4 = Exclude<keyof HTMLAnchorAttributes, keyof HTMLButtonAttributes>;
 
 // @public (undocumented)
 const AnnouncementBanner: Component<AnnouncementBannerProps, {}, "">;
@@ -420,9 +473,9 @@ interface AppFrameProps {
     // (undocumented)
     controls?: Snippet;
     // (undocumented)
-    controlsRail?: Pick<SurfaceRailProps, 'rail' | 'label' | 'summary' | 'openAria' | 'closeAria' | 'mobileVisible'>;
+    controlsRail?: Pick<SurfaceRailProps, 'rail' | 'label' | 'summary' | 'openAria' | 'closeAria' | 'mobileVisible' | 'showPill' | 'open' | 'onOpenChange' | 'detent' | 'ondetentchange' | 'handleLabel'>;
     // (undocumented)
-    evidence?: Pick<SurfaceRailProps, 'rail' | 'label' | 'openAria' | 'closeAria' | 'summary' | 'mobileVisible'>;
+    evidence?: Pick<SurfaceRailProps, 'rail' | 'label' | 'openAria' | 'closeAria' | 'summary' | 'mobileVisible' | 'showPill' | 'open' | 'onOpenChange' | 'detent' | 'ondetentchange' | 'handleLabel'>;
     // (undocumented)
     footer?: Snippet;
     // (undocumented)
@@ -488,7 +541,7 @@ const Badge: Component<BadgeProps, {}, "ref">;
 type Badge = ReturnType<typeof Badge>;
 
 // @public (undocumented)
-type BadgeElementProps = (WithElementRef<HTMLAttributes<HTMLSpanElement>, HTMLSpanElement> & ForbidProps<Exclude<AnchorOnlyProps, 'href'>> & {
+type BadgeElementProps = (WithElementRef<HTMLAttributes<HTMLSpanElement>, HTMLSpanElement> & ForbidProps_2<Exclude<AnchorOnlyProps_2, 'href'>> & {
     href?: null | undefined;
 }) | (WithElementRef<HTMLAnchorAttributes, HTMLAnchorElement> & {
     href: string;
@@ -898,6 +951,13 @@ type BlueprintVentShaft = ReturnType<typeof BlueprintVentShaft>;
 
 declare namespace Brand {
     export {
+        ActionBar,
+        ActionBarLayout,
+        ActionBarProps,
+        ActionButton,
+        ActionButtonProps,
+        ActionButtonSize,
+        ActionButtonTone,
         AnswerLead,
         AnswerLeadProps,
         BlueprintShell,
@@ -909,6 +969,9 @@ declare namespace Brand {
         CodeBlockProps,
         CollapsibleSection,
         CollapsibleSectionProps,
+        CopyButton,
+        CopyButtonProps,
+        CopyButtonResult,
         CornerMarks,
         CornerMarksProps,
         CornerMeta,
@@ -1038,9 +1101,9 @@ const Button: Component<ButtonProps, {}, "ref">;
 type Button = ReturnType<typeof Button>;
 
 // @public (undocumented)
-type ButtonElementProps = (WithElementRef<HTMLButtonAttributes, HTMLButtonElement> & ForbidProps_2<Exclude<AnchorOnlyProps_2, 'href'>> & {
+type ButtonElementProps = (WithElementRef<HTMLButtonAttributes, HTMLButtonElement> & ForbidProps_3<Exclude<AnchorOnlyProps_3, 'href'>> & {
     href?: null | undefined;
-}) | (WithElementRef<HTMLAnchorAttributes, HTMLAnchorElement> & ForbidProps_2<Exclude<ButtonOnlyProps, 'disabled'>> & {
+}) | (WithElementRef<HTMLAnchorAttributes, HTMLAnchorElement> & ForbidProps_3<Exclude<ButtonOnlyProps_2, 'disabled'>> & {
     href: string;
     disabled?: boolean;
 });
@@ -1050,6 +1113,9 @@ type ButtonOnlyProps = Exclude<keyof HTMLButtonAttributes, keyof HTMLAnchorAttri
 
 // @public (undocumented)
 type ButtonOnlyProps_2 = Exclude<keyof HTMLButtonAttributes, keyof HTMLAnchorAttributes>;
+
+// @public (undocumented)
+type ButtonOnlyProps_3 = Exclude<keyof HTMLButtonAttributes, keyof HTMLAnchorAttributes>;
 
 // @public (undocumented)
 type ButtonOwnProps = {
@@ -1364,7 +1430,7 @@ interface CodeBlockProps {
 }
 
 // @public (undocumented)
-const Collapsible: Component<Collapsible_2.RootProps, {}, "open" | "ref">;
+const Collapsible: Component<Collapsible_2.RootProps, {}, "ref" | "open">;
 
 // @public (undocumented)
 type Collapsible = ReturnType<typeof Collapsible>;
@@ -1541,6 +1607,33 @@ interface ControlsRailProps extends Omit<HTMLAttributes<HTMLDivElement>, 'childr
     // (undocumented)
     label?: string;
 }
+
+// @public (undocumented)
+const CopyButton: Component<CopyButtonProps, {}, "">;
+
+// @public (undocumented)
+type CopyButton = ReturnType<typeof CopyButton>;
+
+// @public (undocumented)
+interface CopyButtonProps {
+    announcement?: string;
+    // (undocumented)
+    class?: string;
+    copiedLabel: string;
+    // (undocumented)
+    disabled?: boolean;
+    failedLabel?: string;
+    fallbackLabel?: string;
+    icon?: Snippet;
+    label: string;
+    onCopy?: (result: CopyButtonResult) => void;
+    resetMs?: number;
+    size?: ActionButtonSize;
+    text: string;
+}
+
+// @public (undocumented)
+type CopyButtonResult = 'copied' | 'failed';
 
 // @public (undocumented)
 const CornerMarks: Component<CornerMarksProps, {}, "">;
@@ -2030,9 +2123,9 @@ const FooterLink: Component<FooterLinkElementProps, {}, "ref">;
 type FooterLink = ReturnType<typeof FooterLink>;
 
 // @public (undocumented)
-type FooterLinkElementProps = (WithElementRef<HTMLButtonAttributes, HTMLButtonElement> & ForbidProps_3<Exclude<AnchorOnlyProps_3, 'href'>> & {
+type FooterLinkElementProps = (WithElementRef<HTMLButtonAttributes, HTMLButtonElement> & ForbidProps_4<Exclude<AnchorOnlyProps_4, 'href'>> & {
     href?: null | undefined;
-}) | (WithElementRef<HTMLAnchorAttributes, HTMLAnchorElement> & ForbidProps_3<ButtonOnlyProps_2> & {
+}) | (WithElementRef<HTMLAnchorAttributes, HTMLAnchorElement> & ForbidProps_4<ButtonOnlyProps_3> & {
     href: string;
 });
 
@@ -2051,6 +2144,11 @@ type ForbidProps_2<Keys extends PropertyKey> = {
 
 // @public (undocumented)
 type ForbidProps_3<Keys extends PropertyKey> = {
+    [Key in Keys]?: never;
+};
+
+// @public (undocumented)
+type ForbidProps_4<Keys extends PropertyKey> = {
     [Key in Keys]?: never;
 };
 
@@ -2141,6 +2239,13 @@ declare namespace Index {
         WithoutChildren,
         WithoutChildrenOrChild,
         WithElementRef,
+        ActionBar,
+        ActionBarLayout,
+        ActionBarProps,
+        ActionButton,
+        ActionButtonProps,
+        ActionButtonSize,
+        ActionButtonTone,
         AnswerLead,
         AnswerLeadProps,
         BlueprintShell,
@@ -2152,6 +2257,9 @@ declare namespace Index {
         CodeBlockProps,
         CollapsibleSection,
         CollapsibleSectionProps,
+        CopyButton,
+        CopyButtonProps,
+        CopyButtonResult,
         CornerMarks,
         CornerMarksProps,
         CornerMeta,
@@ -2341,6 +2449,7 @@ declare namespace Layout {
         SurfaceProps,
         SurfaceRail,
         SurfaceRailContext,
+        SurfaceRailDetent,
         SurfaceRailPresentation,
         SurfaceRailProps,
         ReadingFrame,
@@ -4033,7 +4142,10 @@ interface SurfaceProps extends Omit<HTMLAttributes<HTMLElement>, 'children'> {
 }
 
 // @public (undocumented)
-const SurfaceRail: Component<SurfaceRailProps, {}, "">;
+const SurfaceRail: Component<SurfaceRailProps, {
+openSheet: () => void;
+closeSheet: () => void;
+}, "open" | "detent">;
 
 // @public (undocumented)
 type SurfaceRail = ReturnType<typeof SurfaceRail>;
@@ -4047,6 +4159,9 @@ interface SurfaceRailContext {
 }
 
 // @public (undocumented)
+type SurfaceRailDetent = 'compact' | 'mid' | 'tall';
+
+// @public (undocumented)
 type SurfaceRailPresentation = 'desktop' | 'mobile';
 
 // @public (undocumented)
@@ -4055,13 +4170,19 @@ interface SurfaceRailProps {
     class?: string;
     // (undocumented)
     closeAria: string;
+    detent?: SurfaceRailDetent;
+    handleLabel?: string;
     // (undocumented)
     label: string;
     mobileVisible?: boolean;
+    ondetentchange?: (detent: SurfaceRailDetent) => void;
+    onOpenChange?: (open: boolean) => void;
+    open?: boolean;
     // (undocumented)
     openAria: string;
     // (undocumented)
     rail: Snippet<[SurfaceRailContext]>;
+    showPill?: boolean;
     summary?: string;
 }
 
