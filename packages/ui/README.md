@@ -527,19 +527,24 @@ tokens. Without `children` the code shows as a plain, focusable `<pre>`.
 
 ### ConstructionProps and ConstructionGround
 
-`ConstructionGround` wraps `ConstructionProps` and owns the revealed ground above a footer. It
-reserves its full static height from first paint (`CLS = 0`) using `--size-construction-ground`
-(`240px`) on tablet/desktop and `--size-construction-ground-compact` (`100px`) at `<= 767px`
-(overridable via `--construction-ground-height` on an ancestor), anchoring its clipped stage flush
-on the top edge of the footer directly below. The `0` to `1` reveal starts when that footer top
-enters `95%` of the viewport and completes over
-`min(viewportHeight * 0.25, max(48, scrollBottom - footerTopDoc - viewportHeight * 0.05))`, with
-smooth `transform` and `opacity` easing under `prefers-reduced-motion: no-preference`. Pass
-`layout`, `floodlight` and `lighting` to configure the artwork. Use `revealRoot` for a nested scroll
-viewport. `ConstructionGround` owns its scroll progress and does not accept `revealAt` or `progress`.
-Use the optional `fixtures` snippet for stationary pieces such as a lit `ConstructionFloodlight`
-and its beam: they render on the same stage outside the moving props group, in a layer the size of
-the ground, and the ground clips them like the rest of the stage.
+`ConstructionGround` wraps `ConstructionProps` and owns the revealed ground above a footer. Under
+`prefers-reduced-motion: no-preference`, it grows smoothly from `0px` to its full height
+(`--size-construction-ground` `240px` on tablet/desktop, `--size-construction-ground-compact` `100px`
+at `<= 767px`, overridable via `--construction-ground-height` on an ancestor) as the props rise, so
+there is zero blank gap above the footer before the reveal starts. Its inner stage stays at full
+`--ground-height` anchored flush on the bottom edge inside `overflow: clip`, so SVG props and
+background grids never stretch. The `0` to `1` reveal is driven from the stable top edge
+(`floor.getBoundingClientRect().top`) with invariant full-expanded `scrollBottom` (zero
+scroll-feedback jitter), starting when that top edge enters `95%` of the viewport and completing
+over `min(viewportHeight * 0.25, max(48, fullScrollBottom - groundTopDoc - viewportHeight * 0.05))`,
+with smooth `block-size`, `transform`, and `opacity` easing. SSR/no-JS, `prefers-reduced-motion:
+reduce`, and keyboard/focus opening (`End`, `PageDown`/`Space` within two viewports, or focus
+landing after the ground) render full height immediately. Pass `layout`, `floodlight` and `lighting`
+to configure the artwork. Use `revealRoot` for a nested scroll viewport. `ConstructionGround` owns
+its scroll progress and does not accept `revealAt` or `progress`. Use the optional `fixtures` snippet
+for stationary pieces such as a lit `ConstructionFloodlight` and its beam: they render on the same
+stage outside the moving props group, in a layer the size of the full ground, and the ground clips
+them like the rest of the stage.
 
 A fixture taller than the ground needs two things from you, on the same height. **Reserve the space
 above the ground that your fixtures use**, and set `--construction-ground-headroom` (default `0px`)
