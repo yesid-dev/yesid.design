@@ -48,7 +48,7 @@
 {#snippet stop()}<span class="stop"></span>{/snippet}
 
 {#snippet liveLegend()}
-	{@const glyphs = { early, on_time: onTime, late, unknown, severe: late }}
+	{@const glyphs = { early, on_time: onTime, late, unknown }}
 	{@const items = liveStatuses.map(({ id, label, detail }): MapLegendItem => ({ label, detail, symbol: glyphs[id] }))}
 	<MapLegend title="Live legend" collapsible persistKey="gallery-live-legend"
 		groups={[{ title: 'Vehicle status', items }]} />
@@ -113,7 +113,6 @@
 		{#each liveStatuses as { id, label } (id)}
 			<StatusMark status={id} {label} />
 		{/each}
-		<StatusMark status="severe" label="Severe" />
 	</section>
 </section>
 

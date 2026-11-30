@@ -108,7 +108,6 @@
 						role="region"
 						aria-label={legendLabel}
 						tabindex="0"
-						data-lenis-prevent
 						hidden={!legendOpen || !compactLegend}
 						onkeydown={closeLegendOnEscape}
 					>
@@ -118,7 +117,7 @@
 			{/if}
 		</div>
 		{#if panel || (legend && !compactLegend)}
-			<div class="map-left" bind:this={left} data-slot="map-overlays" data-lenis-prevent>
+			<div class="map-left" bind:this={left} data-slot="map-overlays">
 				{#if panel}
 					<Card edge="neutral" textSize="inherit" class="gap-2 p-3">
 						{@render panel()}
@@ -134,7 +133,7 @@
 			</div>
 		{/if}
 		{#if details}
-			<aside class="map-details" bind:this={right} aria-label={details.label} data-slot="map-details" data-lenis-prevent>
+			<aside class="map-details" bind:this={right} aria-label={details.label} data-slot="map-details">
 				{@render details.content()}
 			</aside>
 		{/if}

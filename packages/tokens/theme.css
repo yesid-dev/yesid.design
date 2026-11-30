@@ -42,7 +42,6 @@
   --radius-lg: 12px;
   --radius-xl: 16px;
   --radius-pill: 9999px;
-  --shadow-glow-sm: var(--shadow-glow-sm);
   --shadow-glow-md: var(--shadow-glow-md);
   --shadow-glow-lg: var(--shadow-glow-lg);
   --shadow-card: var(--shadow-card);
@@ -50,7 +49,6 @@
   --shadow-nav: var(--shadow-nav);
   --shadow-sheet: var(--shadow-sheet);
   --shadow-cta: var(--shadow-cta);
-  --shadow-cta-hover: var(--shadow-cta-hover);
   --z-index-base: var(--z-base);
   --z-index-content: var(--z-content);
   --z-index-rail: var(--z-rail);

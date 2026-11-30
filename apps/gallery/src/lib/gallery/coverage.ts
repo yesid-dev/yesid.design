@@ -67,9 +67,6 @@ export const GALLERY_COVERAGE = {
 		'cardParallax',
 		'wordmarkHover',
 		'pressBounce',
-		'scrollChain',
 	],
 	states: ['disabled', 'error', 'loading', 'overflow', 'localized-copy'],
-	/** Deprecated brand exports: still public and unit tested, no longer demonstrated. */
-	deprecatedBrand: ['CornerMeta', 'MetroStation'],
 } as const;

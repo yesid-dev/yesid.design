@@ -1,13 +1,13 @@
 # @yesid/motion
 
-Shared motion for yesid products: Svelte actions, reduced-motion state and policy, GSAP and Lenis
+Shared motion for yesid products: Svelte actions, reduced-motion state and policy, GSAP
 helpers, generated motion tokens and opt-in CSS. Products own page choreography, scroll narratives,
 persisted state and art direction.
 
 ## Interface
 
 The root and `./actions` exports provide the shared actions. Policy, generated tokens,
-reduced-motion state, device, ticker, GSAP, Lenis and ripple helpers each have their own subpath.
+reduced-motion state, device, ticker, GSAP and ripple helpers each have their own subpath.
 The exact interface is in
 [`api-reports/motion.api.md`](https://github.com/yesid-dev/yesid.design/blob/v0.68.0/api-reports/motion.api.md).
 
@@ -37,7 +37,6 @@ mount-time motion and input decisions. Omitting `input` preserves the motion-onl
 
 `boop`, `cursorGlow` and `sectionGlow` are safe-always. `cardParallax`, `magnetic` and
 `wordmarkHover` are motion-gated. `pressBounce` stays safe-always on touch-only devices.
-Lenis keeps its separate touch-device rule.
 
 Boop uses a transform pulse and pressBounce tweens the node. On hybrids,
 CSS supplies press feedback just as on desktops. Keep a CSS press baseline on consumers of
@@ -77,23 +76,6 @@ spawns; the preference is read at each pointerdown, so a change applies without 
 Mark reading surfaces (article bodies, editorial cards, charts, maps) with `data-ripple-exempt`.
 Clicks inside them never ripple, so feedback stays on navigation and controls. The rule always
 applies; `exclude` takes an extra selector for product-specific surfaces and adds to it.
-
-## Smooth scroll
-
-`initLenis()` starts Lenis on the window, driven by the GSAP ticker and bridged to ScrollTrigger.
-Lenis joins the ticker only while a smooth scroll runs, so an idle page lets GSAP's ticker sleep.
-It does nothing under reduced motion or on touch devices. `initLenis({ wrapper, content })`
-scrolls an element instead; `content` must wrap the whole scrolling flow so Lenis tracks its
-height. `getLenis()` returns the instance for app-owned navigation and lock handling.
-
-Apply `scrollChain` to every nested scroller inside a Lenis page. It scrolls the element until an
-edge, then hands the wheel to the page, and stops any page glide in flight when the element takes
-the wheel back. Elements that own wheel and pinch input, such as maps, use Lenis's built-in
-`data-lenis-prevent` attribute instead.
-
-`@yesid/motion/lenis.css` is the Lenis stylesheet, copied so isolated installs can import it.
-`@yesid/ui/base.css` imports it, so an app that imports base.css needs nothing else and drops any
-direct `lenis/dist/lenis.css` import.
 
 ## Develop
 

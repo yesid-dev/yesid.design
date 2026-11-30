@@ -64,6 +64,4 @@
 		{ label: 'Contact', links: [{ href: 'mailto:hello@example.com', label: 'Email' }] },
 	]}
 	{statusStart}
-	statusPrefix="System date"
-	liveLabel="Live"
 />

@@ -21,7 +21,6 @@
 </script>
 
 <script lang="ts">
-	import { scrollChain } from '@yesid/motion/actions';
 	import ChevronToggle from './ChevronToggle.svelte';
 	import TocBadge from './TocBadge.svelte';
 	import { flattenToc, resolveTocCounter } from './toc.js';
@@ -111,7 +110,7 @@
 			aria-label={closeAria}
 		></button>
 
-		<div class="toc-drawer" bind:this={drawerEl} use:scrollChain>
+		<div class="toc-drawer" bind:this={drawerEl}>
 			<nav class="toc-drawer-nav flex flex-col gap-0.5 p-4">
 				{#each entries as entry (entry.id)}
 					<button

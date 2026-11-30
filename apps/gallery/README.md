@@ -75,7 +75,6 @@ floor and its horizontal fallback, fitting an overflow container's scrollport as
 refitting on prop changes without a resize.
 `header-band.spec.ts` checks the compact ArticleHeader band on `/article-header` and that long
 French and Spanish titles stay uncropped at 320px and 200% text.
-`/site-header-compact` keeps the deprecated `compactControls` only to prove it still works.
 `language-toggle.spec.ts` loads `/site-header` in English, French and three-language Spanish and
 the LanguageToggle card on `/`, at 390px with 200% text and at 1440px. It checks that no box in the
 link crosses the viewport, that the hidden name keeps no box over 1px outside the link, and the

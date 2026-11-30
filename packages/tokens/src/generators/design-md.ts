@@ -229,7 +229,7 @@ phone rows, scoped comparison scrolling, narrative facts and in-row confirmation
 ## Elevation & Depth
 
 Shadow tokens use \`color-mix(in srgb, var(--primary) N%, transparent)\` for brand-connected
-glows. Six tiers: \`glow-sm\`, \`glow-md\`, \`glow-lg\`, \`card\`, \`section\`, \`nav\`. No raw
+glows. Five tiers: \`glow-md\`, \`glow-lg\`, \`card\`, \`section\`, \`nav\`. No raw
 \`box-shadow\` in components except the existing Card, SiteHeader, TocNav and StopLabel surface,
 chrome and signage shadows. These exceptions do not authorize new glow on reading or task
 surfaces. Only the D15 bulk control and lit artwork in a signature region may glow there.

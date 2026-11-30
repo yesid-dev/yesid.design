@@ -1,5 +1,4 @@
 import { onMount, tick } from 'svelte';
-import { getLenis } from '@yesid/motion/utils/lenis';
 import { resetFocusAfterNavigation, type NavigationEvent, type SiteNavigation } from './navigation.js';
 
 /** The rendered menu's mechanics. Locale values, URLs and copy stay in the app. */
@@ -102,18 +101,9 @@ export function createNavigationLifecycle(
 			claim(event, true);
 			// Superseding starts invalidate focus work even when beforeNavigate is skipped.
 			if (event.type !== 'link' || observedLink?.event !== previous) version++;
-			interruptScroll();
 		});
 		return () => { unsubscribe?.(); observedLink = undefined; };
 	});
-	function interruptScroll() {
-		const lenis = getLenis();
-		if (!lenis?.isScrolling || lenis.isStopped) return;
-		// Cancel the animation through Lenis's public API, then immediately restore input.
-		// No afterNavigate is needed for cancellation/unload; an existing stop stays owned by its caller.
-		lenis.stop();
-		lenis.start();
-	}
 	function reconcile(event: NavigationEvent, stage: 'loading' | 'committing') {
 		if (!event.event && (stage === 'loading' || !hasSubscription || !observedLink?.accepted)) {
 			if (stage === 'committing' && observedLink) completedEvents.add(observedLink.event);
@@ -141,13 +131,11 @@ export function createNavigationLifecycle(
 
 	router.beforeNavigate((event) => {
 		if (shallow(event)) return;
-		interruptScroll();
 		if (!reconcile(event, 'loading').keepMenu) menu?.close();
 	});
 
 	router.onNavigate((event) => {
 		if (shallow(event)) return;
-		interruptScroll();
 		const current = reconcile(event, 'committing');
 		// Decide menu continuity before creating any reset callback. No component hook-order rule.
 		if (current.keepMenu) return;

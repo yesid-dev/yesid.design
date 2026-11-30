@@ -77,7 +77,6 @@
 
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import { scrollChain } from '@yesid/motion/actions';
 	import { cn } from '../cn/index.js';
 	import { Separator } from '../primitives/separator/index.js';
 	import TocPill from '../brand/TocPill.svelte';
@@ -186,7 +185,6 @@
 			{@render rail()}
 		{:else if left}
 			<aside
-				use:scrollChain
 				class="detail-shell-rail detail-shell-rail--left"
 				class:detail-shell-rail--mobile={leftMobile}
 				data-slot="detail-shell-left"
@@ -204,7 +202,6 @@
 
 		{#if right}
 			<aside
-				use:scrollChain
 				class="detail-shell-rail detail-shell-rail--right"
 				data-slot="detail-shell-right"
 			>

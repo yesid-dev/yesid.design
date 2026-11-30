@@ -92,7 +92,6 @@
   --radius-lg: 12px;
   --radius-xl: 16px;
   --radius-pill: 9999px;
-  --shadow-glow-sm: 0 0 6px color-mix(in srgb, var(--glow) 30%, transparent);
   --shadow-glow-md: 0 0 12px color-mix(in srgb, var(--glow) 20%, transparent);
   --shadow-glow-lg: 0 0 24px color-mix(in srgb, var(--glow) 15%, transparent), 0 0 60px color-mix(in srgb, var(--glow) 6%, transparent);
   --shadow-card: 0 0 16px color-mix(in srgb, var(--primary) 8%, transparent), 0 2px 8px rgba(10, 7, 4, 0.35), inset 0 1px 0 var(--edge-highlight);
@@ -100,7 +99,6 @@
   --shadow-nav: 0 4px 30px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.03);
   --shadow-sheet: 0 -8px 32px rgb(0 0 0 / 0.4);
   --shadow-cta: 0 0 24px color-mix(in srgb, var(--glow) 30%, transparent), 0 4px 12px rgba(0, 0, 0, 0.4);
-  --shadow-cta-hover: 0 0 40px color-mix(in srgb, var(--glow) 50%, transparent), 0 6px 20px rgba(0, 0, 0, 0.5);
   --surface-0: var(--terminal);
   --surface-1: var(--card);
   --surface-2: var(--card);

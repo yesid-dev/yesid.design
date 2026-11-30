@@ -22,7 +22,7 @@
 		</SiteHeader>
 	{/snippet}
 	{#snippet footer()}
-		<SiteFooter {groups} tagline="Service records" statusPrefix="Updated" liveLabel="Live">
+		<SiteFooter {groups} tagline="Service records">
 			{#snippet brand()}<ProductBrand product="Service" href={here} houseHref="/" />{/snippet}
 		</SiteFooter>
 	{/snippet}

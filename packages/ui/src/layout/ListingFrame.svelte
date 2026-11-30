@@ -62,7 +62,6 @@
 
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { scrollChain } from '@yesid/motion/actions';
 	import ChevronToggle from '../brand/ChevronToggle.svelte';
 	import ListingRail from './ListingRail.svelte';
 	import { Separator } from '../primitives/separator/index.js';
@@ -164,7 +163,7 @@
 
 		<div class="listing-grid">
 			<aside class="listing-filter-column" data-slot="listing-filter-column">
-				<div class="listing-filter-sticky" use:scrollChain>
+				<div class="listing-filter-sticky">
 					{#if search}
 						<div class="listing-filter-search" data-slot="listing-filter-search">
 							{@render search()}

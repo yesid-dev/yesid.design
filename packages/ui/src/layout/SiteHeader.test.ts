@@ -9,9 +9,6 @@ vi.mock('@yesid/motion/stores/reducedMotion', async (original) => ({
 	isPrefersReducedMotion: () => motion.reduced,
 }));
 
-const lenis = vi.hoisted(() => ({ current: null as null | { isScrolling: false | 'smooth'; isStopped: boolean; stop: ReturnType<typeof vi.fn>; start: ReturnType<typeof vi.fn>; scroll: number; scrollTo: ReturnType<typeof vi.fn> } }));
-vi.mock('@yesid/motion/utils/lenis', () => ({ getLenis: () => lenis.current }));
-
 import SiteHeader, { type SiteHeaderProps } from './SiteHeader.svelte';
 import { mountLifecycle } from '../brand/test-fixtures/mount-lifecycle.js';
 import { fakeRouter, linkNavigation as link } from '../brand/test-fixtures/fake-router.js';
@@ -43,7 +40,6 @@ function setup(overrides: Partial<SiteHeaderProps> = {}) {
 
 afterEach(() => {
 	motion.reduced = true;
-	lenis.current = null;
 	vi.useRealTimers();
 });
 
@@ -162,55 +158,12 @@ describe('SiteHeader', () => {
 			vi.stubGlobal('matchMedia', originalMatchMedia);
 		}
 	});
-	it('moves a single set of labelled controls into the compact menu and back on resize', async () => {
-		let resize: ((width: number) => void) | undefined;
-		vi.stubGlobal('ResizeObserver', class {
-			constructor(private callback: ResizeObserverCallback) {}
-			observe(node: HTMLElement) {
-				if (node.dataset.slot === 'site-header') resize = width => this.callback([{ contentRect: { width } } as ResizeObserverEntry], this as unknown as ResizeObserver);
-			}
-			disconnect() {}
-		});
-		try {
-			const view = setup({ compactControls: true, language: { locale: 'en', locales: ['fr', 'en', 'es'], href: next => `/${next}`, label: 'Language', names: { ...NAMES, es: 'Español' } } });
-			resize!(390);
-			await tick();
-			expect(view.queryByRole('switch')).toBeNull();
-			await view.open();
-			expect(view.getAllByRole('switch', { name: LABELS.theme })).toHaveLength(1);
-			const language = view.getByRole('link', { name: 'Language: English / Français / Español: Français (EN FR ES)' });
-			expect(view.getByRole('banner').contains(language)).toBe(false);
-			expect(language.getAttribute('href')).toBe('/fr');
-			expect([...language.querySelectorAll('svg text')].map(node => node.textContent)).toEqual(['EN', 'FR', 'ES']);
-			expect(view.getByText('Language: English / Français / Español')).toBeInTheDocument();
-			view.hooks.before(await view.hooks.click(language));
-			await tick();
-			expect(view.menu()).not.toBeNull();
-			resize!(600);
-			await tick();
-			expect(view.getAllByRole('switch', { name: LABELS.theme })).toHaveLength(1);
-			expect(view.getByRole('banner').contains(view.getByRole('link', { name: 'Language: Français (EN FR ES)' }))).toBe(true);
-		} finally { vi.unstubAllGlobals(); }
-	});
 	it('keeps the flat menu as direct links without group headings or lists', async () => {
 		const view = setup();
 		await view.open();
 		expect(within(view.menu()!).queryByRole('heading')).toBeNull();
 		expect(within(view.menu()!).queryByRole('list')).toBeNull();
 		expect([...view.menu()!.children].map(node => node.tagName)).toEqual(['A', 'A']);
-	});
-
-	it('stops a smooth scroll still in flight when a navigation starts', () => {
-		const { hooks } = setup();
-		lenis.current = { isScrolling: 'smooth', isStopped: false, scroll: 4200, scrollTo: vi.fn(), stop: vi.fn(), start: vi.fn() };
-		hooks.before!(link('/b'));
-		expect(lenis.current.stop).toHaveBeenCalledOnce();
-		expect(lenis.current.start).toHaveBeenCalledOnce();
-
-		lenis.current = { isScrolling: false, isStopped: false, scroll: 4200, scrollTo: vi.fn(), stop: vi.fn(), start: vi.fn() };
-		hooks.before!(link('/c'));
-		expect(lenis.current.stop).not.toHaveBeenCalled();
-		expect(lenis.current.start).not.toHaveBeenCalled();
 	});
 
 	it('menu items show their icon, and items without one keep the stop', async () => {

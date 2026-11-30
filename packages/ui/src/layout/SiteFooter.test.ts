@@ -30,20 +30,15 @@ const groups: SiteFooterProps['groups'] = [
 	},
 ];
 
-const footer = (props: Partial<SiteFooterProps> = {}) => {
-	const status = Object.hasOwn(props, 'statusPrefix') && props.statusPrefix === undefined
-		? { statusPrefix: undefined, liveLabel: undefined }
-		: { statusPrefix: props.statusPrefix ?? 'SYSTEM', liveLabel: props.liveLabel ?? 'Live' };
-	return render(SiteFooter, {
+const footer = (props: Partial<SiteFooterProps> = {}) =>
+	render(SiteFooter, {
 		props: {
 			brand: html('<a href="/" data-testid="wordmark">Acme</a>'),
 			tagline: 'Sample analytics',
 			groups,
 			...props,
-			...status,
 		},
 	});
-};
 type View = ReturnType<typeof footer>;
 
 const root = (view: View) => view.container.querySelector<HTMLElement>('[data-testid="footer"]')!;
@@ -130,7 +125,6 @@ describe('edge option', () => {
 		const view = footer({ edge: 'hazard', statusStart: html('<address>Montreal</address>') });
 
 		expect(navs(view)).toHaveLength(groups.length);
-		expect(root(view).querySelector('[data-slot="status-dot"]')).not.toBeNull();
 		expect(view.getByText('Montreal')).toBeInTheDocument();
 		await vi.waitFor(() => expect(observer.observe).toHaveBeenCalledWith(root(view)));
 		observer.report(true);
@@ -199,31 +193,18 @@ describe('links', () => {
 });
 
 describe('status row', () => {
-	it('omits the lamp, date and empty row when statusPrefix is absent', () => {
-		const view = footer({ statusPrefix: undefined, liveLabel: undefined });
+	it('omits the status row when statusStart is absent', () => {
+		const view = footer();
 		expect(root(view).querySelector('[data-slot="status-dot"]')).toBeNull();
 		expect(root(view).textContent).not.toMatch(/\d{4}\.\d{2}\.\d{2}/);
 		expect(root(view).querySelector('.footer-status-border')).toBeNull();
 	});
-	it('keeps statusStart without adding a lamp or date', () => {
-		const view = footer({ statusPrefix: undefined, liveLabel: undefined, statusStart: html('<address>Montreal</address>') });
+
+	it('renders statusStart without adding a lamp or date', () => {
+		const view = footer({ statusStart: html('<address>Montreal</address>') });
 		expect(view.getByText('Montreal')).toBeInTheDocument();
 		expect(root(view).querySelector('[data-slot="status-dot"]')).toBeNull();
-	});
-
-	it('shows a labelled live lamp, the prefix and today after statusStart', () => {
-		vi.useFakeTimers({ toFake: ['Date'] });
-		vi.setSystemTime(new Date(2026, 6, 30, 12));
-		const view = footer({ statusStart: html('<address data-testid="status-start">Montreal</address>') });
-		const lamp = root(view).querySelector<HTMLElement>('[data-slot="status-dot"]')!;
-
-		expect(lamp.textContent).toBe('Live');
-		expect(lamp.parentElement!.textContent?.replace(/\s+/g, ' ')).toContain('SYSTEM 2026.07.30');
-		expect(precedes(view.getByTestId('status-start'), lamp)).toBe(true);
-	});
-
-	it('still renders the lamp without statusStart', () => {
-		expect(root(footer()).querySelector('[data-slot="status-dot"]')).not.toBeNull();
+		expect(root(view).querySelector('.footer-status-border')).not.toBeNull();
 	});
 });
 

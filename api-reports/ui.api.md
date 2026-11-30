@@ -172,7 +172,7 @@
 
 - `./station-tabs.css` — direct asset `./station-tabs.css` (`default`), sha256 `00af002eb573b00f418b0d9bc9c8755cf8e07a64a51fdfcda8e6a60e9ca7b0d4`
 - `./article-body.css` — direct asset `./article-body.css` (`default`), sha256 `d1f695dcc99c6631c7fdacdb8f9f31e77c4d74db03d1c4260e312d8e5dd9b753`
-- `./base.css` — direct asset `./base.css` (`default`), sha256 `67e32ff40c8913004997015887858f43cfd82e3f496faf393ff3fa760306d5ab`
+- `./base.css` — direct asset `./base.css` (`default`), sha256 `03f041f3449c4608c4a92a8045b0f1f60d1995ab374dccbb44f6fe37d9a164e9`
 - `./boot.json` — direct asset `./src/head/boot.json` (`default`), sha256 `ee6082ae88a0b60ccd33c026a8d952ec00922b7869773a3e8573244af3fa60e0`
 
 ## Declaration namespaces
@@ -974,8 +974,6 @@ declare namespace Brand {
         CopyButtonResult,
         CornerMarks,
         CornerMarksProps,
-        CornerMeta,
-        CornerMetaProps,
         ConstructionFloodlight,
         ConstructionFloodlightProps,
         ConstructionGround,
@@ -996,8 +994,6 @@ declare namespace Brand {
         ManifestoCanvasProps,
         MetricDisplay,
         MetricDisplayProps,
-        MetroStation,
-        MetroStationProps,
         ProductBrand,
         ProductBrandProps,
         RailTitle,
@@ -1650,28 +1646,6 @@ interface CornerMarksProps extends HTMLAttributes<HTMLDivElement> {
     size?: 'sm' | 'md';
 }
 
-// @public @deprecated (undocumented)
-const CornerMeta: Component<CornerMetaProps, {}, "">;
-
-// @public (undocumented)
-type CornerMeta = ReturnType<typeof CornerMeta>;
-
-// @public @deprecated (undocumented)
-interface CornerMetaProps extends Omit<HTMLAttributes<HTMLDivElement>, 'children'> {
-    // (undocumented)
-    bottomLeft?: Snippet;
-    // (undocumented)
-    bottomRight?: Snippet;
-    // (undocumented)
-    class?: string;
-    // (undocumented)
-    crosshair?: boolean;
-    // (undocumented)
-    topLeft?: Snippet;
-    // (undocumented)
-    topRight?: Snippet;
-}
-
 // @public
 function createCn(vocab?: {
     text?: string[];
@@ -2262,8 +2236,6 @@ declare namespace Index {
         CopyButtonResult,
         CornerMarks,
         CornerMarksProps,
-        CornerMeta,
-        CornerMetaProps,
         ConstructionFloodlight,
         ConstructionFloodlightProps,
         ConstructionGround,
@@ -2284,8 +2256,6 @@ declare namespace Index {
         ManifestoCanvasProps,
         MetricDisplay,
         MetricDisplayProps,
-        MetroStation,
-        MetroStationProps,
         ProductBrand,
         ProductBrandProps,
         RailTitle,
@@ -2416,7 +2386,6 @@ declare namespace Layout {
         SiteFooterProps,
         SiteRoot,
         SiteRootProps,
-        SiteRootScroller,
         productFamily,
         provideProductFamily,
         ProductFamily,
@@ -2761,19 +2730,6 @@ interface MetricDisplayProps extends HTMLAttributes<HTMLDivElement> {
     // (undocumented)
     value: string | null | undefined;
 }
-
-// @public @deprecated (undocumented)
-const MetroStation: Component<MetroStationProps, {}, "">;
-
-// @public (undocumented)
-type MetroStation = ReturnType<typeof MetroStation>;
-
-// @public @deprecated (undocumented)
-type MetroStationProps = Omit<HTMLAttributes<HTMLDivElement>, 'children'> & {
-    index: number;
-    showLine?: boolean;
-    pulseDelay?: number;
-};
 
 // @public
 interface NavigationEvent {
@@ -3742,19 +3698,16 @@ interface SiteFooterLink {
 }
 
 // @public (undocumented)
-type SiteFooterProps = {
+interface SiteFooterProps {
+    // (undocumented)
     brand: Snippet;
-    tagline: string;
+    edge?: SiteFooterEdge;
+    // (undocumented)
     groups: readonly SiteFooterGroup[];
     statusStart?: Snippet;
-    edge?: SiteFooterEdge;
-} & ({
-    statusPrefix: string;
-    liveLabel: string;
-} | {
-    statusPrefix?: never;
-    liveLabel?: never;
-});
+    // (undocumented)
+    tagline: string;
+}
 
 // @public (undocumented)
 const SiteHeader: Component<SiteHeaderProps, {}, "">;
@@ -3824,8 +3777,6 @@ interface SiteHeaderMenuItem {
 interface SiteHeaderProps {
     actions?: Snippet;
     brand?: Snippet;
-    // @deprecated
-    compactControls?: boolean;
     // (undocumented)
     home: string;
     // (undocumented)
@@ -3869,18 +3820,6 @@ interface SiteRootProps {
     children: Snippet;
     family?: ProductFamily;
     lang?: string;
-    // (undocumented)
-    scroller?: SiteRootScroller;
-    // (undocumented)
-    smoothScroll?: boolean;
-}
-
-// @public
-interface SiteRootScroller {
-    // (undocumented)
-    readonly content: string;
-    // (undocumented)
-    readonly wrapper: string;
 }
 
 // @public (undocumented)
@@ -4034,7 +3973,7 @@ interface StatusMarkProps extends Omit<HTMLAttributes<HTMLSpanElement>, 'childre
 }
 
 // @public (undocumented)
-type StatusMarkStatus = 'early' | 'on_time' | 'late' | 'severe' | 'unknown';
+type StatusMarkStatus = 'early' | 'on_time' | 'late' | 'unknown';
 
 // @public (undocumented)
 const StillMap: Component<StillMapProps, {}, "">;

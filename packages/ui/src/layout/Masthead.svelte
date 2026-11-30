@@ -1,7 +1,7 @@
 <!--
   A surface masthead: optional station kicker, dotted heading, optional lede and meta row, then the
   body and a hazard tape (`tape="dimension"` draws THE divider, the dimension line, D22). Task pages start with the heading: omit `kicker`, and set `tape={false}`.
-  `cornerMeta` renders inside the header (pair it with `CornerMeta`). No fixed heights: long French
+  `cornerMeta` renders inside the header. No fixed heights: long French
   and Spanish headings wrap.
 -->
 <script lang="ts" module>

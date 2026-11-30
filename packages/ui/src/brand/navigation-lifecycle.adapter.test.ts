@@ -4,7 +4,6 @@ import { cleanup } from '@testing-library/svelte';
 import { fakeRouter, linkNavigation as link } from './test-fixtures/fake-router.js';
 import { mountLifecycle } from './test-fixtures/mount-lifecycle.js';
 
-vi.mock('@yesid/motion/utils/lenis', () => ({ getLenis: () => null }));
 afterEach(() => { cleanup(); document.body.replaceChildren(); });
 
 function setup(subscribe = true) {

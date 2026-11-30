@@ -7,12 +7,10 @@ Shared TypeScript, Svelte and Turborepo configuration for yesid repositories. It
 
 | Contract | Supported range |
 | --- | --- |
-| `tsconfig/base.json` (deprecated) | TypeScript `>=5.9 <7` |
 | `tsconfig/library.json` | TypeScript `>=5.9 <7` |
 | `tsconfig/svelte-kit.json` | TypeScript `>=6 <7`; SvelteKit `>=3 <4` |
 | `svelte/project-runes.js` | Svelte `>=5 <6`; Kit 3 apps need Svelte `>=5.57.1` and Node `>=22.17` |
 | `playwright/index.js` | Playwright `>=1.50 <2`; `@axe-core/playwright` `>=4.10 <5` |
-| `turbo/base.json` (deprecated) | Turbo `>=2.9 <3` |
 
 The TypeScript contracts run on the locked 5.9.3 and 6.0.3 compilers for libraries, and on 6.0.3
 composed after the real Kit 3 generated config for apps. Gallery checks/build/browser tests run
@@ -23,9 +21,7 @@ Only the Playwright export names its tools, as optional peers.
 
 ## TypeScript and Svelte
 
-- `@yesid/config/tsconfig/base.json` is deprecated as an import: no product extends it directly, and
-  `library.json` and `svelte-kit.json` keep it as their base.
-- `@yesid/config/tsconfig/library.json` adds the no-emit library settings. Products still own
+- `@yesid/config/tsconfig/library.json` provides the strict bundler/no-emit library settings. Products still own
   module format, globals, libraries, paths and source inclusion.
 - `@yesid/config/tsconfig/svelte-kit.json` composes after SvelteKit's generated config.
   Kit 3 writes `$app/tsconfig` during `svelte-kit sync`. Apps still own source inclusion,
@@ -52,13 +48,9 @@ export default {
 };
 ```
 
-## Turborepo
+## Local tooling
 
-`@yesid/config/turbo/base.json` is deprecated and may be removed. Each product commits its own
-`turbo.json`, and nothing reads this base.
-
-ESLint, Prettier, Vitest and deploy settings stay in each product until two products need the same
-setup.
+Each product commits its own `turbo.json`. ESLint, Prettier, Vitest and deploy settings stay in each product until two products need the same setup.
 
 ## Playwright
 

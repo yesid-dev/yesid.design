@@ -28,8 +28,7 @@ props and public variant types remain available.
 ## Motion
 
 Decorative motion never loops endlessly (WCAG 2.2.2). ErrorIllustration lamps,
-StopLabel's marker, MetroStation and TerminalCursor stay in their existing reduced-motion
-frames. MetroStation accepts `pulseDelay` for compatibility; its hidden ping stays still.
+StopLabel's marker and TerminalCursor stay in their existing reduced-motion frames.
 The opt-in gradient Separator is a still orange-to-yellow rule. StatusDot `pulse`,
 TerminalPanel `signal.live` and the shared `.led-pulse` class are accepted for compatibility
 and produce no visual pulse; their props, types and exports stay available under the
@@ -484,13 +483,6 @@ The component supports an optional label and heading element and defaults `prefi
 Locale tables and locale selection stay in the product; the consumer passes the resolved prefix.
 No product locale type or copy table enters the package.
 
-### MetroStation
-
-Deprecated: no product uses it. It stays functional until removal (see
-[DEPRECATION.md](../../DEPRECATION.md#active-deprecations)). Use a plain number or `StopLabel`; see
-[decorative vocabulary](../../docs/migrations/decorative-vocabulary.md). Renders the zero-padded
-station number in a still 2rem signage roundel.
-
 ### TocBadge
 
 The package owns the narrow badge-spec union and renders icons with the public `SectionIcon`. Its
@@ -869,13 +861,9 @@ active. If clearing removes the focused button, return focus to the input or fil
 `resultCountText`. `SearchInput` is the listing search field; `label` is its accessible name. Its
 focus shows the standard 2px focus ring from `base.css`, with no glow and no border change.
 
-### CornerMeta, SegmentedChoice, and ToggleChip
+### SegmentedChoice and ToggleChip
 
-`CornerMeta` is deprecated (no product use) and stays functional until removal;
-put essential text in the content and drop the corner notes (see
-[decorative vocabulary](../../docs/migrations/decorative-vocabulary.md)). It puts decorative mono
-notes in the four corners of its positioned parent (snippets `topLeft` to `bottomRight`,
-`crosshair` adds `CornerMarks`); it is `aria-hidden` and hidden below 768px. `SegmentedChoice` is a single choice with radio-group semantics: `label` names the group,
+`SegmentedChoice` is a single choice with radio-group semantics: `label` names the group,
 arrow keys move and select, and disabled options are skipped. A disabled checked segment
 retains its selected colors. It is controlled: every pick,
 the current option included, calls `onSelect`, and the caller sets `value`. `compactLabel` shows
@@ -913,8 +901,7 @@ the panel is always shown and the column is sticky. Below 1024px a button labell
 opens it. The panel starts closed on every mount. The panel
 never uses `inert`; a closed panel is `visibility: hidden` below 1024px only. So from 1024px the
 filters are visible and reachable by keyboard before hydration and without JavaScript, and below
-1024px opening them needs JavaScript. Wheel scrolling in the sticky column chains to the page
-through `scrollChain`.
+1024px opening them needs JavaScript.
 
 From 1024px one line parts the header from the list: the rule under the header. The search block
 has no dashed rule of its own. The phone `filterLabel` button keeps the standard focus ring beside
@@ -1222,7 +1209,7 @@ Call `createNavigationLifecycle` from `@yesid/ui/brand` once during the persiste
 initialization with `beforeNavigate`, `onNavigate` and `afterNavigate` from `$app/navigation`,
 plus optional `subscribeNavigation` when the router can publish every accepted start.
 Pass its result as `navigation`: the menu closes before a navigation lands, and a language switch
-from the open menu keeps it open. The lifecycle interrupts Lenis momentum even without a header.
+from the open menu keeps it open.
 It reconciles redirect and superseding events in `onNavigate` when `beforeNavigate` was skipped,
 and re-closes a menu reopened during loading before waiting for its animation and focus trap.
 Without a subscription, direct language switches work through matching native hook events.
@@ -1235,11 +1222,8 @@ A supplied subscription must publish every accepted start before loading/redirec
 superseding links whose before hook is skipped, with the exact original native `NavigationEvent.event`.
 Redirect hops may omit it. Cancelled clicks are never published; null denotes idle and the return
 value unsubscribes. Partial or late streams are unsupported: an eventless redirect during an
-accepted load cannot be distinguished from a superseding start missing its event. Completed-event
-replays are ignored, but unseen late events cannot be identified. Omit the subscription if the
+accepted load cannot be distinguished from a superseding start missing its event. Completed-event replays are ignored, but unseen late events cannot be identified. Omit the subscription if the
 router cannot meet the full contract. See the migration note for both consumer integrations.
-Momentum cancellation uses Lenis stop/start in the same callback, preserving an existing external
-stop and leaving input available if navigation is canceled.
 
 ```svelte
 <script lang="ts">
@@ -1328,24 +1312,14 @@ with `var(--nav-split-space)` so it matches. The divider space never changes the
 pill's fit or the link priorities. Below 360px the divider before the controls stays while no links
 show, so the brand never touches the first control.
 
-`compactControls` is deprecated: the theme and language toggles stay in the pill
-at every width in every product (owner decision of 14 November 2026, `DECISIONS.md` D19). Omit
-the prop; see [compact controls](../../docs/migrations/compact-controls.md). It stays functional
-until removal. `compactControls` defaults to `false`. When enabled, below 600px of header container width the
-pill hides theme and language controls and the open menu shows them with `labels.theme`,
-`language.label` and the supplied language names. At 600px and wider the controls stay in the pill.
-Only one set of controls is visible. The language control retains `preserveState` and lifecycle focus handling.
-Use `actions` for a labelled button such as Search in the freed pill space.
+The theme and language toggles stay in the pill at every width in every product (owner decision
+of 14 November 2026, `DECISIONS.md` D19). Use `actions` for a labelled button such as Search.
 
 Before hydration, the menu button opens the same destinations in a native HTML popover, including
 when JavaScript is delayed or disabled. The browser handles Tab order, Escape and light dismiss.
-With compact controls at narrow widths, the popover also shows the theme and language controls.
 Language is a real navigation link. The theme switch is reachable and needs JavaScript to act.
 Hydration hands an open popover to the dialog and retains the focused menu link when possible.
-Compact mode also keeps
-priority-1 links eligible below 375px when they fit, and keeps priority 2 from 500px because
-its controls are in the menu; priority 3 folds away below 1024px. Without `compactControls`,
-links fold away below 375px.
+Links fold away below 375px.
 
 `Wordmark` is the name plus accent dot with the `wordmarkHover` effects (`autoPlay` plays one on
 mount). `LanguageToggle` is a plain signpost link: one board per locale, linking to `href(next)`.
@@ -1423,20 +1397,14 @@ ListingFrame under their header, TerminalPanel and CodeBlock under their title b
 `tagline`, one labelled
 navigation per entry in `groups` (`navLabel` when the accessible name differs from the heading;
 `external` links open in a new tab with `rel="noopener noreferrer"`, and `me` adds `rel="me"` for
-the owner's own profiles; `after` adds controls inside the group), and a status row with
-optional `statusStart`, and, when `statusPrefix` is supplied, a live lamp (`liveLabel` for screen
-readers) and today's date. `edge` picks the top edge: `hazard`, the diagonal yellow and black
+the owner's own profiles; `after` adds controls inside the group), and an optional status row via
+`statusStart`. `edge` picks the top edge: `hazard`, the diagonal yellow and black
 `Separator variant="hazard"` strip (3px, full width), `street`, the default, one dashed road
 marking whose 20px dashes alternate yellow and white, edge to edge, with a hairline on the white
 dashes so they read on the light footer, or `none`, no edge, for quiet pages. Groups, links, the
 status row and `data-in-view` behave the same in every case. Pass `ProductBrand` through `brand` for a product's
-"yesid. | Product" mark. The self-made status pair (`statusPrefix` and `liveLabel`) is deprecated;
-use `statusStart` with a real source, subject and observation time, or omit both props.
-The date describes the visitor's day, not service health. Lamps stay still under the
-no-endless-decorative-loops policy. See [the migration](../../docs/migrations/footer-status.md). The status props form an all-or-nothing union: supply both
-`statusPrefix` and `liveLabel`, or omit both. This keeps every rendered lamp named for screen
-readers. `statusStart` is independent; without it or the status pair, the entire row is omitted.
-An empty string still opts into the status. `data-in-view`
+"yesid. | Product" mark. Use `statusStart` for a real source, subject and observation time, or
+omit it to omit the entire status row. `data-in-view`
 reports whether it is on screen. Below 640px, an existing balanced grid stays in use when it fits.
 Narrower footers can pair link groups when each has room for its labels, with the brand on its own
 first row.
@@ -1464,7 +1432,7 @@ the default text size from 320px) the heading steps down to 1.25rem so a long wo
 `@yesid/ui/layout` also exports the parts of a data page. `Surface` is the page column with the
 page gutter. `Masthead` heads a surface with an optional station `kicker`, a dotted `heading`
 (`dot={false}` drops the dot), optional `lede`, `meta` and body, and a hazard tape (`tape={false}`
-drops it, `tape="dimension"` draws the dimension line instead, D22); its `cornerMeta` snippet takes a `CornerMeta`. A task page starts with its heading: omit
+drops it, `tape="dimension"` draws the dimension line instead, D22); its `cornerMeta` snippet renders inside the header. A task page starts with its heading: omit
 `kicker`, and drop the tape. The masthead sets no fixed heights, so long French and Spanish
 headings wrap. `Breadcrumb` renders `items` (`{ name, href }`) as a navigation named
 `label`, with the last item as the current page, and nothing for fewer than two items; build the
@@ -1563,7 +1531,7 @@ available and keyboard-accessible in the header row above the compact rows.
 
 ## Status marks, route plates and charts
 
-From `@yesid/ui/brand`, `StatusMark` takes a `status` (`early`, `on_time`, `late`, `severe` or
+From `@yesid/ui/brand`, `StatusMark` takes a `status` (`early`, `on_time`, `late` or
 `unknown`), a localized `label` and optional `detail`. Its decorative shape and token colour
 support the visible label. `RoutePlate` takes a `code`, optional `size="lg"` and optional
 `scheduleOnly`. Pair a schedule-only plate with localized status text where the distinction
@@ -1672,8 +1640,7 @@ Also from `@yesid/ui/chart`:
 Import `statusGlyph` and `statusGlyphSvg` from `@yesid/ui/brand` or `@yesid/ui` to reuse
 the geometry shown by `StatusMark`. The first returns the path and view box. The second
 serializes a square SVG at a pixel size with a supplied ink and optional halo. Give a map
-using these marks its own accessible descriptions. The `severe` status remains available
-during deprecation. Use `late` when the product classifies the old severe case as late.
+using these marks its own accessible descriptions.
 
 Call `placeMapLabels({ bounds, labels, obstacles, gap })` with the map bounds and the measured
 panel rectangles plus any visible marks to avoid. Supply labels in priority order. Each label
@@ -1684,8 +1651,7 @@ positions.
 
 ## Site root and shared state
 
-`@yesid/ui/layout` exports `SiteRoot`, the app root. The expand-all control remembers one origin-wide choice for content sections. On mount SiteRoot adopts the theme the boot script applied and starts Lenis
-through `@yesid/motion`; it cleans up on unmount and renders no element of its own. Every in-house
+`@yesid/ui/layout` exports `SiteRoot`, the app root. The expand-all control remembers one origin-wide choice for content sections. On mount SiteRoot adopts the theme the boot script applied and renders no element of its own. Every in-house
 product shows the yesid dot in its browser tab. On load, `SiteRoot` calls `theme.init()`, which
 repaints every `link[rel="icon"]` with that mark in `--primary`, replacing the supplied href even
 without a theme change; later theme changes repaint it too. Props:
@@ -1697,9 +1663,6 @@ without a theme change; later theme changes repaint it too. Props:
   `PageSections`, `DetailFrame`, `ListingFrame`, and `ReadingFrame` also accept `family` to scope a
   single page or subtree inside another register (and `@yesid/ui/layout` exports `ProductFamily`,
   `provideProductFamily`, and `productFamily`). Explicit per-module props always win.
-- `smoothScroll` (default `true`): `false` leaves native scrolling.
-- `scroller`: `{ wrapper, content }` selectors for an element scroller. `content` must wrap the
-  whole scrolling flow. Omit it to scroll the window.
 - `lang`: the page's language. The server fills `<html lang>` (for example by replacing `%lang%`
   in `transformPageChunk`); `SiteRoot` keeps it current after client navigation.
 
@@ -1810,10 +1773,8 @@ while preserving its hover effect. It has no effect on a supplied `brand` snippe
 For the house-plus-product identity, pass `ProductBrand` (below) through this snippet.
 
 When the effective menu has no items, the menu button is omitted. `menuGroups` takes precedence
-when supplied, including empty groups. With no menu, `compactControls` keeps the controls in the
-pill so they stay reachable.
-The native compact popover before hydration has an 8px gap below the pill and the same visible
-control labels as the hydrated menu and the same toggle artwork. The menu button's
+when supplied, including empty groups.
+The native popover before hydration has an 8px gap below the pill. The menu button's
 focus outline follows its round corner shape.
 
 ### RailTitle (Experimental)
@@ -1972,7 +1933,7 @@ Opt-in. Put `.chrome-clearance` on the element that scrolls (normally `<html>` i
 - The section-jump controller subtracts the scroller's `scroll-padding-top`, so contents jumps still
   land on the 25% line the active-section observer reads.
 
-With an element scroller (`SiteRoot` `scroller`), put the class on that wrapper; the pill rules
+With a custom element scroller, put the class on that wrapper; the pill rules
 look for the pills inside it, so set `scroll-padding-bottom` yourself when the pills render outside.
 
 Table headers and cells use `word-break: normal` and `overflow-wrap: break-word`: ordinary

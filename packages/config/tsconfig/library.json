@@ -1,6 +1,9 @@
 {
-	"extends": "./base.json",
+	"$schema": "https://json.schemastore.org/tsconfig",
 	"compilerOptions": {
+		"moduleResolution": "bundler",
+		"skipLibCheck": true,
+		"strict": true,
 		"allowImportingTsExtensions": true,
 		"noEmit": true,
 		"target": "ES2022"
