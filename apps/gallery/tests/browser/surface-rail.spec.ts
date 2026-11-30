@@ -269,3 +269,37 @@ test('Controls show and hide without animation @motion', async ({ page }) => {
 	await expect(panel).toHaveCSS('transition-duration', '0s');
 	await expect(pill).toBeFocused();
 });
+
+test('slow-dragging a pill-backed Controls sheet to a capped ceiling lands on tall', async ({ page }) => {
+	await openLongReport(page);
+	// Cap --surface-rail-max-height below the uncapped mid/tall midpoint (0.78 * 844 = 658.3px).
+	await page.addStyleTag({
+		content: '[data-slot="surface-rail-mobile"] { --surface-rail-sheet-clearance: 132px !important; --chrome-offset: 132px !important; }',
+	});
+	const pill = page.locator('.surface-rail-pill');
+	const dialog = page.getByRole('dialog', { name: 'Controls' });
+	const handle = dialog.getByRole('slider', { name: 'Controls' });
+
+	await pill.click();
+	await expect(dialog).toHaveAttribute('data-detent', 'mid');
+	await expect.poll(async () => {
+		const [sheetBox, pillBox] = await Promise.all([dialog.boundingBox(), pill.boundingBox()]);
+		return pillBox!.y - sheetBox!.y - sheetBox!.height;
+	}).toBeCloseTo(4, 0);
+
+	const midBox = (await dialog.boundingBox())!;
+	const handleBox = (await handle.boundingBox())!;
+	const startX = handleBox.x + handleBox.width / 2;
+	const startY = handleBox.y + handleBox.height / 2;
+
+	// Drag slowly up to the 644px ceiling and settle so release velocity is 0 (no flick assist).
+	await page.mouse.move(startX, startY);
+	await page.mouse.down();
+	await page.mouse.move(startX, startY - 80, { steps: 10 });
+	await page.waitForTimeout(120);
+	await page.mouse.up();
+
+	await expect(dialog).toHaveAttribute('data-detent', 'tall');
+	await expect.poll(async () => (await dialog.boundingBox())!.height).toBeGreaterThan(midBox.height + 20);
+	expect((await dialog.boundingBox())!.height).toBeLessThan(844 * 0.78);
+});

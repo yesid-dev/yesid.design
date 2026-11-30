@@ -115,10 +115,17 @@
 
 	function readMaxSheetHeight(): number | undefined {
 		if (!railEl) return undefined;
-		const previous = railEl.style.maxHeight;
+		const prevTransitionProperty = railEl.style.transitionProperty;
+		const prevHeight = railEl.style.height;
+		const prevMaxHeight = railEl.style.maxHeight;
+		railEl.style.transitionProperty = 'transform, opacity';
+		railEl.style.height = 'var(--surface-rail-max-height)';
 		railEl.style.maxHeight = 'var(--surface-rail-max-height)';
-		const computed = Number.parseFloat(getComputedStyle(railEl).maxHeight);
-		railEl.style.maxHeight = previous;
+		const computed = Number.parseFloat(getComputedStyle(railEl).height);
+		railEl.style.height = prevHeight;
+		railEl.style.maxHeight = prevMaxHeight;
+		void getComputedStyle(railEl).height;
+		railEl.style.transitionProperty = prevTransitionProperty;
 		return Number.isFinite(computed) && computed > 0 ? computed : undefined;
 	}
 
