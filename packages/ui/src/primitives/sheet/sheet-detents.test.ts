@@ -46,3 +46,10 @@ it('does not announce controlled prop changes as user changes', async () => {
 	expect(screen.getByRole('slider').getAttribute('aria-valuetext')).toBe('Complet');
 	expect(changed).not.toHaveBeenCalled();
 });
+
+it('clamps detented bottom sheets to the dynamic viewport height instead of max-h-none', () => {
+	render(Fixture, { detent: 'peek' });
+	const dialog = screen.getByRole('dialog');
+	expect(dialog.className).toContain('max-h-dvh');
+	expect(dialog.className).not.toContain('max-h-none');
+});

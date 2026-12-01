@@ -98,4 +98,16 @@ describe('TocPill', () => {
 		expect(source).toContain(":global(html:has([data-slot='surface-rail-mobile'][data-open='true']) .toc-pill-container)");
 		expect(source).toContain(":global(html:has(.toc-pill-container):has([data-slot='surface-rail-mobile']:not([data-pill='false'])) .section-header)");
 	});
+
+	it('keeps lg:hidden free of unlayered display overrides on desktop viewports', async () => {
+		const { readFileSync } = await import('node:fs');
+		const { resolve } = await import('node:path');
+		const view = show();
+		const container = view.getByTestId('toc-pill');
+		expect(container.className).toContain('flex');
+		expect(container.className).toContain('lg:hidden');
+		const source = readFileSync(resolve(process.cwd(), 'src/brand/TocPill.svelte'), 'utf8');
+		const styleBlock = source.match(/\.toc-pill-container\s*\{[^}]*\}/)?.[0] ?? '';
+		expect(styleBlock).not.toMatch(/\bdisplay\s*:/);
+	});
 });

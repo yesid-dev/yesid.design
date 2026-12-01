@@ -130,10 +130,16 @@ describe('MapCameraControls', () => {
 		});
 
 		const group = view.getByRole('group', { name: 'Map camera' });
-		await fireEvent.click(within(group).getByRole('button', { name: 'Zoom in' }));
-		await fireEvent.click(within(group).getByRole('button', { name: 'Zoom out' }));
+		const zoomInBtn = within(group).getByRole('button', { name: 'Zoom in' });
+		const zoomOutBtn = within(group).getByRole('button', { name: 'Zoom out' });
+		expect(zoomInBtn.className).toContain('map-camera-icon-button');
+		expect(zoomInBtn.className).not.toContain('min-h-11');
+		expect(zoomOutBtn.className).toContain('map-camera-icon-button');
+		await fireEvent.click(zoomInBtn);
+		await fireEvent.click(zoomOutBtn);
 		const resetBtn = within(group).getByRole('button', { name: 'Reset view' });
 		expect(resetBtn.textContent).toContain('Reset view');
+		expect(resetBtn.className).not.toContain('map-camera-icon-button');
 		await fireEvent.click(resetBtn);
 
 		expect(onZoomIn).toHaveBeenCalledTimes(1);

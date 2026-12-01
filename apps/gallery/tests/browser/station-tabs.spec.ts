@@ -97,3 +97,11 @@ test('station signage respects theme, independent overrides and reduced motion @
 	await page.emulateMedia({ reducedMotion: 'reduce' });
 	await expect(inactive).toHaveCSS('transition-duration', '0s');
 });
+
+test('scoped consumer class overrides .station-tab min-height without specificity clash', async ({ page }) => {
+	await page.goto('/station-tabs');
+	await page.addStyleTag({ content: '.station-tab.consumer-scope { min-height: 65px; }' });
+	const link = page.getByRole('navigation', { name: 'Station pages' }).getByRole('link').first();
+	await link.evaluate((element) => element.classList.add('consumer-scope'));
+	await expect(link).toHaveCSS('min-height', '65px');
+});

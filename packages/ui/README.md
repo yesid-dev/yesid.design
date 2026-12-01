@@ -536,15 +536,15 @@ tokens. Without `children` the code shows as a plain, focusable `<pre>`.
 ### ConstructionProps and ConstructionGround
 
 `ConstructionGround` wraps `ConstructionProps` and owns the revealed ground above a footer. It
-grows smoothly from `0px` to `--size-construction-ground` (`240px`) on tablet/desktop and
-`--size-construction-ground-compact` (`100px`) at `<= 767px` (overridable via
-`--construction-ground-height` on an ancestor) as the props rise, pushing the footer cleanly with
-zero blank gap beforehand. Direct rAF-coalesced scroll sizing inside `contain: layout style` keeps
-scrolling smooth on low-end devices. Pointer presses on footer links never trigger a synchronous
-height jump; keyboard focus landing after the ground, `End`, and `PageDown` / `Space` within two
-screens still open synchronously via `flushSync`. Pass `layout`, `floodlight` and `lighting` to
-configure the artwork. Use `revealRoot` for a nested scroll viewport. `ConstructionGround` owns
-its scroll progress and does not accept `revealAt` or `progress`.
+reserves its full static height from first paint (`CLS = 0`) using `--size-construction-ground`
+(`240px`) on tablet/desktop and `--size-construction-ground-compact` (`100px`) at `<= 767px`
+(overridable via `--construction-ground-height` on an ancestor), anchoring its clipped stage flush
+on the top edge of the footer directly below. The `0` to `1` reveal starts when that footer top
+enters `95%` of the viewport and completes over
+`min(viewportHeight * 0.25, max(48, scrollBottom - footerTopDoc - viewportHeight * 0.05))`, with
+smooth `transform` and `opacity` easing under `prefers-reduced-motion: no-preference`. Pass
+`layout`, `floodlight` and `lighting` to configure the artwork. Use `revealRoot` for a nested scroll
+viewport. `ConstructionGround` owns its scroll progress and does not accept `revealAt` or `progress`.
 Use the optional `fixtures` snippet for stationary pieces such as a lit `ConstructionFloodlight`
 and its beam: they render on the same stage outside the moving props group, in a layer the size of
 the ground, and the ground clips them like the rest of the stage.

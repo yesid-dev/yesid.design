@@ -84,7 +84,7 @@
 			: sheetVariants({ side }),
 		'z-[calc(var(--z-index-sheet)+1)]',
 		showCloseButton && '[&_[data-slot=sheet-header]]:pr-12',
-		detents && 'max-h-none gap-0 overflow-hidden',
+		detents && 'max-h-dvh gap-0 overflow-hidden',
 		className,
 	));
 	$effect(() => {
