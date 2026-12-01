@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.72.0-rc.1
+## 0.72.0
 
 <!-- release-fragment: architecture-cleanup-consolidation -->
 - `@yesid/tokens` (minor), `@yesid/motion` (minor), `@yesid/gates` (minor), `@yesid/seo-kit` (patch), `@yesid/ui` (minor), `@yesid/analytics` (minor): Holistic architecture consolidation across `@yesid/*` packages (owner-approved removal baseline: `v0.71.0` commit `1dd2c07f`).
