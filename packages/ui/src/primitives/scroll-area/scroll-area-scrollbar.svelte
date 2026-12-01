@@ -27,6 +27,6 @@
 	     --primary is doctrine-compliant here. -->
 	<ScrollAreaPrimitive.Thumb
 		data-slot="scroll-area-thumb"
-		class="relative flex-1 rounded-full bg-primary/35"
+		class="relative flex-1 rounded-full bg-primary/70 transition-colors hover:bg-primary"
 	/>
 </ScrollAreaPrimitive.Scrollbar>
