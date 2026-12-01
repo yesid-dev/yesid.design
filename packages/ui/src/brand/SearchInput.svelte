@@ -63,7 +63,7 @@
 </script>
 
 {#snippet searchField()}
-<div class="relative w-full" data-slot="listing-search-field">
+<div class="relative" data-slot="listing-search-field">
 	<input
 		{...restProps}
 		bind:this={ref}

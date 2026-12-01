@@ -5005,6 +5005,7 @@ interface StampProps {
     late?: boolean;
     // (undocumented)
     paused?: boolean;
+    reserveHeight?: boolean;
     // (undocumented)
     updatedAt?: Date;
 }

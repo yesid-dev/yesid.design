@@ -6,6 +6,8 @@
 		agoLabel?: (seconds: number) => string;
 		late?: boolean;
 		paused?: boolean;
+		/** Reserve vertical height across ticking labels to prevent layout shift when wrapping. Set false for compact single-row strips. Defaults to true. */
+		reserveHeight?: boolean;
 	}
 </script>
 
@@ -16,7 +18,15 @@
 	// Sample the usual zero, singular, plural and upper-end age labels before the clock starts.
 	const sizingAges = [0, 1, 59, 60, 120, 3_599, 3_600, 7_200, 86_399, 86_400, 172_800, 604_799];
 
-	let { kind, label, updatedAt, agoLabel, late = false, paused = false }: StampProps = $props();
+	let {
+		kind,
+		label,
+		updatedAt,
+		agoLabel,
+		late = false,
+		paused = false,
+		reserveHeight = true,
+	}: StampProps = $props();
 	let mounted = $state(false);
 	const isPaused = $derived(kind === 'live' && paused);
 	const timestamp = $derived(updatedAt?.getTime() ?? Number.NaN);
@@ -36,7 +46,7 @@
 </script>
 
 <span class="stamp" data-slot="stamp" data-kind={kind} data-late={kind === 'live' && late && !isPaused}
-	data-paused={isPaused || undefined}>
+	data-paused={isPaused || undefined} data-reserve-height={reserveHeight ? undefined : 'false'}>
 	{#if isPaused}
 		<span class="stamp-pause" aria-hidden="true"></span>
 	{:else}
@@ -74,9 +84,9 @@
 		font-variant-numeric: tabular-nums;
 	}
 	.stamp-age > span { grid-area: 1 / 1; }
-	/* Reserve horizontal width across ticking labels without adding extra vertical rows when constrained. */
-	.stamp-age-size {
-		visibility: hidden;
+	/* Reserve horizontal width and (by default) wrapped height across ticking labels. */
+	.stamp-age-size { visibility: hidden; }
+	.stamp[data-reserve-height='false'] .stamp-age-size {
 		block-size: 0;
 		overflow: hidden;
 	}

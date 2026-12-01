@@ -28,6 +28,7 @@
 		agoLabel,
 		late = false,
 		paused = false,
+		reserveHeight = true,
 		detail,
 		hint,
 		trailing,
@@ -43,7 +44,7 @@
 	data-paused={kind === 'live' && paused ? 'true' : undefined}
 	title={hint}
 >
-	<Stamp {kind} {label} {updatedAt} {agoLabel} {late} {paused} />
+	<Stamp {kind} {label} {updatedAt} {agoLabel} {late} {paused} {reserveHeight} />
 	{#if detail}
 		<span class="freshness-stamp-detail" data-slot="freshness-stamp-detail">{detail}</span>
 	{/if}

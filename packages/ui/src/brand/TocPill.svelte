@@ -92,57 +92,61 @@
 		{/if}
 		<ChevronToggle open={drawerOpen} size="sm" direction="down" />
 	</button>
-</div>
 
-<Sheet bind:open={drawerOpen}>
-	<SheetContent
-		side="bottom"
-		closeLabel={closeAria}
-		class="toc-drawer max-h-[75dvh] gap-0 overflow-hidden p-0"
-		onOpenAutoFocus={(event) => {
-			const first = drawerBody?.querySelector<HTMLElement>('.toc-drawer-item');
-			if (first) {
+	<Sheet bind:open={drawerOpen}>
+		<SheetContent
+			side="bottom"
+			closeLabel={closeAria}
+			portalProps={{ disabled: true }}
+			preventScroll={false}
+			class="toc-drawer pointer-events-auto max-h-[75dvh] gap-0 overflow-hidden p-0 data-[state=closed]:animate-none data-[state=closed]:duration-0"
+			onOpenAutoFocus={(event) => {
+				const first = drawerBody?.querySelector<HTMLElement>('.toc-drawer-item');
+				if (first) {
+					event.preventDefault();
+					first.focus();
+				}
+			}}
+			onCloseAutoFocus={(event) => {
 				event.preventDefault();
-				first.focus();
-			}
-		}}
-		onCloseAutoFocus={(event) => {
-			event.preventDefault();
-			pillBtn?.focus({ preventScroll: true });
-		}}
-	>
-		<SheetTitle class="sr-only">{openAria}</SheetTitle>
-		<SheetBody bind:ref={drawerBody} class="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 pr-12">
-			<nav class="toc-drawer-nav flex flex-col gap-0.5" aria-label={openAria}>
-				{#each entries as entry (entry.id)}
-					<button
-						type="button"
-						class="tap-press toc-drawer-item"
-						class:active={activeId === entry.id}
-						aria-current={activeId === entry.id ? 'location' : undefined}
-						onclick={() => scrollTo(entry.id)}
-					>
-						<span class="toc-drawer-badge"
-							><TocBadge badge={entry.badge} iconClass="h-4 w-4 shrink-0 text-primary" /></span
-						>
-						<span class="toc-drawer-label">{entry.title}</span>
-					</button>
-					{#each entry.children as child (child.id)}
-						<button
-							type="button"
-							class="tap-press toc-drawer-item toc-drawer-sub"
-							class:active={activeId === child.id}
-							aria-current={activeId === child.id ? 'location' : undefined}
-							onclick={() => scrollTo(child.id)}
-						>
-							<span class="toc-drawer-label">{child.title}</span>
-						</button>
-					{/each}
-				{/each}
-			</nav>
-		</SheetBody>
-	</SheetContent>
-</Sheet>
+				pillBtn?.focus({ preventScroll: true });
+			}}
+		>
+			<SheetTitle class="sr-only">{openAria}</SheetTitle>
+			<SheetBody bind:ref={drawerBody} class="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 pr-12">
+				{#if drawerOpen}
+					<nav class="toc-drawer-nav flex flex-col gap-0.5" aria-label={openAria}>
+						{#each entries as entry (entry.id)}
+							<button
+								type="button"
+								class="tap-press toc-drawer-item"
+								class:active={activeId === entry.id}
+								aria-current={activeId === entry.id ? 'location' : undefined}
+								onclick={() => scrollTo(entry.id)}
+							>
+								<span class="toc-drawer-badge"
+									><TocBadge badge={entry.badge} iconClass="h-4 w-4 shrink-0 text-primary" /></span
+								>
+								<span class="toc-drawer-label">{entry.title}</span>
+							</button>
+							{#each entry.children as child (child.id)}
+								<button
+									type="button"
+									class="tap-press toc-drawer-item toc-drawer-sub"
+									class:active={activeId === child.id}
+									aria-current={activeId === child.id ? 'location' : undefined}
+									onclick={() => scrollTo(child.id)}
+								>
+									<span class="toc-drawer-label">{child.title}</span>
+								</button>
+							{/each}
+						{/each}
+					</nav>
+				{/if}
+			</SheetBody>
+		</SheetContent>
+	</Sheet>
+</div>
 
 <style>
 	/* Keeps headings landed by navigation clear of the pill. 1023.98px is below the desktop token. */
@@ -167,13 +171,20 @@
 
 	.toc-pill-container {
 		position: fixed;
+		inset-inline: 0;
 		bottom: calc(20px + env(safe-area-inset-bottom, 0px));
-		left: 50%;
-		transform: translateX(-50%);
 		z-index: var(--z-sheet);
+		display: flex;
+		justify-content: center;
+		pointer-events: none;
+	}
+
+	.toc-pill-container :global([data-slot='sheet-overlay']) {
+		pointer-events: auto;
 	}
 
 	.toc-pill {
+		pointer-events: auto;
 		display: flex;
 		align-items: center;
 		gap: 8px;

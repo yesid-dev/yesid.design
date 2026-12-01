@@ -51,6 +51,7 @@
 </script>
 
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { SvelteSet } from 'svelte/reactivity';
 	import { cn } from '../cn/index.js';
 	import { LoadingSpinner } from '../dashboard/index.js';
@@ -115,26 +116,37 @@
 	const isLoading = $derived(loading || registeredPending > 0 || isBusy);
 	const hasRetry = $derived(failed && Boolean(onRetry || childRetries.size > 0));
 
+	let lastScope: string | undefined;
+
 	$effect(() => {
-		void scope;
+		const currentScope = scope;
+		if (lastScope === undefined) {
+			lastScope = currentScope;
+			return;
+		}
+		if (currentScope === lastScope) return;
+		lastScope = currentScope;
 		slow = false;
 		finishedAfterSlow = false;
 		childFailed = false;
 	});
 
 	$effect(() => {
-		if (!isLoading) {
-			if (slow) {
-				finishedAfterSlow = !failed && !childFailed;
+		const active = isLoading;
+		const hasFailed = failed;
+		const hasChildFailed = childFailed;
+		const delay = Math.max(0, slowAfterMs);
+		if (!active) {
+			if (untrack(() => slow)) {
+				finishedAfterSlow = !hasFailed && !hasChildFailed;
 				slow = false;
-			} else if (failed) {
+			} else if (hasFailed) {
 				finishedAfterSlow = false;
 			}
 			return;
 		}
 		finishedAfterSlow = false;
-		if (slow) return;
-		const delay = Math.max(0, slowAfterMs);
+		if (untrack(() => slow)) return;
 		if (delay === 0) {
 			slow = true;
 			return;
