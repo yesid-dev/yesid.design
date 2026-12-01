@@ -1,5 +1,4 @@
 export const copy = {
-	breadcrumb: 'Breadcrumb',
 	rail: { label: 'View', open: 'Open view controls', close: 'Close view controls' },
 	search: 'Find a stop',
 	grain: 'Grain',
@@ -7,12 +6,6 @@ export const copy = {
 	summary: 'Summary',
 	noMatch: 'No departures match these filters',
 } as const;
-
-export const trail = [
-	{ name: 'Home', href: '/' },
-	{ name: 'Lines', href: '/listing-frame' },
-	{ name: 'Line 24', href: '/data-page' },
-];
 
 export const statuses = [
 	{ key: 'on-time', label: 'On time' },

@@ -1,5 +1,5 @@
 /* Opt in after base.css. State belongs to the caller or bits-ui, never this module. */
-.station-tabs {
+:is(.station-tabs, [data-slot='tabs-list'][data-variant='station']) {
 	display: flex;
 	width: 100%;
 	align-items: center;
@@ -11,7 +11,7 @@
 	box-shadow: none;
 }
 
-.station-tab {
+:is(.station-tab, [data-slot='tabs-list'][data-variant='station'] [data-slot='tabs-trigger']) {
 	position: relative;
 	display: inline-flex;
 	flex: 1 0 max-content;
@@ -39,34 +39,34 @@
 }
 
 /* Suppress the generic Tabs line marker: signage uses its own border. */
-.station-tab::after {
+:is(.station-tab, [data-slot='tabs-list'][data-variant='station'] [data-slot='tabs-trigger'])::after {
 	display: none;
 }
 
-.station-tab:is([data-state='active'], [aria-current='page']) {
+:is(.station-tab, [data-slot='tabs-list'][data-variant='station'] [data-slot='tabs-trigger']):is([data-state='active'], [aria-current='page']) {
 	background: var(--signage-bg);
 	color: var(--signage-text);
 	border-bottom-color: var(--signage-text);
 	font-weight: var(--station-tab-active-weight, 700);
 }
 
-.station-tab:not([data-state='active'], [aria-current='page']):hover {
+:is(.station-tab, [data-slot='tabs-list'][data-variant='station'] [data-slot='tabs-trigger']):not([data-state='active'], [aria-current='page']):hover {
 	border-bottom-color: var(--station-tab-hover-rule-color, currentColor);
 }
 
-.station-tab:focus-visible {
+:is(.station-tab, [data-slot='tabs-list'][data-variant='station'] [data-slot='tabs-trigger']):focus-visible {
 	outline: 2px solid currentColor;
 	outline-offset: -2px;
 	border-radius: var(--radius-sm);
 }
 
-.station-tab:is(:disabled, [aria-disabled='true']) {
+:is(.station-tab, [data-slot='tabs-list'][data-variant='station'] [data-slot='tabs-trigger']):is(:disabled, [aria-disabled='true']) {
 	pointer-events: none;
 	opacity: 0.5;
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.station-tab {
+	:is(.station-tab, [data-slot='tabs-list'][data-variant='station'] [data-slot='tabs-trigger']) {
 		transition: none;
 	}
 }

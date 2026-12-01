@@ -62,11 +62,11 @@
 - `svelte` → `./src/primitives/footer/index.ts`
 - `default` → `./src/primitives/footer/index.ts`
 
-### `./resizable`
+### `./input`
 
-- `types` → `./src/primitives/resizable/index.ts`
-- `svelte` → `./src/primitives/resizable/index.ts`
-- `default` → `./src/primitives/resizable/index.ts`
+- `types` → `./src/primitives/input/index.ts`
+- `svelte` → `./src/primitives/input/index.ts`
+- `default` → `./src/primitives/input/index.ts`
 
 ### `./scroll-area`
 
@@ -152,6 +152,22 @@
 - `svelte` → `./src/chart/index.ts`
 - `default` → `./src/chart/index.ts`
 
+### `./chart/severity-scale.css`
+
+- `default` → `./src/chart/severity-scale.css`
+
+### `./dashboard`
+
+- `types` → `./src/dashboard/index.ts`
+- `svelte` → `./src/dashboard/index.ts`
+- `default` → `./src/dashboard/index.ts`
+
+### `./reporting`
+
+- `types` → `./src/reporting/index.ts`
+- `svelte` → `./src/reporting/index.ts`
+- `default` → `./src/reporting/index.ts`
+
 ### `./station-tabs.css`
 
 - `default` → `./station-tabs.css`
@@ -170,7 +186,8 @@
 
 ## Direct public assets
 
-- `./station-tabs.css` — direct asset `./station-tabs.css` (`default`), sha256 `00af002eb573b00f418b0d9bc9c8755cf8e07a64a51fdfcda8e6a60e9ca7b0d4`
+- `./chart/severity-scale.css` — direct asset `./src/chart/severity-scale.css` (`default`), sha256 `f91c4060a06b1b15737345ae117c4b677db59050d3f09e2379ccba76f3da175f`
+- `./station-tabs.css` — direct asset `./station-tabs.css` (`default`), sha256 `7d61e84b03bfb470d2ec743705c586cf9a6d2552f7166491c8cfeb9d0a524ce0`
 - `./article-body.css` — direct asset `./article-body.css` (`default`), sha256 `d1f695dcc99c6631c7fdacdb8f9f31e77c4d74db03d1c4260e312d8e5dd9b753`
 - `./base.css` — direct asset `./base.css` (`default`), sha256 `03f041f3449c4608c4a92a8045b0f1f60d1995ab374dccbb44f6fe37d9a164e9`
 - `./boot.json` — direct asset `./src/head/boot.json` (`default`), sha256 `ee6082ae88a0b60ccd33c026a8d952ec00922b7869773a3e8573244af3fa60e0`
@@ -187,7 +204,7 @@
 - `PrimitivesCollapsible` → `./src/primitives/collapsible/index.ts` (`./collapsible`)
 - `PrimitivesCombobox` → `./src/primitives/combobox/index.ts` (`./combobox`)
 - `PrimitivesFooter` → `./src/primitives/footer/index.ts` (`./footer`)
-- `PrimitivesResizable` → `./src/primitives/resizable/index.ts` (`./resizable`)
+- `PrimitivesInput` → `./src/primitives/input/index.ts` (`./input`)
 - `PrimitivesScrollArea` → `./src/primitives/scroll-area/index.ts` (`./scroll-area`)
 - `PrimitivesSeparator` → `./src/primitives/separator/index.ts` (`./separator`)
 - `PrimitivesSheet` → `./src/primitives/sheet/index.ts` (`./sheet`)
@@ -202,6 +219,8 @@
 - `Table` → `./src/table/index.ts` (`./table`)
 - `Map` → `./src/map/index.ts` (`./map`)
 - `Chart` → `./src/chart/index.ts` (`./chart`)
+- `Dashboard` → `./src/dashboard/index.ts` (`./dashboard`)
+- `Reporting` → `./src/reporting/index.ts` (`./reporting`)
 
 ## API Report File for "@yesid/ui"
 
@@ -219,11 +238,13 @@ import { Dialog } from 'bits-ui';
 import type { HTMLAnchorAttributes } from 'svelte/elements';
 import type { HTMLAttributes } from 'svelte/elements';
 import type { HTMLButtonAttributes } from 'svelte/elements';
+import type { HTMLFieldsetAttributes } from 'svelte/elements';
 import type { HTMLInputAttributes } from 'svelte/elements';
+import type { HTMLSelectAttributes } from 'svelte/elements';
+import type { HTMLTextareaAttributes } from 'svelte/elements';
 import { MediaQuery } from 'svelte/reactivity';
-import { Pane } from 'paneforge';
+import type { Popover as Popover_2 } from 'bits-ui';
 import { PortalProps } from 'bits-ui';
-import * as ResizablePrimitive from 'paneforge';
 import { ScrollArea as ScrollArea_2 } from 'bits-ui';
 import type { Separator } from 'bits-ui';
 import type { ShareCopySelection } from '@yesid/seo-kit/share-copy';
@@ -248,12 +269,7 @@ type $$ComponentProps_2 = {
 };
 
 // @public (undocumented)
-type $$ComponentProps_3 = BlueprintProps & {
-    operator?: string;
-};
-
-// @public (undocumented)
-type $$ComponentProps_4 = WithElementRef<HTMLAttributes<HTMLDivElement>> & {
+type $$ComponentProps_3 = WithElementRef<HTMLAttributes<HTMLDivElement>> & {
     size?: 'default' | 'sm';
     interactive?: boolean;
     edge?: 'brand' | 'neutral';
@@ -262,17 +278,7 @@ type $$ComponentProps_4 = WithElementRef<HTMLAttributes<HTMLDivElement>> & {
 };
 
 // @public (undocumented)
-type $$ComponentProps_5 = ResizablePrimitive.PaneGroupProps & {
-    this?: ResizablePrimitive.PaneGroup;
-};
-
-// @public (undocumented)
-type $$ComponentProps_6 = WithoutChildrenOrChild<ResizablePrimitive.PaneResizerProps> & {
-    withHandle?: boolean;
-};
-
-// @public (undocumented)
-type $$ComponentProps_7 = WithoutChild<ScrollArea_2.RootProps> & {
+type $$ComponentProps_4 = WithoutChild<ScrollArea_2.RootProps> & {
     orientation?: 'vertical' | 'horizontal' | 'both' | undefined;
     scrollbarXClasses?: string | undefined;
     scrollbarYClasses?: string | undefined;
@@ -280,7 +286,7 @@ type $$ComponentProps_7 = WithoutChild<ScrollArea_2.RootProps> & {
 };
 
 // @public (undocumented)
-type $$ComponentProps_8 = Tabs_2.ListProps & {
+type $$ComponentProps_5 = Tabs_2.ListProps & {
     variant?: TabsListVariant;
 };
 
@@ -309,6 +315,18 @@ interface $$IsomorphicComponent_2 {
 }
 
 // @public (undocumented)
+interface $$IsomorphicComponent_3 {
+    // (undocumented)
+    <T = unknown>(internal: unknown, props: ReturnType<__sveltets_Render_3<T>['props']> & {}): ReturnType<__sveltets_Render_3<T>['exports']>;
+    // (undocumented)
+    new <T = unknown>(options: ComponentConstructorOptions<ReturnType<__sveltets_Render_3<T>['props']>>): SvelteComponent<ReturnType<__sveltets_Render_3<T>['props']>, ReturnType<__sveltets_Render_3<T>['events']>, ReturnType<__sveltets_Render_3<T>['slots']>> & {
+        $$bindings?: ReturnType<__sveltets_Render_3<T>['bindings']>;
+    } & ReturnType<__sveltets_Render_3<T>['exports']>;
+    // (undocumented)
+    z_$$bindings?: ReturnType<__sveltets_Render_3<any>['bindings']>;
+}
+
+// @public (undocumented)
 function $$render<K extends string = string>(): {
     props: SegmentedChoiceProps<K>;
     exports: {};
@@ -320,6 +338,15 @@ function $$render<K extends string = string>(): {
 // @public (undocumented)
 function $$render_2<T>(): {
     props: DataTableProps<T>;
+    exports: {};
+    bindings: "";
+    slots: {};
+    events: {};
+};
+
+// @public (undocumented)
+function $$render_3<T = unknown>(): {
+    props: ResourceBoundaryProps<T>;
     exports: {};
     bindings: "";
     slots: {};
@@ -353,6 +380,85 @@ class __sveltets_Render_2<T> {
     // (undocumented)
     slots(): ReturnType<typeof $$render_2<T>>['slots'];
 }
+
+// @public (undocumented)
+class __sveltets_Render_3<T = unknown> {
+    // (undocumented)
+    bindings(): "";
+    // (undocumented)
+    events(): ReturnType<typeof $$render_3<T>>['events'];
+    // (undocumented)
+    exports(): {};
+    // (undocumented)
+    props(): ReturnType<typeof $$render_3<T>>['props'];
+    // (undocumented)
+    slots(): ReturnType<typeof $$render_3<T>>['slots'];
+}
+
+// @public (undocumented)
+const AboutFigures: Component<AboutFiguresProps, {}, "">;
+
+// @public (undocumented)
+type AboutFigures = ReturnType<typeof AboutFigures>;
+
+// @public (undocumented)
+interface AboutFiguresField {
+    key: string;
+    label: string;
+    link?: AboutFiguresLink;
+    links?: readonly AboutFiguresLink[];
+    text: string | null;
+    waitingLines?: number;
+}
+
+// @public (undocumented)
+type AboutFiguresLayout = 'grid' | 'rail';
+
+// @public (undocumented)
+interface AboutFiguresLink {
+    // (undocumented)
+    href: string;
+    // (undocumented)
+    label: string;
+}
+
+// @public (undocumented)
+interface AboutFiguresProps {
+    // (undocumented)
+    class?: string;
+    compact?: boolean;
+    compactPrint?: boolean;
+    edge?: ReportCardEdge;
+    fields: readonly AboutFiguresField[];
+    interactive?: boolean;
+    layout?: AboutFiguresLayout;
+    title: string;
+    titleLevel?: 2 | 3;
+}
+
+// @public (undocumented)
+const AbsentValue: Component<AbsentValueProps, {}, "">;
+
+// @public (undocumented)
+type AbsentValue = ReturnType<typeof AbsentValue>;
+
+// @public (undocumented)
+interface AbsentValueProps {
+    // (undocumented)
+    class?: string;
+    disclosure?: boolean;
+    explanation?: string;
+    glyph?: string;
+    label: string;
+    tone?: AbsentValueTone;
+    variant?: AbsentValueVariant;
+}
+
+// @public (undocumented)
+type AbsentValueTone = 'neutral' | 'muted' | 'warning';
+
+// @public (undocumented)
+type AbsentValueVariant = 'inline' | 'row' | 'block' | 'compact';
 
 // @public (undocumented)
 const ActionBar: Component<ActionBarProps, {}, "">;
@@ -642,12 +748,6 @@ interface BandBarProps {
 }
 
 // @public (undocumented)
-const BlueprintAccessibleBusCurbSection: Component<BlueprintProps, {}, "">;
-
-// @public (undocumented)
-type BlueprintAccessibleBusCurbSection = ReturnType<typeof BlueprintAccessibleBusCurbSection>;
-
-// @public (undocumented)
 const BlueprintAzurBogie: Component<BlueprintProps, {}, "">;
 
 // @public (undocumented)
@@ -682,12 +782,6 @@ const BlueprintBridge: Component<BlueprintProps, {}, "">;
 
 // @public (undocumented)
 type BlueprintBridge = ReturnType<typeof BlueprintBridge>;
-
-// @public (undocumented)
-const BlueprintBusSide: Component<$$ComponentProps_3, {}, "">;
-
-// @public (undocumented)
-type BlueprintBusSide = ReturnType<typeof BlueprintBusSide>;
 
 // @public (undocumented)
 const BlueprintCatenary: Component<BlueprintProps, {}, "">;
@@ -756,22 +850,10 @@ const BlueprintGeology: Component<BlueprintProps, {}, "">;
 type BlueprintGeology = ReturnType<typeof BlueprintGeology>;
 
 // @public (undocumented)
-const BlueprintGlassShelter: Component<BlueprintProps, {}, "">;
-
-// @public (undocumented)
-type BlueprintGlassShelter = ReturnType<typeof BlueprintGlassShelter>;
-
-// @public (undocumented)
 const BlueprintGroutInjection: Component<BlueprintProps, {}, "">;
 
 // @public (undocumented)
 type BlueprintGroutInjection = ReturnType<typeof BlueprintGroutInjection>;
-
-// @public (undocumented)
-const BlueprintHeatedGlassShelterSection: Component<BlueprintProps, {}, "">;
-
-// @public (undocumented)
-type BlueprintHeatedGlassShelterSection = ReturnType<typeof BlueprintHeatedGlassShelterSection>;
 
 // @public (undocumented)
 const BlueprintInterfaceSuite: Component<BlueprintProps, {}, "">;
@@ -780,28 +862,10 @@ const BlueprintInterfaceSuite: Component<BlueprintProps, {}, "">;
 type BlueprintInterfaceSuite = ReturnType<typeof BlueprintInterfaceSuite>;
 
 // @public (undocumented)
-const BlueprintMetroPlatformCirculationPlan: Component<BlueprintProps, {}, "">;
-
-// @public (undocumented)
-type BlueprintMetroPlatformCirculationPlan = ReturnType<typeof BlueprintMetroPlatformCirculationPlan>;
-
-// @public (undocumented)
 const BlueprintMr73Side: Component<BlueprintProps, {}, "">;
 
 // @public (undocumented)
 type BlueprintMr73Side = ReturnType<typeof BlueprintMr73Side>;
-
-// @public (undocumented)
-const BlueprintPantographOverheadEquipment: Component<BlueprintProps, {}, "">;
-
-// @public (undocumented)
-type BlueprintPantographOverheadEquipment = ReturnType<typeof BlueprintPantographOverheadEquipment>;
-
-// @public (undocumented)
-const BlueprintPassengerInformationEquipment: Component<BlueprintProps, {}, "">;
-
-// @public (undocumented)
-type BlueprintPassengerInformationEquipment = ReturnType<typeof BlueprintPassengerInformationEquipment>;
 
 // @public
 type BlueprintProps = {
@@ -810,22 +874,14 @@ type BlueprintProps = {
     [key: string]: unknown;
 };
 
-// @public (undocumented)
-const BlueprintRailGaugeSection: Component<BlueprintProps, {}, "">;
-
-// @public (undocumented)
-type BlueprintRailGaugeSection = ReturnType<typeof BlueprintRailGaugeSection>;
-
 declare namespace Blueprints {
     export {
-        BlueprintAccessibleBusCurbSection,
         BlueprintAzurBogie,
         BlueprintAzurCross,
         BlueprintAzurFront,
         BlueprintAzurSide,
         BlueprintAzurTop,
         BlueprintBridge,
-        BlueprintBusSide,
         BlueprintCatenary,
         BlueprintCodeSystem,
         BlueprintDataPipeline,
@@ -837,26 +893,15 @@ declare namespace Blueprints {
         BlueprintDetailWindow,
         BlueprintErector,
         BlueprintGeology,
-        BlueprintGlassShelter,
         BlueprintGroutInjection,
-        BlueprintHeatedGlassShelterSection,
         BlueprintInterfaceSuite,
-        BlueprintMetroPlatformCirculationPlan,
         BlueprintMr73Side,
-        BlueprintPantographOverheadEquipment,
-        BlueprintPassengerInformationEquipment,
-        BlueprintRailGaugeSection,
         BlueprintSignal,
-        BlueprintSignallingCommunicationsEquipment,
-        BlueprintSimpleShelter,
         BlueprintStationSection,
-        BlueprintStopPlan,
-        BlueprintStopPost,
         BlueprintTBM,
         BlueprintTrackPlan,
         BlueprintTransitRoute,
         BlueprintTunnelSection,
-        BlueprintTurnoutCrossoverPlan,
         BlueprintVentShaft,
         BlueprintProps
     }
@@ -884,34 +929,10 @@ const BlueprintSignal: Component<BlueprintProps, {}, "">;
 type BlueprintSignal = ReturnType<typeof BlueprintSignal>;
 
 // @public (undocumented)
-const BlueprintSignallingCommunicationsEquipment: Component<BlueprintProps, {}, "">;
-
-// @public (undocumented)
-type BlueprintSignallingCommunicationsEquipment = ReturnType<typeof BlueprintSignallingCommunicationsEquipment>;
-
-// @public (undocumented)
-const BlueprintSimpleShelter: Component<BlueprintProps, {}, "">;
-
-// @public (undocumented)
-type BlueprintSimpleShelter = ReturnType<typeof BlueprintSimpleShelter>;
-
-// @public (undocumented)
 const BlueprintStationSection: Component<BlueprintProps, {}, "">;
 
 // @public (undocumented)
 type BlueprintStationSection = ReturnType<typeof BlueprintStationSection>;
-
-// @public (undocumented)
-const BlueprintStopPlan: Component<BlueprintProps, {}, "">;
-
-// @public (undocumented)
-type BlueprintStopPlan = ReturnType<typeof BlueprintStopPlan>;
-
-// @public (undocumented)
-const BlueprintStopPost: Component<BlueprintProps, {}, "">;
-
-// @public (undocumented)
-type BlueprintStopPost = ReturnType<typeof BlueprintStopPost>;
 
 // @public (undocumented)
 const BlueprintTBM: Component<BlueprintProps, {}, "">;
@@ -936,12 +957,6 @@ const BlueprintTunnelSection: Component<BlueprintProps, {}, "">;
 
 // @public (undocumented)
 type BlueprintTunnelSection = ReturnType<typeof BlueprintTunnelSection>;
-
-// @public (undocumented)
-const BlueprintTurnoutCrossoverPlan: Component<BlueprintProps, {}, "">;
-
-// @public (undocumented)
-type BlueprintTurnoutCrossoverPlan = ReturnType<typeof BlueprintTurnoutCrossoverPlan>;
 
 // @public (undocumented)
 const BlueprintVentShaft: Component<BlueprintProps, {}, "">;
@@ -1067,30 +1082,6 @@ declare namespace Brand {
 }
 
 // @public (undocumented)
-const Breadcrumb: Component<BreadcrumbProps, {}, "">;
-
-// @public (undocumented)
-type Breadcrumb = ReturnType<typeof Breadcrumb>;
-
-// @public (undocumented)
-interface BreadcrumbItem {
-    // (undocumented)
-    href: string;
-    // (undocumented)
-    name: string;
-}
-
-// @public (undocumented)
-interface BreadcrumbProps {
-    // (undocumented)
-    class?: string;
-    // (undocumented)
-    items: readonly BreadcrumbItem[];
-    // (undocumented)
-    label: string;
-}
-
-// @public (undocumented)
 const Button: Component<ButtonProps, {}, "ref">;
 
 // @public (undocumented)
@@ -1178,7 +1169,7 @@ cta: string;
 }, undefined, "rounded-lg border border-transparent bg-clip-padding text-sm font-medium active:not-aria-[haspopup]:translate-y-px [&_svg:not([class*='size-'])]:size-4 group/button inline-flex shrink-0 items-center justify-center whitespace-nowrap transition-[color,background-color,border-color,box-shadow,translate] select-none disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0", unknown, unknown, undefined>>;
 
 // @public (undocumented)
-const Card: Component<$$ComponentProps_4, {}, "ref">;
+const Card: Component<$$ComponentProps_3, {}, "ref">;
 
 // @public (undocumented)
 type Card = ReturnType<typeof Card>;
@@ -1211,8 +1202,29 @@ declare namespace Chart {
         StopLadder,
         StopLadderProps,
         StopLadderStop,
+        ChartTooltip,
+        ChartTooltipProps,
+        ChartTooltipRow,
+        ChartTooltipSide,
+        ChartDetails,
+        ChartDetailAction,
+        ChartDetailReading,
+        ChartDetailRow,
+        ChartDetailsProps,
+        SeverityHourGrid,
+        SEVERITY_LEVELS,
+        severityStep,
+        SeverityHourGridProps,
+        SeverityLevel,
         ChartPlot,
-        ChartPoint
+        ChartPoint,
+        placeFloatingSurface,
+        FloatingAnchor,
+        FloatingPlacementInput,
+        FloatingPlacementResult,
+        FloatingPointAnchor,
+        FloatingRect,
+        FloatingSide
     }
 }
 
@@ -1249,6 +1261,61 @@ interface ChartBarSeriesProps {
     plot: ChartPlot;
     // (undocumented)
     points: readonly ChartPoint[];
+}
+
+// @public (undocumented)
+interface ChartDetailAction {
+    // (undocumented)
+    ariaLabel?: string;
+    // (undocumented)
+    href: string;
+    // (undocumented)
+    label: string;
+}
+
+// @public (undocumented)
+interface ChartDetailReading {
+    // (undocumented)
+    action?: ChartDetailAction;
+    // (undocumented)
+    heading: string;
+    // (undocumented)
+    key: string;
+    // (undocumented)
+    meta?: string;
+    // (undocumented)
+    rows: readonly ChartDetailRow[];
+}
+
+// @public (undocumented)
+interface ChartDetailRow {
+    // (undocumented)
+    colorVar?: string;
+    // (undocumented)
+    label: string;
+    // (undocumented)
+    value: string;
+}
+
+// @public (undocumented)
+const ChartDetails: Component<ChartDetailsProps, {}, "">;
+
+// @public (undocumented)
+type ChartDetails = ReturnType<typeof ChartDetails>;
+
+// @public (undocumented)
+interface ChartDetailsProps extends Omit<HTMLAttributes<HTMLDivElement>, 'children'> {
+    action?: ChartDetailAction;
+    children?: Snippet;
+    // (undocumented)
+    class?: string;
+    heading?: string;
+    label?: string;
+    meta?: string;
+    readings?: readonly ChartDetailReading[];
+    rows?: readonly ChartDetailRow[];
+    suspended?: boolean;
+    targets?: string;
 }
 
 // @public (undocumented)
@@ -1346,6 +1413,61 @@ interface ChartTick {
 }
 
 // @public (undocumented)
+const ChartTooltip: Component<ChartTooltipProps, {}, "">;
+
+// @public (undocumented)
+type ChartTooltip = ReturnType<typeof ChartTooltip>;
+
+// @public (undocumented)
+interface ChartTooltipProps extends Omit<HTMLAttributes<HTMLDivElement>, 'children'> {
+    anchorRadius?: number;
+    anchorRect?: FloatingRect | null;
+    // (undocumented)
+    children: Snippet;
+    // (undocumented)
+    class?: string;
+    gap?: number;
+    heading?: string;
+    id: string;
+    obstacles?: readonly FloatingRect[];
+    open: boolean;
+    rows: readonly ChartTooltipRow[];
+    side?: ChartTooltipSide;
+    xPct: number;
+    yPct: number;
+}
+
+// @public (undocumented)
+interface ChartTooltipRow {
+    // (undocumented)
+    colorVar?: string;
+    // (undocumented)
+    label: string;
+    // (undocumented)
+    value: string;
+}
+
+// @public (undocumented)
+type ChartTooltipSide = FloatingSide;
+
+// @public (undocumented)
+const CheckboxRow: Component<CheckboxRowProps, {}, "checked">;
+
+// @public (undocumented)
+type CheckboxRow = ReturnType<typeof CheckboxRow>;
+
+// @public (undocumented)
+interface CheckboxRowProps extends Omit<HTMLButtonAttributes, 'children' | 'role' | 'aria-checked'> {
+    checked: boolean;
+    children?: Snippet;
+    // (undocumented)
+    class?: string;
+    label?: string;
+    meta?: string;
+    onCheckedChange?: (checked: boolean) => void;
+}
+
+// @public (undocumented)
 const ChevronToggle: Component<ChevronToggleProps, {}, "">;
 
 // @public (undocumented)
@@ -1358,6 +1480,33 @@ type ChevronToggleProps = Omit<SVGAttributes<SVGSVGElement>, 'children' | 'class
     direction?: 'right' | 'down';
     class?: string;
 };
+
+// @public (undocumented)
+interface CitationPart {
+    // (undocumented)
+    address: boolean;
+    // (undocumented)
+    text: string;
+}
+
+// @public (undocumented)
+const CiteBlock: Component<CiteBlockProps, {}, "">;
+
+// @public (undocumented)
+type CiteBlock = ReturnType<typeof CiteBlock>;
+
+// @public (undocumented)
+interface CiteBlockProps {
+    announcement?: string;
+    // (undocumented)
+    class?: string;
+    copiedLabel: string;
+    copyLabel: string;
+    failedLabel?: string;
+    fallbackLabel?: string;
+    onCopy?: (result: CopyButtonResult) => void;
+    text: string;
+}
 
 // @public (undocumented)
 const clock: ClockStore;
@@ -1682,6 +1831,87 @@ type CustomSeparatorElementProps = WithElementRef<Omit<HTMLAttributes<HTMLDivEle
     decorative?: never;
 };
 
+declare namespace Dashboard {
+    export {
+        LoadingSpinner,
+        LoadingSpinnerProps,
+        LoadingSpinnerSize,
+        AbsentValue,
+        AbsentValueProps,
+        AbsentValueTone,
+        AbsentValueVariant,
+        MaybeValue,
+        MaybeValueProps,
+        EdgeState,
+        EdgeStateKind,
+        EdgeStateLayout,
+        EdgeStatePresentation,
+        EdgeStateProps,
+        ResourceBoundary,
+        ResourceBoundaryProps,
+        ResourceBoundaryStatus,
+        FreshnessStamp,
+        FreshnessStampProps,
+        CheckboxRow,
+        CheckboxRowProps,
+        SwitchRow,
+        SwitchRowProps,
+        LivePauseSwitch,
+        LivePauseSwitchLabels,
+        LivePauseSwitchProps,
+        RefreshButton,
+        RefreshButtonLabels,
+        RefreshButtonProps,
+        RightPanel,
+        RightPanelLabels,
+        RightPanelProps,
+        ScrollCue,
+        ScrollCueProps,
+        TypedInfoCard,
+        TypedInfoCardKind,
+        TypedInfoCardProps,
+        AppFrame,
+        ControlsRail,
+        DashboardGrid,
+        DateRangePicker,
+        NetworkPicker,
+        Surface,
+        SurfaceRail,
+        AppFrameProps,
+        ControlsRailProps,
+        DashboardGridProps,
+        DateRange,
+        DateRangePickerLabels,
+        DateRangePickerProps,
+        DateRangePreset,
+        DateRangeSelection,
+        NetworkOption,
+        NetworkPickerProps,
+        SurfaceProps,
+        SurfaceRailContext,
+        SurfaceRailDetent,
+        SurfaceRailPresentation,
+        SurfaceRailProps,
+        FilterGroup,
+        FilterSection,
+        FilterSummary,
+        SegmentedChoice,
+        ToggleChip,
+        filterCountText,
+        FilterGroupItem,
+        FilterGroupProps,
+        FilterSectionProps,
+        FilterSummaryProps,
+        SegmentedChoiceOption,
+        SegmentedChoiceProps,
+        StampProps,
+        ToggleChipProps,
+        StateNoticePresentation,
+        StateNoticeTone,
+        SwitchProps
+    }
+}
+
 // @public (undocumented)
 const DashboardGrid: Component<DashboardGridProps, {}, "">;
 
@@ -1945,6 +2175,43 @@ type DetailFrameToc = {
 });
 
 // @public (undocumented)
+const EdgeState: Component<EdgeStateProps, {}, "detailsOpen">;
+
+// @public (undocumented)
+type EdgeState = ReturnType<typeof EdgeState>;
+
+// @public (undocumented)
+type EdgeStateKind = 'loading' | 'empty' | 'error' | 'offline' | 'partial';
+
+// @public (undocumented)
+type EdgeStateLayout = 'mobile' | 'desktop';
+
+// @public (undocumented)
+type EdgeStatePresentation = Exclude<StateNoticePresentation, 'pill'>;
+
+// @public (undocumented)
+interface EdgeStateProps {
+    action?: Snippet;
+    body?: string;
+    // (undocumented)
+    class?: string;
+    detailLabel?: string;
+    details?: string | Snippet;
+    detailsOpen?: boolean;
+    glyph?: string;
+    kind: EdgeStateKind;
+    layout?: EdgeStateLayout;
+    meta?: Snippet;
+    metaText?: string;
+    onRetry?: () => void;
+    presentation?: EdgeStatePresentation;
+    retryLabel?: string;
+    skeletonDelayMs?: number;
+    title: string;
+    tone?: StateNoticeTone;
+}
+
+// @public (undocumented)
 const ErrorIllustration: Component<ErrorIllustrationProps, {}, "">;
 
 // @public (undocumented)
@@ -1993,6 +2260,45 @@ interface ErrorPageProps {
     tape?: boolean | 'dimension';
 }
 
+// @public (undocumented)
+const FactList: Component<FactListProps, {}, "">;
+
+// @public (undocumented)
+type FactList = ReturnType<typeof FactList>;
+
+// @public (undocumented)
+interface FactListProps {
+    children: Snippet;
+    // (undocumented)
+    class?: string;
+    leading?: boolean;
+}
+
+// @public (undocumented)
+const FactRow: Component<FactRowProps, {}, "">;
+
+// @public (undocumented)
+type FactRow = ReturnType<typeof FactRow>;
+
+// @public (undocumented)
+type FactRowFont = 'mono' | 'body';
+
+// @public (undocumented)
+interface FactRowProps {
+    busy?: boolean;
+    children: Snippet;
+    // (undocumented)
+    class?: string;
+    detail?: string;
+    emphasis?: boolean;
+    font?: FactRowFont;
+    // (undocumented)
+    id?: string;
+    label: string;
+    labelDetail?: string;
+    note?: Snippet;
+}
+
 declare namespace Feedback {
     export {
         StateNotice,
@@ -2000,6 +2306,40 @@ declare namespace Feedback {
         StateNoticeProps,
         StateNoticeTone
     }
+}
+
+// @public (undocumented)
+const Field: Component<FieldProps, {}, "">;
+
+// @public (undocumented)
+type Field = ReturnType<typeof Field>;
+
+// @public (undocumented)
+interface FieldControlContext {
+    // (undocumented)
+    describedBy: string | undefined;
+    // (undocumented)
+    id: string;
+    // (undocumented)
+    invalid: boolean;
+}
+
+// @public (undocumented)
+interface FieldProps {
+    // (undocumented)
+    children: Snippet<[FieldControlContext]>;
+    // (undocumented)
+    class?: string;
+    // (undocumented)
+    description?: string;
+    // (undocumented)
+    error?: string;
+    // (undocumented)
+    id?: string;
+    // (undocumented)
+    label: string;
+    // (undocumented)
+    required?: boolean;
 }
 
 // @public
@@ -2079,6 +2419,58 @@ interface FilterSummaryProps {
 }
 
 // @public (undocumented)
+type FloatingAnchor = FloatingPointAnchor | FloatingRect;
+
+// @public (undocumented)
+interface FloatingPlacementInput {
+    readonly anchor: FloatingAnchor;
+    readonly bounds: FloatingRect;
+    readonly edgePadding?: number;
+    readonly gap?: number;
+    readonly obstacles?: readonly FloatingRect[];
+    readonly preferredSide?: FloatingSide;
+    readonly surface: {
+        readonly width: number;
+        readonly height: number;
+    };
+}
+
+// @public (undocumented)
+interface FloatingPlacementResult {
+    readonly avoidsAnchor: boolean;
+    // (undocumented)
+    readonly side: FloatingSide;
+    // (undocumented)
+    readonly x: number;
+    // (undocumented)
+    readonly y: number;
+}
+
+// @public (undocumented)
+interface FloatingPointAnchor {
+    readonly radius?: number;
+    // (undocumented)
+    readonly x: number;
+    // (undocumented)
+    readonly y: number;
+}
+
+// @public (undocumented)
+interface FloatingRect {
+    // (undocumented)
+    readonly height: number;
+    // (undocumented)
+    readonly width: number;
+    // (undocumented)
+    readonly x: number;
+    // (undocumented)
+    readonly y: number;
+}
+
+// @public
+type FloatingSide = 'top' | 'bottom' | 'left' | 'right';
+
+// @public (undocumented)
 const FooterGroup: Component<FooterGroupProps, {}, "ref">;
 
 // @public (undocumented)
@@ -2125,6 +2517,21 @@ type ForbidProps_3<Keys extends PropertyKey> = {
 type ForbidProps_4<Keys extends PropertyKey> = {
     [Key in Keys]?: never;
 };
+
+// @public (undocumented)
+const FreshnessStamp: Component<FreshnessStampProps, {}, "">;
+
+// @public (undocumented)
+type FreshnessStamp = ReturnType<typeof FreshnessStamp>;
+
+// @public (undocumented)
+interface FreshnessStampProps extends StampProps {
+    // (undocumented)
+    class?: string;
+    detail?: string;
+    hint?: string;
+    trailing?: Snippet;
+}
 
 // @public (undocumented)
 type HazardSize = 'sm' | 'md' | 'lg';
@@ -2334,6 +2741,36 @@ function injectAnnouncementBannerBoot(html: string, id?: string): string;
 // @public
 function injectThemeBoot(html: string): string;
 
+// @public (undocumented)
+const Input: Component<InputProps, {}, "value" | "ref">;
+
+// @public (undocumented)
+type Input = ReturnType<typeof Input>;
+
+// @public (undocumented)
+interface InputProps extends Omit<HTMLInputAttributes, 'value' | 'children'> {
+    // (undocumented)
+    class?: string;
+    // (undocumented)
+    clearable?: boolean;
+    // (undocumented)
+    clearLabel?: string;
+    // (undocumented)
+    invalid?: boolean;
+    // (undocumented)
+    leadingIcon?: Snippet;
+    // (undocumented)
+    onClear?: () => void;
+    // (undocumented)
+    ref?: HTMLInputElement | null;
+    // (undocumented)
+    textSize?: 'small' | 'body';
+    // (undocumented)
+    value?: string;
+    // (undocumented)
+    wrapperClass?: string;
+}
+
 // @public
 const LANGUAGE_ORDER: readonly ["en", "fr", "es"];
 
@@ -2375,8 +2812,6 @@ declare namespace Layout {
         ErrorPageIllustration,
         ErrorPageLink,
         ErrorPageProps,
-        ListingBody,
-        ListingBodyProps,
         ListingFrame,
         ListingFrameProps,
         SiteFooter,
@@ -2396,9 +2831,6 @@ declare namespace Layout {
         SiteHeaderMenuItem,
         SiteHeaderMenuGroup,
         SiteHeaderProps,
-        Breadcrumb,
-        BreadcrumbItem,
-        BreadcrumbProps,
         DateRangePicker,
         DateRange,
         DateRangePickerLabels,
@@ -2434,27 +2866,6 @@ declare namespace Layout {
         ListingRail,
         ListingRailProps
     }
-}
-
-// @public (undocumented)
-const ListingBody: Component<ListingBodyProps, {}, "">;
-
-// @public (undocumented)
-type ListingBody = ReturnType<typeof ListingBody>;
-
-// @public (undocumented)
-interface ListingBodyProps {
-    children: Snippet;
-    more?: Snippet;
-    presentation?: 'section' | 'regions';
-    regionKey?: string | number | boolean;
-    resultCountText?: string;
-    search?: Snippet;
-    sort?: Snippet;
-    summary?: Snippet;
-    title?: string;
-    titleAside?: Snippet;
-    titleLevel?: 2 | 3;
 }
 
 // @public (undocumented)
@@ -2513,6 +2924,50 @@ type ListingRailProps = ListingRailBase & ({
 });
 
 // @public (undocumented)
+const LivePauseSwitch: Component<LivePauseSwitchProps, {}, "paused">;
+
+// @public (undocumented)
+type LivePauseSwitch = ReturnType<typeof LivePauseSwitch>;
+
+// @public (undocumented)
+interface LivePauseSwitchLabels {
+    label: string;
+    live: string;
+    paused: string;
+    pausedAnnouncement: string;
+    resumedAnnouncement: string;
+}
+
+// @public (undocumented)
+interface LivePauseSwitchProps {
+    // (undocumented)
+    class?: string;
+    // (undocumented)
+    disabled?: boolean;
+    labels: LivePauseSwitchLabels;
+    onPausedChange?: (paused: boolean) => void;
+    paused?: boolean;
+}
+
+// @public (undocumented)
+const LoadingSpinner: Component<LoadingSpinnerProps, {}, "">;
+
+// @public (undocumented)
+type LoadingSpinner = ReturnType<typeof LoadingSpinner>;
+
+// @public (undocumented)
+interface LoadingSpinnerProps {
+    active?: boolean;
+    // (undocumented)
+    class?: string;
+    label?: string;
+    size?: LoadingSpinnerSize;
+}
+
+// @public (undocumented)
+type LoadingSpinnerSize = 'sm' | 'md';
+
+// @public (undocumented)
 interface LocaleContext<Locale extends string> {
     get(): Locale;
     provide(read: () => Locale): void;
@@ -2540,15 +2995,91 @@ declare namespace Map_2 {
         MapLegend,
         MapLegendItem,
         MapLegendProps,
-        StillMap,
-        StillMapProps,
+        MapMobileDock,
+        MapMobileDockPanel,
+        MapMobileDockProps,
+        MapCameraControls,
+        MapCameraControlsProps,
+        MapStageOverlay,
+        MapStageOverlayProps,
+        MapStageOverlayState,
+        MapFilterGroup,
+        MapFilterGroupProps,
+        MapHoverCard,
+        MapHoverAction,
+        MapHoverCardProps,
+        MapHoverFact,
         placeMapLabels,
         MapLabel,
         MapLabelLayout,
         MapLabelPlacement,
         MapRect,
-        MapViewport
+        MapViewport,
+        placeFloatingSurface,
+        FloatingAnchor,
+        FloatingPlacementInput,
+        FloatingPlacementResult,
+        FloatingPointAnchor,
+        FloatingRect,
+        FloatingSide
     }
+}
+
+// @public (undocumented)
+const MapCameraControls: Component<MapCameraControlsProps, {}, "">;
+
+// @public (undocumented)
+type MapCameraControls = ReturnType<typeof MapCameraControls>;
+
+// @public (undocumented)
+interface MapCameraControlsProps extends Omit<HTMLAttributes<HTMLDivElement>, 'children'> {
+    alwaysShowCompass?: boolean;
+    bearing?: number;
+    // (undocumented)
+    class?: string;
+    compassLabel?: string;
+    compassStatus?: string;
+    disabled?: boolean;
+    groupLabel: string;
+    // (undocumented)
+    onResetNorth?: () => void;
+    // (undocumented)
+    onResetView?: () => void;
+    // (undocumented)
+    onZoomIn?: () => void;
+    // (undocumented)
+    onZoomOut?: () => void;
+    orientation?: 'vertical' | 'horizontal';
+    pitch?: number;
+    reserveCompassSpace?: boolean;
+    resetViewLabel: string;
+    showCompass?: boolean;
+    showResetLabel?: boolean;
+    zoomInLabel: string;
+    zoomOutLabel: string;
+}
+
+// @public (undocumented)
+const MapFilterGroup: Component<MapFilterGroupProps, {}, "open">;
+
+// @public (undocumented)
+type MapFilterGroup = ReturnType<typeof MapFilterGroup>;
+
+// @public (undocumented)
+interface MapFilterGroupProps extends Omit<HTMLFieldsetAttributes, 'children'> {
+    children?: Snippet;
+    // (undocumented)
+    class?: string;
+    count?: number;
+    countAriaLabel?: string;
+    help?: string;
+    icon?: Snippet;
+    label: string;
+    onOpenChange?: (open: boolean) => void;
+    onReset?: () => void;
+    open?: boolean;
+    resetLabel?: string;
+    separator?: boolean;
 }
 
 // @public (undocumented)
@@ -2576,6 +3107,64 @@ interface MapFrameProps extends Omit<HTMLAttributes<HTMLElement>, 'children'> {
     legendSide?: 'start' | 'end';
     // (undocumented)
     panel?: Snippet;
+}
+
+// @public (undocumented)
+interface MapHoverAction {
+    // (undocumented)
+    ariaLabel?: string;
+    // (undocumented)
+    href?: string;
+    // (undocumented)
+    label: string;
+    // (undocumented)
+    onclick?: () => void;
+}
+
+// @public (undocumented)
+const MapHoverCard: Component<MapHoverCardProps, {}, "">;
+
+// @public (undocumented)
+type MapHoverCard = ReturnType<typeof MapHoverCard>;
+
+// @public (undocumented)
+interface MapHoverCardProps extends Omit<HTMLAttributes<HTMLElement>, 'children' | 'title'> {
+    actions?: readonly MapHoverAction[];
+    anchor?: FloatingAnchor | null;
+    badge?: string;
+    bounds?: FloatingRect | null;
+    category?: string;
+    children?: Snippet;
+    // (undocumented)
+    class?: string;
+    closeLabel?: string;
+    facts?: readonly MapHoverFact[];
+    footer?: Snippet;
+    gap?: number;
+    headingLevel?: 2 | 3 | 4;
+    obstacles?: readonly FloatingRect[];
+    onDismiss?: () => void;
+    pinned?: boolean;
+    position?: {
+        readonly x: number;
+        readonly y: number;
+    } | null;
+    preferredSide?: FloatingSide;
+    subtitle?: string;
+    title: string;
+}
+
+// @public (undocumented)
+interface MapHoverFact {
+    // (undocumented)
+    detail?: string;
+    glyph?: string;
+    glyphColor?: string;
+    // (undocumented)
+    label: string;
+    mono?: boolean;
+    // (undocumented)
+    value: string;
 }
 
 // @public (undocumented)
@@ -2651,6 +3240,51 @@ interface MapLegendProps extends Omit<HTMLAttributes<HTMLDivElement>, 'children'
 }
 
 // @public (undocumented)
+const MapMobileDock: Component<MapMobileDockProps, {}, "open" | "detent" | "activePanel" | "primaryTrigger" | "controlsTrigger">;
+
+// @public (undocumented)
+type MapMobileDock = ReturnType<typeof MapMobileDock>;
+
+// @public (undocumented)
+type MapMobileDockPanel = 'primary' | 'secondary';
+
+// @public (undocumented)
+interface MapMobileDockProps {
+    activePanel?: MapMobileDockPanel;
+    // (undocumented)
+    class?: string;
+    closeLabel: string;
+    controlsAriaLabel: string;
+    controlsButtonLabel: string;
+    controlsExpanded?: boolean;
+    controlsTrigger?: HTMLButtonElement | null;
+    detent?: string;
+    detents: readonly SheetDetent[];
+    handleLabel: string;
+    listTabLabel: string;
+    lockPrimary?: boolean;
+    modal?: boolean;
+    onCloseAutoFocus?: (event: Event) => void;
+    onEscapeKeydown?: (event: KeyboardEvent) => void;
+    onOpenChange?: (open: boolean) => void;
+    onOpenControls?: () => void;
+    onOpenPrimary?: () => void;
+    onPanelChange?: (panel: MapMobileDockPanel) => void;
+    onPeekHeight?: (height: number) => void;
+    open?: boolean;
+    panelAriaLabel: string;
+    peekLabelCompact: string;
+    peekLabelFull: string;
+    primaryPanel: Snippet;
+    primaryTrigger?: HTMLButtonElement | null;
+    secondaryPanel: Snippet;
+    secondaryTabLabel: string;
+    sheetMode?: string;
+    sheetTitle: string;
+    sheetVisible?: boolean;
+}
+
+// @public (undocumented)
 interface MapRect {
     // (undocumented)
     readonly height: number;
@@ -2661,6 +3295,32 @@ interface MapRect {
     // (undocumented)
     readonly y: number;
 }
+
+// @public (undocumented)
+const MapStageOverlay: Component<MapStageOverlayProps, {}, "">;
+
+// @public (undocumented)
+type MapStageOverlay = ReturnType<typeof MapStageOverlay>;
+
+// @public (undocumented)
+interface MapStageOverlayProps extends Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'title'> {
+    action?: Snippet;
+    actionLabel?: string;
+    body?: string;
+    children?: Snippet;
+    // (undocumented)
+    class?: string;
+    glyph?: string;
+    meta?: Snippet;
+    onAction?: () => void;
+    scrim?: boolean;
+    state: MapStageOverlayState;
+    title: string;
+    tone?: StateNoticeTone;
+}
+
+// @public (undocumented)
+type MapStageOverlayState = 'loading' | 'empty' | 'error';
 
 // @public (undocumented)
 interface MapViewport {
@@ -2702,6 +3362,69 @@ interface MastheadProps {
     // (undocumented)
     subheading?: string;
     tape?: boolean | 'dimension';
+}
+
+// @public (undocumented)
+const MaybeValue: Component<MaybeValueProps, {}, "">;
+
+// @public (undocumented)
+type MaybeValue = ReturnType<typeof MaybeValue>;
+
+// @public (undocumented)
+interface MaybeValueProps {
+    absent?: Snippet;
+    absentExplanation?: string;
+    absentLabel: string;
+    children?: Snippet;
+    // (undocumented)
+    class?: string;
+    disclosure?: boolean;
+    glyph?: string;
+    present?: boolean;
+    tone?: AbsentValueTone;
+    value?: string | number | null;
+    variant?: AbsentValueVariant;
+}
+
+// @public (undocumented)
+const MethodCard: Component<MethodCardProps, {}, "open" | "notesOpen">;
+
+// @public (undocumented)
+type MethodCard = ReturnType<typeof MethodCard>;
+
+// @public (undocumented)
+interface MethodCardField {
+    content?: Snippet;
+    datetime?: string;
+    key?: string;
+    label: string;
+    value?: string;
+}
+
+// @public (undocumented)
+interface MethodCardNote {
+    label?: string;
+    text: string;
+}
+
+// @public (undocumented)
+interface MethodCardProps {
+    children?: Snippet;
+    // (undocumented)
+    class?: string;
+    fields?: readonly MethodCardField[];
+    headingLevel?: 2 | 3 | 4;
+    id?: string;
+    notes?: readonly MethodCardNote[];
+    notesOpen?: boolean;
+    notesTitle?: string;
+    onNotesOpenChange?: (open: boolean) => void;
+    onOpenChange?: (open: boolean) => void;
+    open?: boolean;
+    permalinkLabel?: string;
+    showSeparator?: boolean;
+    summary?: string;
+    title: string;
 }
 
 // @public (undocumented)
@@ -2849,7 +3572,44 @@ interface Persisted<T extends LocaleFree> {
 const persisted: <T extends LocaleFree>(key: string, initial: T) => Persisted<Widen<T>>;
 
 // @public
+function placeFloatingSurface(input: FloatingPlacementInput): FloatingPlacementResult;
+
+// @public
 function placeMapLabels(input: MapLabelLayout): MapLabelPlacement[];
+
+// @public (undocumented)
+const Popover: Component<PopoverProps, {}, "ref" | "open">;
+
+// @public (undocumented)
+type Popover = ReturnType<typeof Popover>;
+
+// @public (undocumented)
+interface PopoverProps extends Omit<Popover_2.ContentProps, 'children'> {
+    // (undocumented)
+    align?: 'start' | 'center' | 'end';
+    // (undocumented)
+    avoidCollisions?: boolean;
+    // (undocumented)
+    children: Snippet;
+    // (undocumented)
+    class?: string;
+    // (undocumented)
+    collisionPadding?: number;
+    // (undocumented)
+    label?: string;
+    // (undocumented)
+    onOpenChange?: (open: boolean) => void;
+    // (undocumented)
+    open?: boolean;
+    // (undocumented)
+    ref?: HTMLElement | null;
+    // (undocumented)
+    side?: 'top' | 'right' | 'bottom' | 'left';
+    // (undocumented)
+    sideOffset?: number;
+    // (undocumented)
+    trigger: NonNullable<Popover_2.TriggerProps['child']>;
+}
 
 // @public (undocumented)
 const Portal: Component<PortalProps, {}, "">;
@@ -2916,14 +3676,20 @@ declare namespace PrimitivesFooter {
     }
 }
 
-declare namespace PrimitivesResizable {
+declare namespace PrimitivesInput {
     export {
-        ResizablePaneGroup as PaneGroup,
-        Pane,
-        ResizableHandle as Handle,
-        ResizablePaneGroup,
-        Pane as ResizablePane,
-        ResizableHandle
+        Input,
+        InputProps,
+        Textarea,
+        TextareaProps,
+        Select,
+        SelectOption,
+        SelectProps,
+        Field,
+        FieldControlContext,
+        FieldProps,
+        SearchInput,
+        SearchInputProps
     }
 }
 
@@ -3019,7 +3785,16 @@ declare namespace PrimitivesTooltip {
     export {
         Tooltip as Root,
         Tooltip,
-        TooltipProps
+        TooltipProps,
+        Popover,
+        PopoverProps,
+        placeFloatingSurface,
+        FloatingAnchor,
+        FloatingPlacementInput,
+        FloatingPlacementResult,
+        FloatingPointAnchor,
+        FloatingRect,
+        FloatingSide
     }
 }
 
@@ -3136,20 +3911,386 @@ interface ReadingFrameUpdated {
     text: string;
 }
 
+// @public (undocumented)
+const RefreshButton: Component<RefreshButtonProps, {}, "">;
+
+// @public (undocumented)
+type RefreshButton = ReturnType<typeof RefreshButton>;
+
+// @public (undocumented)
+interface RefreshButtonLabels {
+    busy: string;
+    failed?: string;
+    idle: string;
+}
+
+// @public (undocumented)
+interface RefreshButtonProps {
+    children?: Snippet;
+    // (undocumented)
+    class?: string;
+    // (undocumented)
+    disabled?: boolean;
+    failed?: boolean;
+    fixedTapTarget?: boolean;
+    labels: RefreshButtonLabels;
+    onDismissStatus?: () => void;
+    onRefresh?: () => void | Promise<void>;
+    refreshing?: boolean;
+    showStatusBubble?: boolean;
+    statusMessage?: string;
+}
+
+// @public (undocumented)
+const ReportActionGroup: Component<ReportActionGroupProps, {}, "">;
+
+// @public (undocumented)
+type ReportActionGroup = ReturnType<typeof ReportActionGroup>;
+
+// @public (undocumented)
+interface ReportActionGroupLabels {
+    cite?: string;
+    citeFiguresTitle?: string;
+    citeSheetTitle?: string;
+    close: string;
+    columnsToggle?: string;
+    copied: string;
+    copiedAnnouncement?: string;
+    copyFailed?: string;
+    copyFallbackLabel?: string;
+    copyLink: string;
+    download?: string;
+    downloadSheetTitle?: string;
+    group: string;
+    print?: string;
+}
+
+// @public (undocumented)
+interface ReportActionGroupProps {
+    citation?: Snippet;
+    // (undocumented)
+    class?: string;
+    figures?: Snippet;
+    files?: readonly ReportDownloadFile[];
+    href?: string;
+    labels: ReportActionGroupLabels;
+    onCopyLink?: (result: CopyButtonResult) => void;
+    onDownload?: () => void;
+    onPrint?: () => void;
+    printDisabled?: boolean;
+    printNote?: string;
+    reserveDownload?: boolean;
+}
+
+// @public (undocumented)
+const ReportAnswer: Component<ReportAnswerProps, {}, "">;
+
+// @public (undocumented)
+type ReportAnswer = ReturnType<typeof ReportAnswer>;
+
+// @public (undocumented)
+interface ReportAnswerEvidence {
+    coverage?: string;
+    note?: string;
+    sample?: string;
+}
+
+// @public (undocumented)
+interface ReportAnswerProps {
+    absent?: Snippet;
+    actions?: Snippet;
+    // (undocumented)
+    class?: string;
+    comparison?: string;
+    evidence?: ReportAnswerEvidence;
+    fullStatement?: boolean;
+    fullWidthContext?: boolean;
+    meta?: Snippet;
+    sentence: string;
+    size?: 'md' | 'lg';
+    stamp?: StampProps;
+    statement?: Snippet;
+    value: string | null;
+}
+
+// @public (undocumented)
+const ReportCard: Component<ReportCardProps, {}, "open">;
+
+// @public (undocumented)
+type ReportCard = ReturnType<typeof ReportCard>;
+
+// @public (undocumented)
+interface ReportCardDisclosure {
+    // (undocumented)
+    chevronBesideTitle?: boolean;
+    // (undocumented)
+    description?: string;
+    // (undocumented)
+    id: string;
+    // (undocumented)
+    initiallyOpen?: boolean;
+    // (undocumented)
+    nested?: boolean;
+}
+
+// @public (undocumented)
+type ReportCardEdge = 'brand' | 'neutral';
+
+// @public (undocumented)
+interface ReportCardProps {
+    children?: Snippet;
+    // (undocumented)
+    class?: string;
+    compactPrint?: boolean;
+    disclosure?: ReportCardDisclosure;
+    edge?: ReportCardEdge;
+    evidence?: Snippet;
+    expandable?: boolean;
+    fill?: boolean;
+    interactive?: boolean;
+    links?: Snippet;
+    loadingPreset?: ReportSkeletonPreset;
+    onOpenChange?: (open: boolean) => void;
+    open?: boolean;
+    reserveHeight?: string;
+    stamp?: StampProps;
+    stampPending?: boolean;
+    stampRule?: boolean;
+    title: string;
+    titleLevel?: 2 | 3;
+    toggle?: Snippet;
+}
+
+// @public (undocumented)
+interface ReportDownloadFile {
+    columns?: readonly string[];
+    download?: string | boolean;
+    href?: string;
+    label: string;
+    size?: string | null;
+}
+
+declare namespace Reporting {
+    export {
+        FactList,
+        FactListProps,
+        FactRow,
+        FactRowFont,
+        FactRowProps,
+        CiteBlock,
+        splitCitationParts,
+        CitationPart,
+        CiteBlockProps,
+        MethodCard,
+        MethodCardField,
+        MethodCardNote,
+        MethodCardProps,
+        ReportAnswer,
+        ReportAnswerEvidence,
+        ReportAnswerProps,
+        ReportCard,
+        ReportCardDisclosure,
+        ReportCardEdge,
+        ReportCardProps,
+        ReportActionGroup,
+        ReportActionGroupLabels,
+        ReportActionGroupProps,
+        ReportDownloadFile,
+        ReportPending,
+        ReportPendingLabels,
+        ReportPendingProps,
+        ReportPatience,
+        ReportPatienceLabels,
+        ReportPatienceProps,
+        ReportPatienceStage,
+        ReportSkeleton,
+        ReportSkeletonPreset,
+        ReportSkeletonProps,
+        AboutFigures,
+        AboutFiguresField,
+        AboutFiguresLayout,
+        AboutFiguresLink,
+        AboutFiguresProps,
+        ActionBar,
+        ActionButton,
+        AnswerLead,
+        CopyButton,
+        MetricDisplay,
+        ActionBarLayout,
+        ActionBarProps,
+        ActionButtonProps,
+        ActionButtonSize,
+        ActionButtonTone,
+        AnswerLeadProps,
+        CopyButtonProps,
+        CopyButtonResult,
+        MetricDisplayProps,
+        StampProps,
+        DataTable,
+        ShowMore,
+        DataTableAlign,
+        DataTableColumn,
+        DataTableProps,
+        DataTableResponsive,
+        ShowMoreLabels,
+        ShowMoreProps
+    }
+}
+
+// @public (undocumented)
+const ReportPatience: Component<ReportPatienceProps, {}, "">;
+
+// @public (undocumented)
+type ReportPatience = ReturnType<typeof ReportPatience>;
+
+// @public (undocumented)
+interface ReportPatienceLabels {
+    busy?: string;
+    done?: string;
+    loading: string;
+    retryAction: string;
+    retryBody?: string;
+    retryTitle: string;
+    slow: string;
+}
+
+// @public (undocumented)
+interface ReportPatienceProps {
+    busy?: boolean;
+    // (undocumented)
+    children?: Snippet;
+    // (undocumented)
+    class?: string;
+    failed?: boolean;
+    labels: ReportPatienceLabels;
+    loading?: boolean;
+    onRetry?: () => void;
+    retryWaitMessage?: string | null;
+    scope?: string;
+    showPatienceNotice?: boolean;
+    slowAfterMs?: number;
+}
+
+// @public (undocumented)
+type ReportPatienceStage = 'idle' | 'loading' | 'slow' | 'busy' | 'done';
+
+// @public (undocumented)
+const ReportPending: Component<ReportPendingProps, {}, "">;
+
+// @public (undocumented)
+type ReportPending = ReturnType<typeof ReportPending>;
+
+// @public (undocumented)
+interface ReportPendingLabels {
+    busy?: string;
+    loading: string;
+    stillLoading?: string;
+}
+
+// @public (undocumented)
+interface ReportPendingProps {
+    busy?: boolean;
+    // (undocumented)
+    class?: string;
+    inlineAnswerStatus?: boolean;
+    labels: ReportPendingLabels;
+    onRetry?: () => void;
+    preset?: ReportSkeletonPreset;
+    rows?: number;
+    skeleton?: Snippet;
+    slowAfterMs?: number;
+}
+
+// @public (undocumented)
+const ReportSkeleton: Component<ReportSkeletonProps, {}, "">;
+
+// @public (undocumented)
+type ReportSkeleton = ReturnType<typeof ReportSkeleton>;
+
+// @public (undocumented)
+type ReportSkeletonPreset = 'kpi' | 'chart' | 'table' | 'answer' | 'facts' | 'list';
+
+// @public (undocumented)
+interface ReportSkeletonProps {
+    busy?: boolean;
+    // (undocumented)
+    class?: string;
+    framed?: boolean;
+    label?: string;
+    preset?: ReportSkeletonPreset;
+    rows?: number;
+    status?: Snippet;
+}
+
 // @public
 function resetFocusAfterNavigation(): () => void;
 
 // @public (undocumented)
-const ResizableHandle: Component<$$ComponentProps_6, {}, "ref">;
+const ResourceBoundary: $$IsomorphicComponent_3;
 
 // @public (undocumented)
-type ResizableHandle = ReturnType<typeof ResizableHandle>;
+type ResourceBoundary<T = unknown> = InstanceType<typeof ResourceBoundary<T>>;
 
 // @public (undocumented)
-const ResizablePaneGroup: Component<$$ComponentProps_5, {}, "ref" | "this">;
+interface ResourceBoundaryProps<T = unknown> {
+    cause?: unknown;
+    children?: Snippet<[T]>;
+    // (undocumented)
+    class?: string;
+    data?: T;
+    empty?: Snippet;
+    error?: Snippet<[unknown]>;
+    loading?: Snippet;
+    ready?: Snippet<[T]>;
+    status: ResourceBoundaryStatus;
+}
 
 // @public (undocumented)
-type ResizablePaneGroup = ReturnType<typeof ResizablePaneGroup>;
+type ResourceBoundaryStatus = 'loading' | 'error' | 'empty' | 'ready';
+
+// @public (undocumented)
+const RightPanel: Component<RightPanelProps, {}, "collapsed">;
+
+// @public (undocumented)
+type RightPanel = ReturnType<typeof RightPanel>;
+
+// @public (undocumented)
+interface RightPanelLabels {
+    back?: string;
+    close: string;
+    collapse?: string;
+    defaultTitle?: string;
+    empty?: string;
+    expand?: string;
+}
+
+// @public (undocumented)
+interface RightPanelProps {
+    canGoBack?: boolean;
+    // (undocumented)
+    children?: Snippet;
+    // (undocumented)
+    class?: string;
+    collapsed?: boolean;
+    collapsedIcon?: Snippet;
+    collapsible?: boolean;
+    dismissible?: boolean;
+    // (undocumented)
+    footer?: Snippet;
+    headingId?: string;
+    identity?: Snippet;
+    labels: RightPanelLabels;
+    navigation?: Snippet;
+    // (undocumented)
+    onBack?: () => void;
+    // (undocumented)
+    onClose?: () => void;
+    // (undocumented)
+    onToggleCollapse?: () => void;
+    resizable?: boolean;
+    surfaceKey?: string;
+    title?: string;
+}
 
 // @public (undocumented)
 const Root: Component<AlertDialogRootPropsWithoutHTML, {}, "open">;
@@ -3170,7 +4311,7 @@ interface RoutePlateProps extends Omit<HTMLAttributes<HTMLSpanElement>, 'childre
 }
 
 // @public (undocumented)
-const ScrollArea: Component<$$ComponentProps_7, {}, "ref" | "viewportRef">;
+const ScrollArea: Component<$$ComponentProps_4, {}, "ref" | "viewportRef">;
 
 // @public (undocumented)
 type ScrollArea = ReturnType<typeof ScrollArea>;
@@ -3182,6 +4323,20 @@ const ScrollAreaScrollbar: Component<Omit<ScrollArea_2.ScrollbarProps, "child">,
 type ScrollAreaScrollbar = ReturnType<typeof ScrollAreaScrollbar>;
 
 // @public (undocumented)
+const ScrollCue: Component<ScrollCueProps, {}, "">;
+
+// @public (undocumented)
+type ScrollCue = ReturnType<typeof ScrollCue>;
+
+// @public (undocumented)
+interface ScrollCueProps {
+    // (undocumented)
+    class?: string;
+    fadeTo?: string;
+    target?: HTMLElement | null;
+}
+
+// @public (undocumented)
 const SearchInput: Component<SearchInputProps, {}, "value" | "ref">;
 
 // @public (undocumented)
@@ -3189,11 +4344,18 @@ type SearchInput = ReturnType<typeof SearchInput>;
 
 // @public (undocumented)
 interface SearchInputProps extends Omit<HTMLInputAttributes, 'value'> {
+    clearable?: boolean;
+    // (undocumented)
+    clearLabel?: string;
     // (undocumented)
     description?: string;
     // (undocumented)
+    invalid?: boolean;
+    // (undocumented)
     label: string;
     name?: string;
+    // (undocumented)
+    onClear?: () => void;
     // (undocumented)
     placeholder: string;
     // (undocumented)
@@ -3386,6 +4548,44 @@ interface SegmentedChoiceProps<K extends string = string> extends Omit<HTMLAttri
 }
 
 // @public (undocumented)
+const Select: Component<SelectProps, {}, "value" | "ref">;
+
+// @public (undocumented)
+type Select = ReturnType<typeof Select>;
+
+// @public (undocumented)
+interface SelectOption {
+    // (undocumented)
+    readonly disabled?: boolean;
+    // (undocumented)
+    readonly label: string;
+    // (undocumented)
+    readonly value: string;
+}
+
+// @public (undocumented)
+interface SelectProps extends Omit<HTMLSelectAttributes, 'value' | 'children'> {
+    // (undocumented)
+    children?: Snippet;
+    // (undocumented)
+    class?: string;
+    // (undocumented)
+    invalid?: boolean;
+    // (undocumented)
+    options?: readonly SelectOption[];
+    // (undocumented)
+    placeholder?: string;
+    // (undocumented)
+    ref?: HTMLSelectElement | null;
+    // (undocumented)
+    textSize?: 'small' | 'body';
+    // (undocumented)
+    value?: string;
+    // (undocumented)
+    wrapperClass?: string;
+}
+
+// @public (undocumented)
 const SeoHead: Component<SeoHeadProps, {}, "">;
 
 // @public (undocumented)
@@ -3506,6 +4706,33 @@ type SeparatorProps = SeparatorDefaultProps | SeparatorHazardProps | SeparatorGr
 
 // @public (undocumented)
 type SeparatorVariant = 'default' | 'hazard' | 'gradient' | 'dimension' | 'hand-drawn';
+
+// @public
+const SEVERITY_LEVELS: readonly [0, 1, 2, 3, 4];
+
+// @public (undocumented)
+const SeverityHourGrid: Component<SeverityHourGridProps, {}, "">;
+
+// @public (undocumented)
+type SeverityHourGrid = ReturnType<typeof SeverityHourGrid>;
+
+// @public (undocumented)
+interface SeverityHourGridProps extends HourGridProps {
+    // (undocumented)
+    class?: string;
+    readings?: readonly ChartDetailReading[];
+    scrollCue?: string;
+    showRamp?: boolean;
+}
+
+// @public (undocumented)
+type SeverityLevel = (typeof SEVERITY_LEVELS)[number];
+
+// @public (undocumented)
+function severityStep(level: SeverityLevel): {
+    fill: string;
+    ink: string;
+};
 
 // @public (undocumented)
 const SheetBody: Component<SheetBodyProps, {}, "ref">;
@@ -3848,6 +5075,9 @@ type SliderButtonProps = Omit<HTMLButtonAttributes, 'children' | 'class' | 'type
     class?: string;
 };
 
+// @public
+function splitCitationParts(text: string): CitationPart[];
+
 // @public (undocumented)
 const Stamp: Component<StampProps, {}, "">;
 
@@ -3866,6 +5096,7 @@ interface StampProps {
     late?: boolean;
     // (undocumented)
     paused?: boolean;
+    reserveHeight?: boolean;
     // (undocumented)
     updatedAt?: Date;
 }
@@ -3975,23 +5206,6 @@ interface StatusMarkProps extends Omit<HTMLAttributes<HTMLSpanElement>, 'childre
 
 // @public (undocumented)
 type StatusMarkStatus = 'early' | 'on_time' | 'late' | 'unknown';
-
-// @public (undocumented)
-const StillMap: Component<StillMapProps, {}, "">;
-
-// @public (undocumented)
-type StillMap = ReturnType<typeof StillMap>;
-
-// @public (undocumented)
-interface StillMapProps extends Omit<HTMLAttributes<HTMLElement>, 'children'> {
-    // (undocumented)
-    children: Snippet;
-    // (undocumented)
-    label: string;
-    // (undocumented)
-    overlay?: Snippet;
-    viewBox: readonly [number, number, number, number];
-}
 
 // @public (undocumented)
 const StopLabel: Component<StopLabelProps, {}, "">;
@@ -4152,6 +5366,20 @@ interface SwitchProps {
     };
 }
 
+// @public (undocumented)
+const SwitchRow: Component<SwitchRowProps, {}, "checked">;
+
+// @public (undocumented)
+type SwitchRow = ReturnType<typeof SwitchRow>;
+
+// @public (undocumented)
+interface SwitchRowProps extends SwitchProps {
+    // (undocumented)
+    class?: string;
+    description?: string;
+    leading?: Snippet;
+}
+
 declare namespace Table {
     export {
         DataTable,
@@ -4178,7 +5406,7 @@ const TabsContent: Component<Tabs_2.ContentProps, {}, "ref">;
 type TabsContent = ReturnType<typeof TabsContent>;
 
 // @public (undocumented)
-const TabsList: Component<$$ComponentProps_8, {}, "ref">;
+const TabsList: Component<$$ComponentProps_5, {}, "ref">;
 
 // @public (undocumented)
 type TabsList = ReturnType<typeof TabsList>;
@@ -4191,18 +5419,21 @@ const tabsListVariants: TVReturnType<    {
 variant: {
 default: string;
 line: string;
+station: string;
 };
-}, undefined, "group/tabs-list inline-flex w-fit items-center justify-center rounded-lg p-[3px] text-muted-foreground group-data-[orientation=vertical]/tabs:h-fit group-data-[orientation=vertical]/tabs:flex-col data-[variant=line]:rounded-none", {
+}, undefined, "group/tabs-list inline-flex w-fit max-w-full items-center justify-center rounded-lg text-muted-foreground group-data-[orientation=vertical]/tabs:h-fit group-data-[orientation=vertical]/tabs:flex-col", {
 variant: {
 default: string;
 line: string;
+station: string;
 };
 }, undefined, TVReturnType<    {
 variant: {
 default: string;
 line: string;
+station: string;
 };
-}, undefined, "group/tabs-list inline-flex w-fit items-center justify-center rounded-lg p-[3px] text-muted-foreground group-data-[orientation=vertical]/tabs:h-fit group-data-[orientation=vertical]/tabs:flex-col data-[variant=line]:rounded-none", unknown, unknown, undefined>>;
+}, undefined, "group/tabs-list inline-flex w-fit max-w-full items-center justify-center rounded-lg text-muted-foreground group-data-[orientation=vertical]/tabs:h-fit group-data-[orientation=vertical]/tabs:flex-col", unknown, unknown, undefined>>;
 
 // @public (undocumented)
 const TabsTrigger: Component<Tabs_2.TriggerProps, {}, "ref">;
@@ -4256,6 +5487,26 @@ interface TerminalPanelProps extends Omit<HTMLAttributes<HTMLDivElement>, 'title
     tag?: string;
     // (undocumented)
     title: string;
+}
+
+// @public (undocumented)
+const Textarea: Component<TextareaProps, {}, "value" | "ref">;
+
+// @public (undocumented)
+type Textarea = ReturnType<typeof Textarea>;
+
+// @public (undocumented)
+interface TextareaProps extends Omit<HTMLTextareaAttributes, 'value'> {
+    // (undocumented)
+    class?: string;
+    // (undocumented)
+    invalid?: boolean;
+    // (undocumented)
+    ref?: HTMLTextAreaElement | null;
+    // (undocumented)
+    textSize?: 'small' | 'body';
+    // (undocumented)
+    value?: string;
 }
 
 // @public (undocumented)
@@ -4394,6 +5645,11 @@ type TooltipProps = {
     content: string;
     trigger: NonNullable<Tooltip_2.TriggerProps['child']>;
     'aria-describedby'?: string;
+    side?: 'top' | 'right' | 'bottom' | 'left';
+    align?: 'start' | 'center' | 'end';
+    sideOffset?: number;
+    collisionPadding?: number;
+    avoidCollisions?: boolean;
 };
 
 // @public (undocumented)
@@ -4408,6 +5664,31 @@ const twMergeConfig: {
         };
     };
 };
+
+// @public (undocumented)
+const TypedInfoCard: Component<TypedInfoCardProps, {}, "">;
+
+// @public (undocumented)
+type TypedInfoCard = ReturnType<typeof TypedInfoCard>;
+
+// @public (undocumented)
+type TypedInfoCardKind = 'definition' | 'formula' | 'code' | 'caveat' | 'exclusion' | 'process' | 'note';
+
+// @public (undocumented)
+interface TypedInfoCardProps {
+    children?: Snippet;
+    // (undocumented)
+    class?: string;
+    code?: string;
+    codeAriaLabel?: string;
+    headingLevel?: 2 | 3 | 4;
+    icon?: Snippet;
+    kind?: TypedInfoCardKind;
+    label: string;
+    language?: string;
+    meta?: string | Snippet;
+    plain?: boolean;
+}
 
 // @public (undocumented)
 type UiConfiguration = {

@@ -3,7 +3,7 @@
 	import type { HTMLAnchorAttributes, HTMLButtonAttributes } from 'svelte/elements';
 	import { type VariantProps, tv } from 'tailwind-variants';
 
-	// tv() runs its own tailwind-merge before cn() ever sees the classes — feed
+	// tv() runs its own tailwind-merge before cn() ever sees the classes - feed
 	// it the same @theme vocabulary (via { twMergeConfig }) so brand font-size
 	// utilities (text-body, text-small, ...) survive next to real color classes
 	// and dataviz color names aren't misread as font-sizes.
@@ -19,14 +19,14 @@
 						'bg-primary text-primary-foreground hover:bg-primary-hover [a]:hover:bg-primary/80',
 					conversion: 'bg-accent text-signage-bg hover:bg-accent-hover [a]:hover:bg-accent-hover',
 					outline:
-						'border-border-subtle bg-transparent text-foreground hover:border-primary hover:text-primary aria-expanded:border-primary aria-expanded:text-primary',
+						'border-border-subtle bg-transparent text-foreground hover:border-primary hover:text-primary aria-expanded:border-primary aria-expanded:text-primary aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground data-[active=true]:border-primary data-[active=true]:bg-primary data-[active=true]:text-primary-foreground',
 					ghost:
-						'hover:bg-muted hover:text-foreground dark:hover:bg-muted/50 aria-expanded:bg-muted aria-expanded:text-foreground',
+						'hover:bg-muted hover:text-foreground dark:hover:bg-muted/50 aria-expanded:bg-muted aria-expanded:text-foreground aria-pressed:bg-primary aria-pressed:text-primary-foreground data-[active=true]:bg-muted data-[active=true]:text-primary',
 				},
 				size: {
 					default:
-						'h-8 gap-1.5 px-2.5',
-					sm: "h-7 gap-1 rounded-[min(var(--radius-md),12px)] px-2.5 text-[0.8rem] [&_svg:not([class*='size-'])]:size-3.5",
+						'h-8 gap-2 px-3',
+					sm: "h-7 gap-1.5 rounded-[min(var(--radius-md),12px)] px-2.5 text-[0.8rem] [&_svg:not([class*='size-'])]:size-3.5",
 					'icon-tap': 'size-11',
 					'cta-sm': 'gap-2 px-5 py-2.5 text-small font-semibold',
 					cta: 'gap-2 px-6 py-3 text-body font-semibold',

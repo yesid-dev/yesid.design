@@ -293,7 +293,7 @@ Borders use semantic tokens (`border`, `border-subtle`, `border-strong`).
 ## Components
 
 See `@yesid/ui/brand` (42 components: `ActionBar`, `ActionButton`, `AnswerLead`, `BlueprintShell`, `ChevronToggle`, `CodeBlock`, `CollapsibleSection`, `CopyButton`, `CornerMarks`, `ConstructionFloodlight`, `ConstructionGround`, `ConstructionProps`, `ErrorIllustration`, `FilterGroup`, `FilterSection`, `FilterSummary`, `ManifestoCanvas`, `MetricDisplay`, `ProductBrand`, `RailTitle`, `RoutePlate`, `SectionsToggle`, `SearchInput`, `SectionHeading`, `SliderButton`, `SectionIcon`, `SectionLabel`, `SegmentedChoice`, `StatusDot`, `Stamp`, `StatusMark`, `StopLabel`, `TerminalCursor`, `TerminalPanel`, `ThemeToggle`, `TocBadge`, `TocNav`, `TocPill`, `ToggleChip`, `Wordmark`, `HeadingPermalink`, `LanguageToggle`) and
-14 primitive subpaths (`@yesid/ui/badge`, `@yesid/ui/button`, `@yesid/ui/card`, `@yesid/ui/collapsible`, `@yesid/ui/combobox`, `@yesid/ui/footer`, `@yesid/ui/resizable`, `@yesid/ui/scroll-area`, `@yesid/ui/separator`, `@yesid/ui/sheet`, `@yesid/ui/skeleton`, `@yesid/ui/switch`, `@yesid/ui/tabs`, `@yesid/ui/tooltip`). Design-system documentation:
+14 primitive subpaths (`@yesid/ui/badge`, `@yesid/ui/button`, `@yesid/ui/card`, `@yesid/ui/collapsible`, `@yesid/ui/combobox`, `@yesid/ui/footer`, `@yesid/ui/input`, `@yesid/ui/scroll-area`, `@yesid/ui/separator`, `@yesid/ui/sheet`, `@yesid/ui/skeleton`, `@yesid/ui/switch`, `@yesid/ui/tabs`, `@yesid/ui/tooltip`). Design-system documentation:
 the public `@yesid/ui` package documentation and the living Gallery.
 
 ## Do's and Don'ts

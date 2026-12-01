@@ -9,8 +9,14 @@ export { walk, walkFiltered } from './engines/walk.js';
 export { blankComments, numbered } from './engines/comments.js';
 export {
 	styleRegressionViolations,
+	uiConsolidationViolations,
+	LEGACY_CHEVRON_PATH_PATTERN,
+	ADHOC_DIALOG_ROLE_PATTERN,
+	UI_CONSOLIDATION_FORBIDDEN,
+	type ConsolidationCheckConfig,
 	type ForbiddenPattern,
 	type StyleRegressionConfig,
+	type UiConsolidationConfig,
 	type ForbiddenHit,
 } from './engines/styleRegressions.js';
 export {

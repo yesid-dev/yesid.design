@@ -153,6 +153,22 @@ None.
 
 ### Published removals
 
+- **Planned v0.71.0 (owner gate waiver, 2026-11-30):** the owner approved immediate removal of
+  zero-consumer exports across `@yesid/ui` in the brand UI consolidation release, waiving both
+  normal removal gates because zero consumers (`yesid.dev`, `transit`, `yesid.login`, or Directus
+  CMS) reference them:
+  - `@yesid/ui/resizable` (and the `paneforge` dependency).
+  - `@yesid/ui/layout`: `ListingBody`, `ListingBodyProps`, `Breadcrumb`, `BreadcrumbItem`,
+    `BreadcrumbProps`.
+  - `@yesid/ui/map`: `StillMap`, `StillMapProps`.
+  - `@yesid/ui/blueprints`: `13` unreferenced blueprint components
+    (`BlueprintAccessibleBusCurbSection`, `BlueprintBusSide`, `BlueprintGlassShelter`,
+    `BlueprintHeatedGlassShelterSection`, `BlueprintMetroPlatformCirculationPlan`,
+    `BlueprintPantographOverheadEquipment`, `BlueprintPassengerInformationEquipment`,
+    `BlueprintRailGaugeSection`, `BlueprintSignallingCommunicationsEquipment`,
+    `BlueprintSimpleShelter`, `BlueprintStopPlan`, `BlueprintStopPost`,
+    `BlueprintTurnoutCrossoverPlan`).
+
 - **Planned next minor (owner gate waiver, 2026-11-30):** the owner waived the 90-day wait for
   every active deprecation (each had passed its intervening-minor gate) and waived both gates for
   removing Lenis and the deprecated `@yesid/config` base files:

@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 import { afterEach, expect, it, vi } from 'vitest';
+import PopoverFixture from './test-fixtures/PopoverFixture.svelte';
 import TooltipFixture from './test-fixtures/TooltipFixture.svelte';
 
 afterEach(() => cleanup());
@@ -54,4 +55,14 @@ it('keeps existing descriptions when the hint opens and is dismissed', async () 
 	await waitFor(() => expect(screen.queryByRole('tooltip')).toBeNull());
 	expect(document.activeElement).toBe(trigger);
 	expect(screen.getByRole('button', { name: 'Export results', description })).toBe(trigger);
+});
+
+it('opens Popover on trigger click and closes on Escape', async () => {
+	render(PopoverFixture);
+	const trigger = screen.getByRole('button', { name: 'Inspect metric' });
+	expect(screen.queryByText('Measured over 14 complete days.')).toBeNull();
+	await fireEvent.click(trigger);
+	expect(await screen.findByText('Measured over 14 complete days.')).toBeInTheDocument();
+	await fireEvent.keyDown(document.activeElement ?? trigger, { key: 'Escape' });
+	await waitFor(() => expect(screen.queryByText('Measured over 14 complete days.')).toBeNull());
 });

@@ -5,7 +5,12 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, sep } from 'node:path';
 
-import { styleRegressionViolations } from '../engines/styleRegressions.js';
+import {
+	ADHOC_DIALOG_ROLE_PATTERN,
+	LEGACY_CHEVRON_PATH_PATTERN,
+	styleRegressionViolations,
+	uiConsolidationViolations,
+} from '../engines/styleRegressions.js';
 import { brandHexViolations, buildBrandHexPattern } from '../engines/brandHex.js';
 import { datavizViolations } from '../engines/datavizDoctrine.js';
 import { tvOnlyInUiViolations } from '../engines/tvOnlyInUi.js';
@@ -76,6 +81,90 @@ describe('styleRegressions engine', () => {
 			},
 		]);
 		expect(globalPattern.lastIndex).toBe(4);
+	});
+
+	it('catches legacy solid-triangle chevron paths and ad-hoc role="dialog" while honoring allowlists and test fixtures', () => {
+		const driftRoot = mkdtempSync(join(tmpdir(), 'gate-consolidation-'));
+		try {
+			mkdirSync(join(driftRoot, 'lib/ui/sheet'), { recursive: true });
+			mkdirSync(join(driftRoot, 'lib/test-fixtures'), { recursive: true });
+			mkdirSync(join(driftRoot, 'lib/__tests__'), { recursive: true });
+
+			writeFileSync(
+				join(driftRoot, 'LegacyChevron.svelte'),
+				'<svg viewBox="0 0 20 20"><path d="M8 4l7 6-7 6V4z" /></svg>\n',
+			);
+			writeFileSync(
+				join(driftRoot, 'AdhocDialog.svelte'),
+				'<div role="dialog" aria-modal="true">Modal</div>\n',
+			);
+			writeFileSync(
+				join(driftRoot, 'SingleQuotedDialog.svelte'),
+				"<div role='dialog'>Modal</div>\n",
+			);
+			writeFileSync(
+				join(driftRoot, 'AllowedDialog.svelte'),
+				'<div role="dialog">Explicitly allowlisted</div>\n',
+			);
+			writeFileSync(
+				join(driftRoot, 'CommentedOnly.svelte'),
+				'<!-- never use M8 4l7 6-7 6V4z or role="dialog" directly -->\n<div class="bg-card"></div>\n',
+			);
+			writeFileSync(
+				join(driftRoot, 'lib/ui/sheet/SheetContent.svelte'),
+				'<div role="dialog">Sheet primitive</div>\n',
+			);
+			writeFileSync(
+				join(driftRoot, 'lib/test-fixtures/DialogFixture.svelte'),
+				'<svg><path d="M8 4l7 6-7 6V4z" /></svg><div role="dialog"></div>\n',
+			);
+			writeFileSync(
+				join(driftRoot, 'lib/__tests__/Harness.svelte'),
+				'<div role="dialog"></div>\n',
+			);
+			writeFileSync(
+				join(driftRoot, 'Modal.test.svelte'),
+				'<div role="dialog"></div>\n',
+			);
+
+			// Backwards compatibility: without consolidation enabled, only caller forbidden rules run.
+			const legacyOnly = styleRegressionViolations({ root: driftRoot, forbidden: FROZEN_FORBIDDEN });
+			expect(legacyOnly).toHaveLength(1);
+
+			// Opt-in via styleRegressionViolations appends both consolidation checks.
+			const combined = styleRegressionViolations({
+				root: driftRoot,
+				forbidden: FROZEN_FORBIDDEN,
+				consolidation: {
+					sheetRoots: [join(driftRoot, 'lib/ui/sheet')],
+					dialogAllowlist: new Set([join(driftRoot, 'AllowedDialog.svelte')]),
+				},
+			});
+			expect(combined).toHaveLength(3);
+			expect(combined[1]?.reason).toBe(LEGACY_CHEVRON_PATH_PATTERN.reason);
+			expect(combined[1]?.hits).toEqual(['src/LegacyChevron.svelte']);
+			expect(combined[2]?.reason).toBe(ADHOC_DIALOG_ROLE_PATTERN.reason);
+			expect(combined[2]?.hits).toEqual(['src/AdhocDialog.svelte', 'src/SingleQuotedDialog.svelte']);
+
+			// Standalone helper honors src/-prefixed allowlist entries and ignoreTestFixtures: false.
+			const direct = uiConsolidationViolations({
+				root: driftRoot,
+				ignoreTestFixtures: false,
+				allowlist: new Set(['src/LegacyChevron.svelte']),
+				dialogAllowlist: new Set(['src/AllowedDialog.svelte', 'src/SingleQuotedDialog.svelte']),
+				sheetRoots: [join(driftRoot, 'lib/ui/sheet')],
+			});
+			expect(direct).toHaveLength(2);
+			expect(direct[0]?.hits).toEqual(['src/lib/test-fixtures/DialogFixture.svelte']);
+			expect(direct[1]?.hits).toEqual([
+				'src/AdhocDialog.svelte',
+				'src/Modal.test.svelte',
+				'src/lib/__tests__/Harness.svelte',
+				'src/lib/test-fixtures/DialogFixture.svelte',
+			]);
+		} finally {
+			rmSync(driftRoot, { recursive: true, force: true });
+		}
 	});
 });
 

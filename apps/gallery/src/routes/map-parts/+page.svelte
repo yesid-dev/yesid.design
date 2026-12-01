@@ -2,7 +2,7 @@
 	import { FilterSummary, SearchInput, SegmentedChoice } from '@yesid/ui/brand';
 	import { Button } from '@yesid/ui/button';
 	import { Card } from '@yesid/ui/card';
-	import { MapFrame, MapLegend, StillMap, placeMapLabels, type MapViewport } from '@yesid/ui/map';
+	import { MapFrame, MapLegend, placeMapLabels, type MapViewport } from '@yesid/ui/map';
 
 	let query = $state('');
 	let search = $state<HTMLInputElement | null>(null);
@@ -72,13 +72,6 @@
 		<Card edge="neutral" spread textSize="inherit" class="p-4">
 			<h2>Prochain passage</h2>
 			<p data-testid="spread-end">Consultez l’horaire de la station.</p>
-		</Card>
-		<Card edge="neutral" textSize="inherit" class="p-4">
-			<h2>Emplacement de la station</h2>
-			<StillMap label="La station se situe au virage de la ligne 24" viewBox={[0, 0, 320, 160]}>
-				<path d="M0 108 H82 L144 48 H320" fill="none" stroke="var(--line-amber)" stroke-width="4" />
-				<circle cx="144" cy="48" r="6" fill="var(--foreground)" />
-			</StillMap>
 		</Card>
 	</div>
 

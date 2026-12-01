@@ -1,9 +1,7 @@
 <!--
-  ChevronToggle — rotatable expand/collapse arrow.
-  Brand primitive (Set B): rotates 90deg when open via
-  --duration-normal/--ease-default. Decorative (aria-hidden) — pair with an
-  aria-expanded control on the parent.
-  Ported from yesid.dev ChevronToggle; tokens already transit-native.
+  ChevronToggle - rotatable stroked expand/collapse chevron matching Lucide ChevronDown /
+  ChevronRight across SiteHeader, Combobox, DateRangePicker, NetworkPicker, and MapLegend.
+  Decorative (aria-hidden) - pair with an aria-expanded control on the parent.
 -->
 <script lang="ts">
 	import { cn } from '../cn/index.js';
@@ -12,9 +10,9 @@
 	export type ChevronToggleProps = Omit<SVGAttributes<SVGSVGElement>, 'children' | 'class'> & {
 		/** Whether the toggle is in open/expanded state */
 		open: boolean;
-		/** Arrow size */
+		/** Chevron size */
 		size?: 'sm' | 'md';
-		/** Base direction — rotates 90deg when open */
+		/** Base resting direction: `right` rotates 90deg down when open; `down` flips 180deg up when open. */
 		direction?: 'right' | 'down';
 		class?: string;
 	};
@@ -38,14 +36,23 @@
 		direction === 'right' ? 'chevron-right' : 'chevron-down',
 		className,
 	)}
-		data-slot="chevron-toggle"
-		data-state={open ? 'open' : 'closed'}
-		viewBox="0 0 20 20"
-		fill="currentColor"
-		{...restProps}
-		aria-hidden="true"
-	>
-	<path d="M8 4l7 6-7 6V4z" />
+	data-slot="chevron-toggle"
+	data-state={open ? 'open' : 'closed'}
+	data-direction={direction}
+	viewBox="0 0 24 24"
+	fill="none"
+	stroke="currentColor"
+	stroke-width="2"
+	stroke-linecap="round"
+	stroke-linejoin="round"
+	{...restProps}
+	aria-hidden="true"
+>
+	{#if direction === 'down'}
+		<path d="m6 9 6 6 6-6" />
+	{:else}
+		<path d="m9 18 6-6-6-6" />
+	{/if}
 </svg>
 
 <style>
@@ -55,9 +62,12 @@
 			color var(--duration-fast) var(--ease-default);
 	}
 
-	/* Both directions start pointing right and turn to point down when open. */
-	.chevron[data-state='open'] {
+	.chevron-right[data-state='open'] {
 		transform: rotate(90deg);
+	}
+
+	.chevron-down[data-state='open'] {
+		transform: rotate(180deg);
 	}
 
 	@media (prefers-reduced-motion: reduce) {

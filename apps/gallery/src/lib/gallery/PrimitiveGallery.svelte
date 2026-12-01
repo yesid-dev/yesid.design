@@ -5,11 +5,7 @@
 	import * as Collapsible from '@yesid/ui/collapsible';
 	import { Combobox, type ComboboxOption } from '@yesid/ui/combobox';
 	import { FooterGroup, FooterLink } from '@yesid/ui/footer';
-	import {
-		ResizableHandle,
-		ResizablePane,
-		ResizablePaneGroup,
-	} from '@yesid/ui/resizable';
+	import { Field, Input, Select, Textarea } from '@yesid/ui/input';
 	import { ScrollArea } from '@yesid/ui/scroll-area';
 	import { Separator } from '@yesid/ui/separator';
 	import * as Sheet from '@yesid/ui/sheet';
@@ -20,6 +16,9 @@
 
 	let collapsibleOpen = $state(true);
 	let liveUpdatesPaused = $state(false);
+	let sampleQuery = $state('Operations');
+	let sampleRegion = $state('north');
+	let sampleNotes = $state('');
 	let comboboxValue = $state<string | null>('operations');
 	let rankMeasure = $state<string | null>('response-time');
 	let reportPeriod = $state<string | null>(null);
@@ -234,23 +233,44 @@
 			</Card.Content>
 		</Card.Root>
 
-		<Card.Root data-gallery-family="primitive:resizable">
+		<Card.Root data-gallery-family="primitive:input">
 			<Card.Header>
-				<Card.Title>Resizable</Card.Title>
-				<Card.Description>Keyboard- and pointer-adjustable horizontal panes.</Card.Description>
+				<Card.Title>Inputs and Select</Card.Title>
+				<Card.Description>Unified form controls matching Combobox chrome and tap height.</Card.Description>
 			</Card.Header>
-			<Card.Content>
-				<div class="h-32 overflow-hidden rounded-md border border-border">
-					<ResizablePaneGroup direction="horizontal">
-						<ResizablePane defaultSize={55} minSize={30}>
-							<div class="flex h-full items-center justify-center bg-muted p-3">Overview</div>
-						</ResizablePane>
-						<ResizableHandle withHandle />
-						<ResizablePane defaultSize={45} minSize={25}>
-							<div class="flex h-full items-center justify-center bg-card p-3">Detail</div>
-						</ResizablePane>
-					</ResizablePaneGroup>
-				</div>
+			<Card.Content class="grid gap-3">
+				<Field label="Filter label" description="Shared border, focus ring, and optional clear control.">
+					{#snippet children({ id, describedBy, invalid })}
+						<Input
+							{id}
+							aria-describedby={describedBy}
+							{invalid}
+							bind:value={sampleQuery}
+							placeholder="Type a label"
+							clearable
+							clearLabel="Clear filter label"
+						/>
+					{/snippet}
+				</Field>
+				<Field label="Region">
+					{#snippet children({ id, describedBy, invalid })}
+						<Select
+							{id}
+							aria-describedby={describedBy}
+							{invalid}
+							bind:value={sampleRegion}
+							options={[
+								{ value: 'north', label: 'North corridor' },
+								{ value: 'south', label: 'South corridor' },
+							]}
+						/>
+					{/snippet}
+				</Field>
+				<Field label="Notes">
+					{#snippet children({ id, describedBy, invalid })}
+						<Textarea {id} aria-describedby={describedBy} {invalid} bind:value={sampleNotes} rows={2} placeholder="Add context" />
+					{/snippet}
+				</Field>
 			</Card.Content>
 		</Card.Root>
 

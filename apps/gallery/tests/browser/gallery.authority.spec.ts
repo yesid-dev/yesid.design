@@ -165,18 +165,15 @@ const INTERACTIONS: readonly Interaction[] = [
 		},
 	},
 	{
-		name: 'resizable keyboard handle',
+		name: 'input family clear and select',
 		async run(page) {
-			const family = page.locator('[data-gallery-family="primitive:resizable"]');
-			const handle = family.getByRole('separator');
-			const pane = family.locator('[data-pane]').first();
-			const before = await pane.boundingBox();
-			await handle.focus();
-			await expect(handle).toHaveAttribute('data-active', 'keyboard');
-			await handle.press('ArrowRight');
-			await expect
-				.poll(async () => (await pane.boundingBox())?.width)
-				.not.toBe(before?.width);
+			const family = page.locator('[data-gallery-family="primitive:input"]');
+			const input = family.getByRole('textbox', { name: 'Filter label' });
+			await expect(input).toHaveValue('Operations');
+			await family.getByRole('button', { name: 'Clear filter label' }).click();
+			await expect(input).toHaveValue('');
+			await family.getByLabel('Region').selectOption('south');
+			await expect(family.getByLabel('Region')).toHaveValue('south');
 		},
 	},
 	{
