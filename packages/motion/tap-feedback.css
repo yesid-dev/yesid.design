@@ -1,4 +1,4 @@
-/* @yesid/motion — tap-feedback OPTIONAL PUBLIC STYLESHEET (Layer 1 of the two-tier
+/* @yesid/motion: tap-feedback OPTIONAL PUBLIC STYLESHEET (Layer 1 of the two-tier
    tap-press system; pairs with the pressBounce action, Layer 2).
 
    This is an OPTIONAL PUBLIC STYLESHEET: import @yesid/motion/tap-feedback.css
@@ -8,20 +8,20 @@
    or app-conditional CSS.
 
    Two layers, by design:
-     Layer 1 — this CSS: `.tap-press` / `.tap-feedback`. Instant scale/opacity
+     Layer 1 (this CSS): `.tap-press` / `.tap-feedback`. Instant scale/opacity
                feedback on :active. Works on every device with no JS. This is
                the baseline every interactive surface should carry.
-     Layer 2 — `pressBounce` (Svelte action, @yesid/motion): adds a GSAP
-               overshoot bounce on touch devices only. Layered ON TOP of the
-               Layer 1 class. Pair them: class="tap-press" use:pressBounce.
+     Layer 2 (`pressBounce`, Svelte action in @yesid/motion): adds a Web
+               Animations overshoot bounce on touch devices only. Layered ON TOP
+               of the Layer 1 class. Pair them: class="tap-press" use:pressBounce.
 
    Both layers are SAFE-ALWAYS (see @yesid/motion policy.ts): sub-200ms
-   user-initiated feedback on small elements — not a vestibular trigger — so
+   user-initiated feedback on small elements (not a vestibular trigger), so
    they stay ACTIVE under prefers-reduced-motion, dropping only the transition
    (the :active state still applies instantly).
 
    The @utility syntax below is Tailwind v4. On Tailwind v3 or plain CSS, wrap
-   the bodies in `.tap-press { ... }` / `.tap-feedback { ... }` instead — the
+   the bodies in `.tap-press { ... }` / `.tap-feedback { ... }` instead; the
    declarations are identical. */
 
 @utility tap-press {

@@ -1,11 +1,12 @@
-// @yesid/gates — brand gates as pure, parameterized engines.
-// Provenance: tokens-only (styleRegressions) + contrast floors
-// (contrastPairs Engine B math) from yesid.dev @ 2bdb611d; no-raw-brand-hex
-// (brandHex) + dataviz doctrine (datavizDoctrine) + the dotted-path token
-// accessor from transit; tvOnlyInUi MINTED here. Detection internals are
-// byte-equivalent to the source gates for their default configs.
+// @yesid/gates: brand quality gates as pure, parameterized engines.
 
-export { walk, walkFiltered } from './engines/walk.js';
+export {
+	walk,
+	walkFiltered,
+	collectTextFiles,
+	type FileSnapshot,
+	type CollectTextFilesOptions,
+} from './engines/walk.js';
 export { blankComments, numbered } from './engines/comments.js';
 export {
 	styleRegressionViolations,

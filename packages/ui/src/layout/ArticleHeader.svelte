@@ -52,7 +52,7 @@
 		edgeRight?: string;
 		/** Extra decorative chrome, rendered in the aria-hidden decoration layer. */
 		decorations?: Snippet;
-		/** Replaces the default ManifestoCanvas; receives the header element once it is bound (undefined before). */
+		/** Optional decorative canvas rendered behind expressive header content; receives the header element once bound. */
 		canvas?: Snippet<[HTMLElement | undefined]>;
 		actions?: Snippet;
 		controls?: Snippet;
@@ -62,14 +62,12 @@
 </script>
 
 <script lang="ts">
-	import { onDestroy } from 'svelte';
 	import { boop } from '@yesid/motion/actions';
 	import { findHighlight } from './article-highlight.js';
 	import CornerMarks from '../brand/CornerMarks.svelte';
-	import ManifestoCanvas from '../brand/ManifestoCanvas.svelte';
 	import DrawnPageBoundary from './DrawnPageBoundary.svelte';
-	import { pageSectionsRegistry, type PageSectionEntry, type PageSectionPosition } from './page-sections.js';
-	import { productFamilyContext } from './product-family.js';
+	import { pageSectionsRegistry, registerPageSection, type PageSectionPosition } from './page-sections.js';
+	import { inheritProductFamily } from './product-family.js';
 
 	let {
 		title,
@@ -93,27 +91,17 @@
 		testId,
 	}: ArticleHeaderProps = $props();
 
-	const parentFamily = productFamilyContext();
+	const resolvedFamily = inheritProductFamily();
 	const resolvedPresentation = $derived(
-		presentation ?? (parentFamily?.() === 'app' ? 'reading' : 'expressive'),
+		presentation ?? (resolvedFamily() === 'app' ? 'reading' : 'expressive'),
 	);
 
 	let headerEl = $state<HTMLElement>();
 	const registry = pageSectionsRegistry();
 	let position = $state<PageSectionPosition>({ sectionsBefore: 0, headersBefore: 0 });
-	const entry: PageSectionEntry = {
-		kind: 'article-header',
-		element: null,
-		setPosition: (value) => (position = value),
-	};
-	if (registry) {
-		onDestroy(registry.register(entry));
-		position = registry.position(entry);
-	}
+	const registration = registerPageSection(registry, 'article-header', (value) => (position = value));
 	$effect(() => {
-		if (!registry) return;
-		entry.element = headerEl ?? null;
-		registry.refresh();
+		registration.setElement(headerEl ?? null);
 	});
 	const inkIndex = $derived(position.headersBefore
 		+ (registry?.divider() === 'hand-drawn' ? Math.max(0, position.sectionsBefore - 1) : 0));
@@ -144,11 +132,7 @@
 >
 	{#if !reading}
 		<div class="header__circuit-grid" aria-hidden="true"></div>
-		{#if canvas}
-			{@render canvas(headerEl)}
-		{:else}
-			<ManifestoCanvas containerEl={headerEl} />
-		{/if}
+		{@render canvas?.(headerEl)}
 	{/if}
 
 	<section class="header-section">
@@ -250,11 +234,14 @@
 
 <style>
 	.article-header {
-		--article-deco-opacity: 0.25;
-		--article-meta-size: clamp(0.75rem, 0.6875rem + 0.3vw, 0.875rem);
 		position: relative;
 		margin-top: calc(-1 * var(--chrome-offset, 0px));
 		padding-top: var(--chrome-offset, 0px);
+	}
+
+	.article-header:not(.article-header--reading) {
+		--article-deco-opacity: 0.25;
+		--article-meta-size: clamp(0.75rem, 0.6875rem + 0.3vw, 0.875rem);
 		overflow: hidden;
 		/* Clips the fixed circuit grid, so it holds still with the page while the header scrolls. */
 		clip-path: inset(0);
@@ -358,10 +345,13 @@
 		z-index: calc(var(--z-content) + 9);
 		display: flex;
 		flex-direction: column;
-		align-items: center;
 		width: 100%;
 		min-width: 0;
 		margin-inline: auto;
+	}
+
+	.article-header:not(.article-header--reading) .header__content {
+		align-items: center;
 		padding: 0 1.25rem 0.75rem;
 		text-align: center;
 	}
@@ -372,15 +362,18 @@
 		min-height: 44px;
 		/* Matches the app's gap above the link, so the link stays midway between chrome and title. */
 		margin-bottom: max(0px, var(--chrome-gap, 0px));
-		font-family: var(--font-mono);
 		font-size: var(--text-back-link);
 		letter-spacing: 0;
+	}
+
+	.article-header:not(.article-header--reading) .header__back {
+		font-family: var(--font-mono);
 		color: color-mix(in srgb, var(--article-accent) 60%, var(--foreground));
 		text-decoration: none;
 		transition: color var(--duration-normal) ease;
 	}
 
-	.header__back:hover {
+	.article-header:not(.article-header--reading) .header__back:hover {
 		color: var(--foreground);
 	}
 
@@ -410,16 +403,20 @@
 	   instead of overflowing (as base.css does for body text). Soft hyphens (U+00AD) in the title
 	   choose where a long word breaks. */
 	.header__title {
-		max-width: 100%;
-		margin: 0 0 0.25rem;
+		margin: 0;
 		font-family: var(--font-heading);
 		font-size: var(--article-title-size, var(--text-title));
-		font-weight: 900;
 		overflow-wrap: anywhere;
+		color: var(--foreground);
+	}
+
+	.article-header:not(.article-header--reading) .header__title {
+		max-width: 100%;
+		margin-bottom: 0.25rem;
+		font-weight: 900;
 		text-transform: uppercase;
 		letter-spacing: -0.04em;
 		line-height: 0.95;
-		color: var(--foreground);
 		text-shadow: 0 0 60px color-mix(in srgb, var(--article-accent) 12%, transparent);
 	}
 
@@ -427,14 +424,13 @@
 		color: var(--article-accent);
 	}
 
-	.header__subtitle,
-	.header__meta {
+	.article-header:not(.article-header--reading) :is(.header__subtitle, .header__meta) {
 		font-family: var(--font-mono);
 		font-size: var(--article-meta-size);
 		color: color-mix(in srgb, var(--article-accent) 60%, var(--foreground));
 	}
 
-	.header__subtitle {
+	.article-header:not(.article-header--reading) .header__subtitle {
 		max-width: 720px;
 		margin: 0 auto 0.5rem;
 		line-height: 1.6;
@@ -444,19 +440,25 @@
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
+		min-height: 1rem;
+	}
+
+	.article-header:not(.article-header--reading) .header__meta {
 		justify-content: center;
 		gap: 1rem;
-		min-height: 1rem;
 	}
 
 	.header__meta-item {
 		display: inline-flex;
 		align-items: center;
-		gap: 1rem;
 		min-width: 0;
 	}
 
-	.header__meta-pair {
+	.article-header:not(.article-header--reading) .header__meta-item {
+		gap: 1rem;
+	}
+
+	.article-header:not(.article-header--reading) .header__meta-pair {
 		display: inline-flex;
 		flex-wrap: wrap;
 		align-items: baseline;
@@ -469,6 +471,9 @@
 		width: clamp(8rem, 18vw, 14rem);
 		height: 0.625rem;
 		border-radius: var(--radius-pill);
+	}
+
+	.article-header:not(.article-header--reading) .header__meta-skeleton {
 		background: color-mix(in srgb, var(--article-accent) 12%, transparent);
 	}
 
@@ -476,6 +481,9 @@
 		width: 3px;
 		height: 3px;
 		border-radius: 50%;
+	}
+
+	.article-header:not(.article-header--reading) .header__meta-sep {
 		background: var(--article-accent);
 		opacity: 0.4;
 	}
@@ -485,11 +493,14 @@
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		justify-content: center;
-		column-gap: 1.5rem;
 		row-gap: 0;
 		width: 100%;
 		min-width: 0;
+	}
+
+	.article-header:not(.article-header--reading) .header__acts {
+		justify-content: center;
+		column-gap: 1.5rem;
 	}
 
 	.header__actions,
@@ -497,10 +508,13 @@
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		justify-content: center;
 		gap: 0.5rem;
 		min-width: 0;
 		max-width: 100%;
+	}
+
+	.article-header:not(.article-header--reading) :is(.header__actions, .header__controls) {
+		justify-content: center;
 	}
 
 	@media (max-width: 390px) {
@@ -526,7 +540,7 @@
 			display: block;
 		}
 
-		.header__content {
+		.article-header:not(.article-header--reading) .header__content {
 			padding-inline: 2rem;
 			padding-bottom: 1rem;
 		}
@@ -535,12 +549,8 @@
 			margin-bottom: 0.75rem;
 		}
 
-		.header__title {
+		.article-header:not(.article-header--reading) .header__title {
 			text-shadow: 0 0 80px color-mix(in srgb, var(--article-accent) 12%, transparent);
-		}
-
-		.header__subtitle {
-			margin-bottom: 0.5rem;
 		}
 	}
 
@@ -549,10 +559,6 @@
 	   46rem, centred like the column) and sets everything in Inter at reading sizes. */
 	.article-header--reading {
 		--article-meta-size: var(--text-small);
-		overflow: visible;
-		clip-path: none;
-		background: transparent;
-		cursor: auto;
 	}
 
 	.article-header--reading .header__content {
@@ -564,7 +570,6 @@
 
 	.article-header--reading .header__back {
 		font-family: var(--font-body);
-		font-size: var(--text-back-link);
 		color: var(--primary);
 		text-decoration: underline;
 		text-decoration-thickness: 1px;
@@ -580,13 +585,9 @@
 
 	.article-header--reading .header__title {
 		max-width: 24em;
-		margin-bottom: 0;
-		font-size: var(--article-title-size, var(--text-title));
 		font-weight: 750;
-		text-transform: none;
 		letter-spacing: var(--tracking-tight);
 		line-height: 1.15;
-		text-shadow: none;
 		text-wrap: balance;
 	}
 
@@ -610,6 +611,7 @@
 		margin-inline-start: calc(-1 * var(--meta-sep-space));
 		clip-path: inset(0 0 0 var(--meta-sep-space));
 		font-family: var(--font-body);
+		font-size: var(--article-meta-size);
 		font-variant-numeric: tabular-nums;
 		line-height: 1.5;
 		color: var(--muted-foreground);
@@ -652,8 +654,7 @@
 		margin-top: 0.75rem;
 	}
 
-	.article-header--reading .header__actions,
-	.article-header--reading .header__controls {
+	.article-header--reading :is(.header__actions, .header__controls) {
 		justify-content: flex-start;
 	}
 
@@ -662,7 +663,7 @@
 	}
 
 	@media (prefers-reduced-motion: reduce) {
-		.header__back {
+		.article-header .header__back {
 			transition: none;
 		}
 	}

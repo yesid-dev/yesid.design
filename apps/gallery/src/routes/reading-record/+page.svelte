@@ -23,7 +23,7 @@
    { key: 'live', label: 'Live now', disabled: true },
    { key: 'record', label: 'Record', disabled: true },
   ]} />
-  <FilterGroup label={c.filter} allLabel={c.all} activeKey={direction} selectedStyle="consistent" items={[{key:'east',label:c.east},{key:'west',label:c.west}]} onSelect={key => direction = key} />
+  <FilterGroup label={c.filter} allLabel={c.all} activeKey={direction} items={[{key:'east',label:c.east},{key:'west',label:c.west}]} onSelect={key => direction = key} />
   <ul aria-label={c.search}>{#each matches as stop}<li>{stop}</li>{/each}</ul>
  </section>
  <section aria-label={c.metric}>

@@ -3,7 +3,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { isAbsolute, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { RELEASE_PACKAGES } from '../../../tools/release-core.js';
+import { isExactSemVer, RELEASE_PACKAGES } from '../../../tools/release-core.js';
 
 type ConditionalExport = Record<string, string>;
 type PackageExport = string | ConditionalExport;
@@ -31,22 +31,8 @@ const PACKAGE_MANIFESTS = readdirSync(PACKAGES_URL, { withFileTypes: true })
 		return [name, url] as const;
 	});
 
-const CORE_IDENTIFIER = '(?:0|[1-9]\\d*)';
-const PRERELEASE_IDENTIFIER =
-	'(?:0|[1-9]\\d*|[0-9A-Za-z-]*[A-Za-z-][0-9A-Za-z-]*)';
-const BUILD_IDENTIFIER = '[0-9A-Za-z-]+';
-const STRICT_SEMVER = new RegExp(
-	`^${CORE_IDENTIFIER}\\.${CORE_IDENTIFIER}\\.${CORE_IDENTIFIER}` +
-		`(?:-${PRERELEASE_IDENTIFIER}(?:\\.${PRERELEASE_IDENTIFIER})*)?` +
-		`(?:\\+${BUILD_IDENTIFIER}(?:\\.${BUILD_IDENTIFIER})*)?$`,
-);
-
 function readManifest(url: URL): PackageManifest {
 	return JSON.parse(readFileSync(fileURLToPath(url), 'utf-8')) as PackageManifest;
-}
-
-function isStrictSemVer(value: unknown): value is string {
-	return typeof value === 'string' && STRICT_SEMVER.test(value);
 }
 
 function readExports(manifest: PackageManifest): Record<string, PackageExport> {
@@ -74,7 +60,7 @@ describe('strict SemVer 2.0.0 validator', () => {
 		'1.0.0-beta+exp.sha.5114f85',
 		'1.0.0-rc.1+build.1',
 	])('accepts %s', (version) => {
-		expect(isStrictSemVer(version)).toBe(true);
+		expect(isExactSemVer(version)).toBe(true);
 	});
 
 	it.each([
@@ -97,7 +83,7 @@ describe('strict SemVer 2.0.0 validator', () => {
 		'1.0.0-alpha_beta',
 		'1.0.0+build?',
 	])('rejects %s', (version) => {
-		expect(isStrictSemVer(version)).toBe(false);
+		expect(isExactSemVer(version)).toBe(false);
 	});
 });
 
@@ -112,7 +98,7 @@ describe('prospective package release contract', () => {
 
 	it('defines a strict SemVer canonical version in the root manifest', () => {
 		expect(
-			isStrictSemVer(rootManifest.version),
+			isExactSemVer(rootManifest.version),
 			`root package.json must define a strict SemVer canonical version; received ${String(rootManifest.version)}`,
 		).toBe(true);
 	});

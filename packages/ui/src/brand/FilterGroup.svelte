@@ -18,8 +18,6 @@
 		allowDeselect?: boolean;
 		collapsible?: boolean;
 		startOpen?: boolean;
-		/** Filled orange selection for both a choice and its reset. Legacy stays the default. */
-		selectedStyle?: 'legacy' | 'consistent';
 		density?: 'compact' | 'spacious';
 		onSelect: (key: string | null) => void;
 		/** Each item button gets `data-testid="{testIdPrefix}-{key}"`. */
@@ -41,7 +39,6 @@
 		collapsible = false,
 		startOpen = true,
 		density = 'compact',
-		selectedStyle = 'legacy',
 		onSelect,
 		testIdPrefix,
 	}: FilterGroupProps = $props();
@@ -67,7 +64,7 @@
 	}
 </script>
 
-<div data-density={density} data-selected-style={selectedStyle === 'consistent' ? selectedStyle : undefined}>
+<div data-density={density}>
 	{#if collapsible}
 		<button
 			type="button"
@@ -119,13 +116,11 @@
 						<button
 							{...props}
 							disabled={!mounted}
-							data-selected-style={selectedStyle === 'consistent' ? selectedStyle : undefined}
-							class="tap-press filter-btn w-full rounded py-3 min-h-11 text-left transition-colors"
+							class="tap-press filter-btn w-full rounded py-3 min-h-11 text-left"
 							class:px-2={density === 'compact'}
 							class:text-sm={density === 'compact'}
 							class:px-3={density === 'spacious'}
 							class:text-base={density === 'spacious'}
-							class:active={activeKey === null}
 						>
 							{allLabel}
 						</button>
@@ -144,13 +139,11 @@
 							<button
 								{...props}
 								disabled={!mounted}
-							data-selected-style={selectedStyle === 'consistent' ? selectedStyle : undefined}
-								class="tap-press filter-btn w-full rounded border border-border py-3 min-h-11 text-left text-[var(--muted-foreground)] transition-colors hover:border-[var(--primary)] hover:text-[var(--primary)] active:border-[var(--primary)] active:text-[var(--primary)]"
+								class="tap-press filter-btn w-full rounded py-3 min-h-11 text-left"
 								class:px-2={density === 'compact'}
 								class:text-sm={density === 'compact'}
 								class:px-3={density === 'spacious'}
 								class:text-base={density === 'spacious'}
-								class:tag-active={activeKey === item.key}
 								data-testid={testIdPrefix ? `${testIdPrefix}-${item.key}` : undefined}
 							>
 								{item.label}
@@ -174,36 +167,20 @@
 		border: 1px solid var(--border-subtle);
 		box-shadow: inset 0 1px 0 var(--edge-highlight);
 		color: var(--muted-foreground);
+		transition: border-color var(--duration-fast) var(--ease-default);
 	}
 
-	.active {
+	.filter-btn:not([aria-checked='true']):hover,
+	.filter-btn:not([aria-checked='true']):active {
+		border-color: var(--primary);
+		color: var(--primary);
+	}
+
+	.filter-btn[aria-checked='true'] {
 		background: var(--primary);
 		border-color: var(--primary);
 		color: var(--primary-foreground);
 	}
-
-	.filter-btn.tag-active {
-		border-color: var(--accent-text);
-		color: var(--accent-text);
-		background: var(--accent-surface);
-		position: relative;
-	}
-	.tag-active::after {
-		content: '';
-		position: absolute;
-		right: 8px;
-		top: 50%;
-		transform: translateY(-50%);
-		width: 6px;
-		height: 6px;
-		border-radius: 50%;
-		background: var(--accent);
-	}
-
-	.filter-btn[data-selected-style='consistent'][aria-checked='true'] {
-		background: var(--primary); border-color: var(--primary); color: var(--primary-foreground);
-	}
-	.filter-btn[data-selected-style='consistent']::after { display: none; }
 
 	.filter-collapse {
 		display: grid;
@@ -219,6 +196,7 @@
 	}
 
 	@media (prefers-reduced-motion: reduce) {
+		.filter-btn,
 		.filter-collapse {
 			transition: none;
 		}

@@ -1,6 +1,11 @@
 import { expectAccessible } from '@yesid/config/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { HOME, LABELS, MENU_GROUP_LABELS, MENU_ITEMS } from '../../src/lib/gallery/site-header-fixture.js';
+import { tabTo } from './gallery.js';
+
+test.beforeEach(({}, testInfo) => {
+	test.skip(testInfo.project.name !== 'desktop', 'tests create their own contexts and viewports');
+});
 
 const language = (page: Page) => page.getByRole('link', { name: /^Language:/ });
 const trigger = (page: Page) => page.getByRole('button', { name: LABELS.openMenu, exact: true });
@@ -14,14 +19,6 @@ async function expectMenuLinks(page: Page) {
 	await expect(links.last()).toHaveAttribute('target', '_blank');
 	await expect(links.last()).toHaveAttribute('rel', 'noopener noreferrer');
 	return links;
-}
-
-async function tabTo(page: Page, target: ReturnType<Page['getByRole']>) {
-	for (let i = 0; i < 40; i++) {
-		await page.keyboard.press('Tab');
-		if (await target.evaluate(node => node === document.activeElement)) return;
-	}
-	await expect(target).toBeFocused();
 }
 
 for (const width of [320, 390, 599]) {

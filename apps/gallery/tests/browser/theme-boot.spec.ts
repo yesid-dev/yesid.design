@@ -1,5 +1,9 @@
 import { expect, test } from '@playwright/test';
 
+test.beforeEach(({}, testInfo) => {
+	test.skip(testInfo.project.name !== 'desktop', 'theme boot and reload tests are viewport-independent');
+});
+
 // Failed app scripts keep the stored theme and readable server content.
 for (const colorScheme of ['dark', 'light'] as const) {
 	test(`a reload keeps the stored theme and readable sections when app scripts fail (system ${colorScheme})`, async ({ page }) => {

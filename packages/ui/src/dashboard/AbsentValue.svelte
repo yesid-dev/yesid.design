@@ -29,7 +29,7 @@
 <script lang="ts">
 	import { Portal } from 'bits-ui';
 	import { cn } from '../cn/index.js';
-	import { StateNotice } from '../feedback/index.js';
+	import StateNotice from '../feedback/StateNotice.svelte';
 	import { placeFloatingSurface, type FloatingSide } from '../internal/floating-placement.js';
 
 	let {
@@ -59,27 +59,41 @@
 		open = !open;
 	}
 
-	function handleWindowKeydown(event: KeyboardEvent): void {
-		if (open && event.key === 'Escape') {
-			open = false;
-			triggerEl?.focus({ preventScroll: true });
-		}
-	}
-
-	function handleWindowPointerDown(event: PointerEvent): void {
+	$effect(() => {
 		if (!open) return;
-		const target = event.target;
-		if (
-			!(target instanceof Node) ||
-			(!rootEl?.contains(target) && !noteEl?.contains(target))
-		) {
+
+		function handleKeydown(event: KeyboardEvent): void {
+			if (event.key === 'Escape') {
+				open = false;
+				triggerEl?.focus({ preventScroll: true });
+			}
+		}
+
+		function handlePointerDown(event: PointerEvent): void {
+			const target = event.target;
+			if (
+				!(target instanceof Node) ||
+				(!rootEl?.contains(target) && !noteEl?.contains(target))
+			) {
+				open = false;
+			}
+		}
+
+		function close(): void {
 			open = false;
 		}
-	}
 
-	function handleWindowScrollOrResize(): void {
-		if (open) open = false;
-	}
+		window.addEventListener('keydown', handleKeydown);
+		window.addEventListener('pointerdown', handlePointerDown);
+		window.addEventListener('resize', close);
+		document.addEventListener('scroll', close, true);
+		return () => {
+			window.removeEventListener('keydown', handleKeydown);
+			window.removeEventListener('pointerdown', handlePointerDown);
+			window.removeEventListener('resize', close);
+			document.removeEventListener('scroll', close, true);
+		};
+	});
 
 	$effect(() => {
 		if (!open || !triggerEl || !noteEl) {
@@ -110,13 +124,6 @@
 	});
 </script>
 
-<svelte:window
-	onkeydown={handleWindowKeydown}
-	onpointerdown={handleWindowPointerDown}
-	onresize={handleWindowScrollOrResize}
-/>
-<svelte:document onscrollcapture={handleWindowScrollOrResize} />
-
 {#if variant === 'compact'}
 	<span
 		bind:this={rootEl}
@@ -141,22 +148,23 @@
 			>
 				{label}
 			</button>
-			<Portal>
-				<span
-					bind:this={noteEl}
-					id={explanationId}
-					role="note"
-					class="absent-value-note"
-					class:absent-value-note--placed={open && notePlaced}
-					data-slot="absent-value-note"
-					data-side={noteSide}
-					hidden={!open}
-					style:left={`${noteLeft}px`}
-					style:top={`${noteTop}px`}
-				>
-					{explanation}
-				</span>
-			</Portal>
+			{#if open}
+				<Portal>
+					<span
+						bind:this={noteEl}
+						id={explanationId}
+						role="note"
+						class="absent-value-note"
+						class:absent-value-note--placed={notePlaced}
+						data-slot="absent-value-note"
+						data-side={noteSide}
+						style:left={`${noteLeft}px`}
+						style:top={`${noteTop}px`}
+					>
+						{explanation}
+					</span>
+				</Portal>
+			{/if}
 		{:else}
 			<span>{label}</span>
 		{/if}
@@ -236,9 +244,6 @@
 	}
 	.absent-value-note--placed {
 		opacity: 1;
-	}
-	.absent-value-note[hidden] {
-		display: none;
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.absent-value-note {

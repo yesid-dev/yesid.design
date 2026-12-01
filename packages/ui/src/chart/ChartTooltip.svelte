@@ -161,47 +161,49 @@
 	{@render children()}
 </div>
 
-<Portal>
-	<div
-		bind:this={tipEl}
-		{id}
-		role="tooltip"
-		class="chart-tooltip"
-		data-slot="chart-tooltip"
-		data-side={resolvedSide}
-		data-avoids-anchor={avoidsAnchor ? 'true' : 'false'}
-		data-ripple-exempt
-		class:chart-tooltip--open={open && placed}
-		aria-hidden={!open}
-		style:left={`${fixedLeft}px`}
-		style:top={`${fixedTop}px`}
-	>
-		{#if heading}
-			<p class="chart-tooltip__heading">{heading}</p>
-		{/if}
-		{#if rows.length}
-			<ul class="chart-tooltip__rows">
-				{#each rows as row, index (`${row.label}-${index}`)}
-					<li class="chart-tooltip__row">
-						{#if row.colorVar}
-							<span
-								class="chart-tooltip__swatch"
-								style:background={row.colorVar}
-								aria-hidden="true"
-							></span>
-						{/if}
-						{#if row.label}
-							<span class="chart-tooltip__label">{row.label}</span>
-						{/if}
-						<span class="chart-tooltip__value" class:chart-tooltip__value--solo={!row.label}>
-							{row.value}
-						</span>
-					</li>
-				{/each}
-			</ul>
-		{/if}
-	</div>
-</Portal>
+{#if open}
+	<Portal>
+		<div
+			bind:this={tipEl}
+			{id}
+			role="tooltip"
+			class="chart-tooltip"
+			data-slot="chart-tooltip"
+			data-side={resolvedSide}
+			data-avoids-anchor={avoidsAnchor ? 'true' : 'false'}
+			data-ripple-exempt
+			class:chart-tooltip--open={placed}
+			aria-hidden="false"
+			style:left={`${fixedLeft}px`}
+			style:top={`${fixedTop}px`}
+		>
+			{#if heading}
+				<p class="chart-tooltip__heading">{heading}</p>
+			{/if}
+			{#if rows.length}
+				<ul class="chart-tooltip__rows">
+					{#each rows as row, index (`${row.label}-${index}`)}
+						<li class="chart-tooltip__row">
+							{#if row.colorVar}
+								<span
+									class="chart-tooltip__swatch"
+									style:background={row.colorVar}
+									aria-hidden="true"
+								></span>
+							{/if}
+							{#if row.label}
+								<span class="chart-tooltip__label">{row.label}</span>
+							{/if}
+							<span class="chart-tooltip__value" class:chart-tooltip__value--solo={!row.label}>
+								{row.value}
+							</span>
+						</li>
+					{/each}
+				</ul>
+			{/if}
+		</div>
+	</Portal>
+{/if}
 
 <style>
 	.chart-tooltip-wrap {

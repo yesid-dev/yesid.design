@@ -2,7 +2,10 @@ import type { Component, ComponentProps, Snippet } from 'svelte';
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import { Badge, type BadgeProps } from '@yesid/ui/badge';
 import { Button, type ButtonProps } from '@yesid/ui/button';
+import { Card, type CardProps } from '@yesid/ui/card';
 import { CollapsibleContent } from '@yesid/ui/collapsible';
+import { ScrollArea, type ScrollAreaProps } from '@yesid/ui/scroll-area';
+import { TabsList, type TabsListProps } from '@yesid/ui/tabs';
 import type { Combobox as ComboboxPrimitive } from 'bits-ui';
 import {
 	Combobox,
@@ -69,13 +72,16 @@ import {
 	type FilterGroupProps,
 	type FilterSectionProps,
 	type FilterSummaryProps,
+	type HeadingPermalinkProps,
 	type MetricDisplayProps,
 	type RailTitleProps,
 	type SectionsToggleProps,
 	type SearchInputProps,
+	type SectionIconProps,
 	type StopLabelProps,
 	type TerminalCursorProps,
 	type TerminalPanelProps,
+	type TocBadgeProps,
 	type TocEntry,
 	type TocNavProps,
 	type TocPillProps,
@@ -216,11 +222,16 @@ const metricDisplayProps: MetricDisplayProps = {
 	info: ignoredChildren,
 };
 type StatusDotComponentProps = ComponentProps<typeof StatusDot>;
-type SectionIconComponentProps = ComponentProps<typeof SectionIcon>;
 // @ts-expect-error status colors are a closed set
 const invalidStatusDotColor: StatusDotComponentProps = { color: 'purple' };
+const cardProps: CardProps = { edge: 'neutral', textSize: 'inherit', interactive: true };
+const scrollAreaProps: ScrollAreaProps = { orientation: 'both' };
+const tabsListProps: TabsListProps = { variant: 'station' };
+const sectionIconProps: SectionIconProps = { name: 'toc' };
+const tocBadgeProps: TocBadgeProps = { badge: { kind: 'number', value: 1 } };
+const headingPermalinkProps: HeadingPermalinkProps = { target: 'intro', label: 'Link to section' };
 // @ts-expect-error icon names are a closed set
-const invalidSectionIcon: SectionIconComponentProps = { name: 'star' };
+const invalidSectionIcon: SectionIconProps = { name: 'star' };
 
 const filterGroupProps: FilterGroupProps = {
 	label: 'Mode',
@@ -448,6 +459,15 @@ describe('public UI prop contracts', () => {
 	it('keeps component bindings and named exports explicit', () => {
 		expectTypeOf<BindingsOf<typeof Button>>().toEqualTypeOf<'ref'>();
 		expectTypeOf<BindingsOf<typeof Badge>>().toEqualTypeOf<'ref'>();
+		expectTypeOf<BindingsOf<typeof Card>>().toEqualTypeOf<'ref'>();
+		expectTypeOf<BindingsOf<typeof ScrollArea>>().toEqualTypeOf<'ref' | 'viewportRef'>();
+		expectTypeOf<BindingsOf<typeof TabsList>>().toEqualTypeOf<'ref'>();
+		expect(cardProps.edge).toBe('neutral');
+		expect(scrollAreaProps.orientation).toBe('both');
+		expect(tabsListProps.variant).toBe('station');
+		expect(sectionIconProps.name).toBe('toc');
+		expect(tocBadgeProps.badge).toEqual({ kind: 'number', value: 1 });
+		expect(headingPermalinkProps.target).toBe('intro');
 		expectTypeOf<BindingsOf<typeof ActionBar>>().toEqualTypeOf<''>();
 		expectTypeOf<BindingsOf<typeof ActionButton>>().toEqualTypeOf<'ref'>();
 		expectTypeOf<BindingsOf<typeof CopyButton>>().toEqualTypeOf<''>();

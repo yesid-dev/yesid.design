@@ -127,4 +127,24 @@ describe('share card', () => {
 			expect(Buffer.from(ogFonts[index]!.data).equals(Buffer.from(face.data))).toBe(true);
 		}
 	});
+
+	it('decodes inlined fonts lazily on first data access and caches the decoded buffer', async () => {
+		vi.resetModules();
+		const fromSpy = vi.spyOn(Buffer, 'from');
+		const atobSpy = vi.spyOn(globalThis, 'atob');
+		try {
+			const { ogFonts: freshFonts } = await import('../og-fonts.js');
+			expect(fromSpy).not.toHaveBeenCalled();
+			expect(atobSpy).not.toHaveBeenCalled();
+
+			const first = freshFonts[0]!.data;
+			const second = freshFonts[0]!.data;
+			expect(first).toBe(second);
+			expect(first.byteLength).toBeGreaterThan(0);
+			expect(fromSpy).toHaveBeenCalledTimes(1);
+		} finally {
+			fromSpy.mockRestore();
+			atobSpy.mockRestore();
+		}
+	});
 });

@@ -1,5 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
 
+test.beforeEach(({}, testInfo) => {
+	test.skip(testInfo.project.name !== 'desktop', 'sweeps all Gallery routes across both motion settings');
+});
+
 // Cover every Gallery route, including indirect callers through page frames.
 const routes = [
 	'/', '/error-page', '/station-tabs', '/site-header', '/site-header-compact',

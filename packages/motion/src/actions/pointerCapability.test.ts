@@ -1,12 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { boop } from './boop.js';
 import { pressBounce } from './pressBounce.js';
-import { cardParallax } from './cardParallax.js';
 import { cursorGlow } from './cursorGlow.js';
 import { magnetic } from './magnetic.js';
-import { sectionGlow } from './sectionGlow.js';
 import { wordmarkHover } from './wordmarkHover.js';
-import { gsap } from '../utils/gsap.js';
+import { gsap } from 'gsap';
 
 // Device capabilities are independent of touch-point count. In particular,
 // a touchscreen laptop can have either a primary or a secondary mouse.
@@ -24,11 +22,9 @@ const devices = [
 const effects = [
 	{ name: 'boop', gated: false, mount: (node: HTMLElement) => boop(node), event: 'mouseenter', active: (node: HTMLElement) => node.style.transform !== '' },
 	{ name: 'cursorGlow', gated: false, mount: (node: HTMLElement) => cursorGlow(node), event: 'pointermove', active: (node: HTMLElement) => node.style.getPropertyValue('--glow-x') !== '' },
-	{ name: 'sectionGlow', gated: false, mount: (node: HTMLElement) => sectionGlow(node), event: 'pointermove', active: (node: HTMLElement) => node.style.getPropertyValue('--glow-opacity') === '1' },
-	{ name: 'cardParallax', gated: true, mount: (node: HTMLElement) => cardParallax(node), event: 'pointermove', active: (node: HTMLElement) => node.style.getPropertyValue('--parallax-x') !== '' },
 	{ name: 'magnetic', gated: true, mount: (node: HTMLElement) => magnetic(node), event: 'mousemove', active: (node: HTMLElement) => node.style.transform !== '' },
 	{ name: 'wordmarkHover', gated: true, mount: (node: HTMLElement) => wordmarkHover(node, { dotEl: document.createElement('span') }), event: 'mouseenter', active: () => vi.mocked(gsap.timeline).mock.calls.length > 0 },
-	{ name: 'pressBounce', gated: false, mount: (node: HTMLElement) => pressBounce(node), event: 'pointerdown', active: () => vi.mocked(gsap.to).mock.calls.length > 0 },
+	{ name: 'pressBounce', gated: false, mount: (node: HTMLElement) => pressBounce(node), event: 'pointerdown', active: (node: HTMLElement) => vi.mocked(node.animate).mock.calls.length > 0 },
 ];
 
 afterEach(() => {
@@ -56,6 +52,7 @@ describe.each(devices)('$name', (device) => {
 			const node = document.createElement('div');
 			node.textContent = 'Example';
 			vi.spyOn(node, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 100, 100));
+			vi.spyOn(node, 'animate');
 			const action = effect.mount(node);
 			try {
 				node.dispatchEvent(new PointerEvent(effect.event, { clientX: 60, clientY: 60 }));
@@ -70,11 +67,12 @@ describe.each(devices)('$name', (device) => {
 	});
 });
 
-it('all seven actions are inert without a browser', () => {
+it('all five actions are inert without a browser', () => {
 	vi.stubGlobal('window', undefined);
 	for (const effect of effects) {
 		const node = document.createElement('div');
 		node.textContent = 'Example';
+		vi.spyOn(node, 'animate');
 		const action = effect.mount(node);
 		node.dispatchEvent(new PointerEvent(effect.event, { clientX: 60, clientY: 60 }));
 		expect.soft(effect.active(node), effect.name).toBe(false);

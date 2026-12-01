@@ -31,6 +31,34 @@ export function yesidProjects(baseURL) {
  * from the contrast rule only.
  */
 export async function expectAccessible(page, { include, exclude = [] } = {}) {
+	// Settle active finite color/opacity CSS transitions (e.g. a 150ms polarity flip after a click)
+	// before measuring steady-state contrast. Infinite @keyframes animations are excluded, and a
+	// host-side timer prevents stalling if a caller has paused page.clock.
+	const settled = page
+		.evaluate(() => {
+			if (typeof CSSTransition === 'undefined') return;
+			const contrastProps = new Set(['color', 'background-color', 'opacity']);
+			const transitions = document
+				.getAnimations()
+				.filter(
+					(animation) =>
+						animation instanceof CSSTransition &&
+						animation.playState === 'running' &&
+						contrastProps.has(animation.transitionProperty),
+				);
+			if (transitions.length === 0) return;
+			return Promise.all(transitions.map((animation) => animation.finished.catch(() => {}))).then(() => undefined);
+		})
+		.catch(() => {});
+	let settleTimer;
+	await Promise.race([
+		settled,
+		new Promise((resolve) => {
+			settleTimer = setTimeout(resolve, 500);
+		}),
+	]);
+	clearTimeout(settleTimer);
+
 	const scoped = () => {
 		const builder = new AxeBuilder({ page });
 		if (include) builder.include(include);
@@ -38,12 +66,24 @@ export async function expectAccessible(page, { include, exclude = [] } = {}) {
 		return builder;
 	};
 	// `options` replaces the option object, so it comes before `withTags`. Label in name is an axe experimental rule.
-	const main = await scoped()
-		.options({ rules: { 'color-contrast': { enabled: false }, 'label-content-name-mismatch': { enabled: true } } })
-		.withTags(rules)
-		.analyze();
-	const contrast = await scoped().withRules(['color-contrast']).exclude('.blueprint-bg').analyze();
-	const blocking = [...main.violations, ...contrast.violations]
+	const hasBlueprintBg = (await page.locator('.blueprint-bg').count()) > 0;
+	const violations = hasBlueprintBg
+		? [
+				...(
+					await scoped()
+						.options({ rules: { 'color-contrast': { enabled: false }, 'label-content-name-mismatch': { enabled: true } } })
+						.withTags(rules)
+						.analyze()
+				).violations,
+				...(await scoped().withRules(['color-contrast']).exclude('.blueprint-bg').analyze()).violations,
+			]
+		: (
+				await scoped()
+					.options({ rules: { 'label-content-name-mismatch': { enabled: true } } })
+					.withTags(rules)
+					.analyze()
+			).violations;
+	const blocking = violations
 		.filter(({ impact }) => impact === 'serious' || impact === 'critical')
 		.map(({ id, impact, help, nodes }) => `${id} (${impact}) ${help}: ${nodes.map(({ target }) => target.join(' ')).join(', ')}`);
 	if (blocking.length > 0) {

@@ -25,7 +25,7 @@ describe('TerminalPanel', () => {
 		},
 	);
 
-	it.each([false, true])('gates a live pulse when reduced motion is %s', (reduced) => {
+	it.each([false, true])('accepts signal.live for compatibility without pulsing when reduced motion is %s', (reduced) => {
 		vi.spyOn(window, 'matchMedia').mockImplementation((query) => ({
 			matches: reduced && query === '(prefers-reduced-motion: reduce)',
 			media: query, onchange: null, addListener() {}, removeListener() {},
@@ -34,7 +34,9 @@ describe('TerminalPanel', () => {
 		const { container } = render(TerminalPanel, { props: {
 			title: 'Stream', children, signal: { color: 'green', label: 'Live feed', live: true },
 		} });
-		expect(Boolean(container.querySelector('.led-pulse'))).toBe(!reduced);
+		expect(container.querySelector('[data-slot="status-dot"]')).not.toBeNull();
+		expect(screen.getByText('Live feed')).toBeInTheDocument();
+		expect(container.querySelector('.led-pulse')).toBeNull();
 	});
 
 	it('shows its readouts, children and actions and forwards root attributes', () => {

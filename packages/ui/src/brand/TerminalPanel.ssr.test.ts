@@ -1,8 +1,6 @@
 // @vitest-environment node
 import { render } from 'svelte/server';
-import { expect, it, vi } from 'vitest';
-// The testing plugin resolves the client entry; server onMount is a no-op.
-vi.mock('svelte', async (original) => ({ ...await original<object>(), onMount: () => {} }));
+import { expect, it } from 'vitest';
 import TerminalPanel from './test-fixtures/TerminalPanelSsr.svelte';
 
 it('server output makes no status claim by default', () => {

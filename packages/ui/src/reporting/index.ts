@@ -14,12 +14,6 @@ export type {
 	MethodCardProps,
 } from './MethodCard.svelte';
 
-export { default as ReportAnswer } from './ReportAnswer.svelte';
-export type {
-	ReportAnswerEvidence,
-	ReportAnswerProps,
-} from './ReportAnswer.svelte';
-
 export { default as ReportCard } from './ReportCard.svelte';
 export type {
 	ReportCardDisclosure,
@@ -60,32 +54,3 @@ export type {
 	AboutFiguresLink,
 	AboutFiguresProps,
 } from './AboutFigures.svelte';
-
-export {
-	ActionBar,
-	ActionButton,
-	AnswerLead,
-	CopyButton,
-	MetricDisplay,
-	type ActionBarLayout,
-	type ActionBarProps,
-	type ActionButtonProps,
-	type ActionButtonSize,
-	type ActionButtonTone,
-	type AnswerLeadProps,
-	type CopyButtonProps,
-	type CopyButtonResult,
-	type MetricDisplayProps,
-	type StampProps,
-} from '../brand/index.js';
-
-export {
-	DataTable,
-	ShowMore,
-	type DataTableAlign,
-	type DataTableColumn,
-	type DataTableProps,
-	type DataTableResponsive,
-	type ShowMoreLabels,
-	type ShowMoreProps,
-} from '../table/index.js';

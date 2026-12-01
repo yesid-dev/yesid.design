@@ -51,4 +51,28 @@ describe('FilterSummary', () => {
 		await fireEvent.click(clear);
 		expect(onClear).toHaveBeenCalledOnce();
 	});
+
+	it('caches Intl.PluralRules and Intl.NumberFormat per locale', () => {
+		const RealPluralRules = Intl.PluralRules;
+		const RealNumberFormat = Intl.NumberFormat;
+		let pluralConstructs = 0;
+		let numberConstructs = 0;
+		const PluralRulesSpy = vi.spyOn(Intl, 'PluralRules').mockImplementation(function (...args: ConstructorParameters<typeof Intl.PluralRules>) {
+			pluralConstructs++;
+			return new RealPluralRules(...args);
+		} as unknown as typeof Intl.PluralRules);
+		const NumberFormatSpy = vi.spyOn(Intl, 'NumberFormat').mockImplementation(function (...args: ConstructorParameters<typeof Intl.NumberFormat>) {
+			numberConstructs++;
+			return new RealNumberFormat(...args);
+		} as unknown as typeof Intl.NumberFormat);
+		try {
+			expect(filterCountText(1, labels.en, 'en-GB')).toBe('1 alert');
+			expect(filterCountText(1200, labels.en, 'en-GB')).toBe('1,200 alerts');
+			expect(pluralConstructs).toBe(1);
+			expect(numberConstructs).toBe(1);
+		} finally {
+			PluralRulesSpy.mockRestore();
+			NumberFormatSpy.mockRestore();
+		}
+	});
 });

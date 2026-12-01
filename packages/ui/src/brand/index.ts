@@ -5,10 +5,7 @@ export { default as ActionButton } from './ActionButton.svelte';
 export type { ActionButtonProps, ActionButtonSize, ActionButtonTone } from './ActionButton.svelte';
 
 export { default as AnswerLead } from './AnswerLead.svelte';
-export type { AnswerLeadProps } from './AnswerLead.svelte';
-
-export { default as BlueprintShell } from './BlueprintShell.svelte';
-export type { BlueprintShellProps } from './BlueprintShell.svelte';
+export type { AnswerLeadEvidence, AnswerLeadProps } from './AnswerLead.svelte';
 
 export { default as ChevronToggle } from './ChevronToggle.svelte';
 export type { ChevronToggleProps } from './ChevronToggle.svelte';
@@ -47,9 +44,6 @@ export { default as FilterSummary } from './FilterSummary.svelte';
 export { filterCountText } from './FilterSummary.svelte';
 export type { FilterSummaryProps } from './FilterSummary.svelte';
 
-export { default as ManifestoCanvas } from './ManifestoCanvas.svelte';
-export type { ManifestoCanvasProps } from './ManifestoCanvas.svelte';
-
 export { default as MetricDisplay } from './MetricDisplay.svelte';
 export type { MetricDisplayProps } from './MetricDisplay.svelte';
 
@@ -79,7 +73,7 @@ export { default as SliderButton } from './SliderButton.svelte';
 export type { SliderButtonProps } from './SliderButton.svelte';
 
 export { default as SectionIcon } from './SectionIcon.svelte';
-export type { SectionIconName } from './SectionIcon.svelte';
+export type { SectionIconName, SectionIconProps } from './SectionIcon.svelte';
 
 export { default as SectionLabel } from './SectionLabel.svelte';
 export type { SectionLabelProps } from './SectionLabel.svelte';
@@ -111,7 +105,7 @@ export { default as ThemeToggle } from './ThemeToggle.svelte';
 export type { ThemeToggleProps } from './ThemeToggle.svelte';
 
 export { default as TocBadge } from './TocBadge.svelte';
-export type { TocBadgeSpec } from './TocBadge.svelte';
+export type { TocBadgeProps, TocBadgeSpec } from './TocBadge.svelte';
 
 export { default as TocNav } from './TocNav.svelte';
 export type { TocNavProps } from './TocNav.svelte';
@@ -129,6 +123,7 @@ export { default as Wordmark } from './Wordmark.svelte';
 export type { WordmarkProps } from './Wordmark.svelte';
 
 export { default as HeadingPermalink } from './HeadingPermalink.svelte';
+export type { HeadingPermalinkProps } from './HeadingPermalink.svelte';
 
 export { default as LanguageToggle } from './LanguageToggle.svelte';
 export type { LanguageToggleProps } from './LanguageToggle.svelte';

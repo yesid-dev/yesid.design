@@ -13,7 +13,21 @@ describe('browser selection', () => {
 		expect(() => selectBrowser('merge_group', () => { throw new Error('unreadable group'); })).toThrow('unreadable group');
 	});
 	it('skips documentation-only changes', () => {
-		expect(selectBrowser('pull_request', () => ['README.md', 'CONTRIBUTING.md', 'DECISIONS.md'])).toBe(false);
+		expect(
+			selectBrowser('pull_request', () => [
+				'README.md',
+				'CONTRIBUTING.md',
+				'DECISIONS.md',
+				'docs/DOCTRINE.md',
+				'GLOSSARY.md',
+				'RELEASING.md',
+				'DEPRECATION.md',
+				'AGENTS.md',
+				'SECURITY.md',
+				'SUPPORT.md',
+				'CODE_OF_CONDUCT.md',
+			]),
+		).toBe(false);
 	});
 	it.each(['apps/gallery/src/app.html', 'DESIGN.md', 'CHANGELOG.md', '.changes/fix.md',
 		'packages/ui/README.md', 'api-reports/ui.api.md', '.github/workflows/ci.yml',

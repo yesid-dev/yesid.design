@@ -1,4 +1,4 @@
-<script lang="ts">
+<script lang="ts" module>
 	export type SectionIconName =
 		| 'toc'
 		| 'image'
@@ -11,10 +11,17 @@
 		| 'briefcase'
 		| 'github';
 
+	export interface SectionIconProps {
+		name: SectionIconName;
+		class?: string;
+	}
+</script>
+
+<script lang="ts">
 	let {
 		name,
 		class: className = 'h-4 w-4 shrink-0 text-primary',
-	}: { name: SectionIconName; class?: string } = $props();
+	}: SectionIconProps = $props();
 </script>
 
 {#if name === 'toc'}

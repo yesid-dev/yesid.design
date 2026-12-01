@@ -60,10 +60,10 @@
 	import PanelRightCloseIcon from '@lucide/svelte/icons/panel-right-close';
 	import PanelRightOpenIcon from '@lucide/svelte/icons/panel-right-open';
 	import XIcon from '@lucide/svelte/icons/x';
-	import { SectionLabel } from '../brand/index.js';
+	import SectionLabel from '../brand/SectionLabel.svelte';
 	import { cn } from '../cn/index.js';
-	import { Button } from '../primitives/button/index.js';
-	import { ScrollArea } from '../primitives/scroll-area/index.js';
+	import Button from '../primitives/button/button.svelte';
+	import ScrollArea from '../primitives/scroll-area/scroll-area.svelte';
 
 	let {
 		title,
@@ -126,12 +126,23 @@
 			collapsed ? 'h-14 justify-center px-0' : 'min-h-16 py-2 pr-2 pl-4',
 		)}
 	>
+		<h2
+			id={panelHeadingId}
+			class={cn('right-panel-identity m-0 min-w-0 flex-1 pr-1', collapsed && 'sr-only')}
+		>
+			{#if identity}
+				{@render identity()}
+			{:else}
+				<SectionLabel text={resolvedTitle} variant="station" />
+			{/if}
+		</h2>
+
 		{#if collapsible}
 			<Button
 				variant="ghost"
 				size="icon-tap"
 				type="button"
-				class="-ml-1 text-muted-foreground"
+				class={cn('text-muted-foreground', !collapsed && 'ml-auto')}
 				aria-label={collapsed ? labels.expand : labels.collapse}
 				aria-expanded={!collapsed}
 				aria-controls={panelBodyId}
@@ -160,26 +171,13 @@
 			</Button>
 		{/if}
 
-		<h2
-			id={panelHeadingId}
-			class={cn('right-panel-identity m-0 min-w-0 flex-1 pr-1', collapsed && 'sr-only')}
-		>
-			{#if identity}
-				{@render identity()}
-			{:else}
-				<SectionLabel text={resolvedTitle} variant="station" />
-			{/if}
-		</h2>
-
-		{#if dismissible}
+		{#if dismissible && !collapsed}
 			<Button
 				variant="ghost"
 				size="icon-tap"
 				type="button"
-				class={cn('-mr-1 text-muted-foreground', collapsed && 'sr-only')}
+				class="-mr-1 text-muted-foreground"
 				aria-label={labels.close}
-				aria-hidden={collapsed ? 'true' : undefined}
-				tabindex={collapsed ? -1 : undefined}
 				onclick={() => onClose?.()}
 				data-slot="right-panel-close"
 			>
@@ -230,9 +228,9 @@
 
 <style>
 	.right-panel {
-		width: var(--size-detail-panel, var(--size-control-rail-width));
+		width: var(--size-control-rail-width);
 		overflow: hidden;
-		box-shadow: var(--shadow-detail-panel, var(--shadow-nav));
+		box-shadow: var(--shadow-nav);
 		container: right-panel / inline-size;
 	}
 	.right-panel-identity {
@@ -279,15 +277,5 @@
 		.right-panel-swap {
 			animation: none;
 		}
-	}
-	.right-panel[data-open='true'] :global([data-slot='right-panel-toggle']) {
-		order: 1;
-		margin-left: auto;
-	}
-	.right-panel[data-open='true'] :global([data-slot='right-panel-back']) {
-		order: 2;
-	}
-	.right-panel[data-open='true'] :global([data-slot='right-panel-close']) {
-		order: 3;
 	}
 </style>

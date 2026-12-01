@@ -3,7 +3,7 @@
   URLs after punctuation so long links wrap cleanly without splitting words.
 -->
 <script lang="ts" module>
-	import type { CopyButtonResult } from '../brand/index.js';
+	import type { CopyButtonResult } from '../brand/CopyButton.svelte';
 
 	export interface CitationPart {
 		text: string;
@@ -38,7 +38,7 @@
 </script>
 
 <script lang="ts">
-	import { CopyButton } from '../brand/index.js';
+	import CopyButton from '../brand/CopyButton.svelte';
 	import { cn } from '../cn/index.js';
 
 	let {

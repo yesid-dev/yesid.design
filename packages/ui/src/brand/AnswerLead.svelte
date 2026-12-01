@@ -1,57 +1,97 @@
 <script lang="ts" module>
 	import type { Snippet } from 'svelte';
 
+	export interface AnswerLeadEvidence {
+		/** Pre-formatted sample or supporting count line supplied by the consumer. */
+		sample?: string;
+		/** Optional coverage summary line. */
+		coverage?: string;
+		/** Optional additional context or caveat note. */
+		note?: string;
+	}
+
 	export interface AnswerLeadProps {
 		value: string | null;
 		sentence: string;
 		absent?: Snippet;
+		/** Optional custom statement snippet replacing the default figure and sentence block. */
+		statement?: Snippet;
 		stamp?: Snippet;
 		meta?: Snippet;
+		/** Optional supporting counts, coverage, and caveat text. */
+		evidence?: AnswerLeadEvidence;
 		comparison?: string;
 		actions?: Snippet;
 		size?: 'md' | 'lg';
 		/** `fit` sets the figure beside the sentence whenever both fit, at any width. */
 		layout?: 'threshold' | 'fit';
+		class?: string;
 	}
 </script>
 
 <script lang="ts">
+	import { cn } from '../cn/index.js';
 	import MetricValue from './MetricValue.svelte';
 
 	let {
-		value, sentence, absent, stamp, meta, comparison, actions, size = 'lg', layout = 'threshold',
+		value,
+		sentence,
+		absent,
+		statement,
+		stamp,
+		meta,
+		evidence,
+		comparison,
+		actions,
+		size = 'lg',
+		layout = 'threshold',
+		class: className,
 	}: AnswerLeadProps = $props();
 	const sentenceId = $props.id();
 	const figureId = `${sentenceId}-figure`;
 	// The section reads its statement in order: the figure, or what stands in for it, then the sentence.
-	const labelledBy = $derived(value !== null || absent ? `${figureId} ${sentenceId}` : sentenceId);
+	const labelledBy = $derived(
+		statement ? undefined : value !== null || absent ? `${figureId} ${sentenceId}` : sentenceId,
+	);
+	const hasEvidence = $derived(Boolean(evidence?.sample || evidence?.coverage || evidence?.note));
 </script>
 
 <section
-	class="answer-lead"
+	class={cn('answer-lead', className)}
 	data-slot="answer-lead"
 	data-layout={layout === 'fit' ? 'fit' : undefined}
 	aria-labelledby={labelledBy}
 >
 	<div class="answer-layout">
 		<div class="answer-context">
-			<div class="answer-statement" class:answer-statement-lg={size === 'lg'}>
-				{#if value !== null}
-					<p class="answer-value" id={figureId}>
-						<span class="answer-fit">
-							<span class="answer-figure" data-slot="answer-fit-measure"><MetricValue {value} {size} /></span>
-							<span class="answer-measure font-heading font-extrabold leading-none tabular-nums"
-								data-value={value}></span>
-						</span>
-					</p>
-				{:else if absent}
-					<div class="answer-absent" id={figureId}>{@render absent()}</div>
-				{/if}
-				<p class="answer-sentence" id={sentenceId}>{sentence}</p>
-			</div>
+			{#if statement}
+				<div class="answer-statement">{@render statement()}</div>
+			{:else}
+				<div class="answer-statement" class:answer-statement-lg={size === 'lg'}>
+					{#if value !== null}
+						<p class="answer-value" id={figureId}>
+							<span class="answer-fit">
+								<span class="answer-figure" data-slot="answer-fit-measure"><MetricValue {value} {size} /></span>
+								<span class="answer-measure font-heading font-extrabold leading-none tabular-nums"
+									data-value={value}></span>
+							</span>
+						</p>
+					{:else if absent}
+						<div class="answer-absent" id={figureId}>{@render absent()}</div>
+					{/if}
+					<p class="answer-sentence" id={sentenceId}>{sentence}</p>
+				</div>
+			{/if}
 			{#if stamp}<div>{@render stamp()}</div>{/if}
 			{#if comparison}<p>{comparison}</p>{/if}
-			{#if meta}<div class="answer-meta">{@render meta()}</div>{/if}
+			{#if hasEvidence || meta}
+				<div class="answer-meta">
+					{#if evidence?.sample}<p>{evidence.sample}</p>{/if}
+					{#if evidence?.coverage}<p>{evidence.coverage}</p>{/if}
+					{#if evidence?.note}<p>{evidence.note}</p>{/if}
+					{@render meta?.()}
+				</div>
+			{/if}
 		</div>
 		{#if actions}<div class="answer-actions">{@render actions()}</div>{/if}
 	</div>

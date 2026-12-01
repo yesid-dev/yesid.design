@@ -29,6 +29,21 @@ export function sheetDrag(node: HTMLElement, read: () => {
 		samples: { y: number; t: number }[];
 	} | undefined;
 	let suppressClick = false;
+	let listening = false;
+	function attachWindow() {
+		if (listening) return;
+		listening = true;
+		window.addEventListener('pointermove', move);
+		window.addEventListener('pointerup', finish);
+		window.addEventListener('pointercancel', finish);
+	}
+	function detachWindow() {
+		if (!listening) return;
+		listening = false;
+		window.removeEventListener('pointermove', move);
+		window.removeEventListener('pointerup', finish);
+		window.removeEventListener('pointercancel', finish);
+	}
 	function down(e: PointerEvent) {
 		if (read().detents.length < 2) return;
 		if (!e.isPrimary || e.button !== 0 || !(e.target instanceof Element) || excluded(e.target, node)) return;
@@ -56,6 +71,7 @@ export function sheetDrag(node: HTMLElement, read: () => {
 			samples: [{ y: e.clientY, t: e.timeStamp }],
 		};
 		suppressClick = false;
+		attachWindow();
 	}
 	function move(e: PointerEvent) {
 		if (!drag || e.pointerId !== drag.id) return;
@@ -69,6 +85,7 @@ export function sheetDrag(node: HTMLElement, read: () => {
 		if (!drag || e.pointerId !== drag.id) return;
 		const current = drag;
 		drag = undefined;
+		detachWindow();
 		if (!current.active) return;
 		suppressClick = e.type === 'pointerup';
 		if (node.hasPointerCapture(e.pointerId)) node.releasePointerCapture(e.pointerId);
@@ -101,17 +118,13 @@ export function sheetDrag(node: HTMLElement, read: () => {
 		if (suppressClick) { e.preventDefault(); e.stopImmediatePropagation(); suppressClick = false; }
 	}
 	node.addEventListener('pointerdown', down);
-	window.addEventListener('pointermove', move);
-	window.addEventListener('pointerup', finish);
-	window.addEventListener('pointercancel', finish);
 	node.addEventListener('lostpointercapture', lost);
 	node.addEventListener('click', click, true);
 	return { destroy() {
+		drag = undefined;
+		detachWindow();
 		node.removeEventListener('pointerdown', down);
 		node.removeEventListener('lostpointercapture', lost);
-		window.removeEventListener('pointermove', move);
-		window.removeEventListener('pointerup', finish);
-		window.removeEventListener('pointercancel', finish);
 		node.removeEventListener('click', click, true);
 	} };
 }

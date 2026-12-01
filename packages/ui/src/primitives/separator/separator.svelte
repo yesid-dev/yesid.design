@@ -109,225 +109,135 @@
 		return `repeating-linear-gradient(${angle}deg, var(--hazard-a) 0px, var(--hazard-a) ${stripeWidth[size]}px, var(--hazard-b) ${stripeWidth[size]}px, var(--hazard-b) ${stripeWidth[size] * 2}px)`;
 	}
 
-	function getHazardProps(props: SeparatorHazardProps) {
+	function splitSeparatorProps(props: SeparatorProps) {
 		const {
 			variant,
-			hazardSize = 'md',
-			hazardAngle = -45,
-			maxWidth = 'none',
+			hazardSize,
+			hazardAngle,
+			maxWidth,
 			label,
-			orientation = 'horizontal',
+			orientation,
 			child,
 			children,
 			decorative,
 			class: className,
 			style,
 			'data-slot': dataSlot = 'separator',
-			...nativeProps
-		} = props;
-		void variant;
-		void child;
-		void children;
-		void decorative;
+			...rest
+		} = props as Record<string, unknown>;
+		const resolvedHazardSize = (hazardSize as HazardSize | undefined) ?? 'md';
+		const resolvedHazardAngle = (hazardAngle as number | undefined) ?? -45;
 		return {
-			hazardSize,
-			maxWidth,
-			label,
+			variant: variant as SeparatorVariant | undefined,
+			hazardSize: resolvedHazardSize,
+			hazardGradient: getHazardGradient(resolvedHazardAngle, resolvedHazardSize),
+			maxWidth: maxWidth as string | undefined,
+			label: label as string | undefined,
 			isVertical: orientation === 'vertical',
-			className,
-			style,
-			dataSlot,
-			hazardGradient: getHazardGradient(hazardAngle, hazardSize),
-			nativeProps,
+			className: className as string | undefined,
+			style: style as string | null | undefined,
+			dataSlot: dataSlot as string,
+			nativeProps: rest as Omit<HTMLAttributes<HTMLDivElement>, 'class' | 'children' | 'style'>,
+			rootProps: {
+				...rest,
+				...(style !== undefined ? { style } : {}),
+				...(orientation !== undefined ? { orientation } : {}),
+				...(child !== undefined ? { child } : {}),
+				...(children !== undefined ? { children } : {}),
+				...(decorative !== undefined ? { decorative } : {}),
+			} as Omit<
+				SeparatorDefaultProps,
+				'variant' | 'hazardSize' | 'hazardAngle' | 'maxWidth' | 'label' | 'class' | 'data-slot' | 'ref'
+			>,
 		};
 	}
 
-	function getGradientProps(props: SeparatorGradientProps) {
-		const {
-			variant,
-			hazardSize,
-			hazardAngle,
-			maxWidth = 'var(--width-content)',
-			label,
-			orientation,
-			child,
-			children,
-			decorative,
-			class: className,
-			style,
-			'data-slot': dataSlot = 'separator',
-			...nativeProps
-		} = props;
-		void variant;
-		void hazardSize;
-		void hazardAngle;
-		void orientation;
-		void child;
-		void children;
-		void decorative;
-		return { maxWidth, label, className, style, dataSlot, nativeProps };
-	}
-
-	function getDimensionProps(props: SeparatorDimensionProps) {
-		const {
-			variant,
-			orientation,
-			child,
-			children,
-			decorative,
-			hazardSize,
-			hazardAngle,
-			maxWidth,
-			label,
-			class: className,
-			'data-slot': dataSlot = 'separator',
-			...nativeProps
-		} = props;
-		void variant;
-		void orientation;
-		void child;
-		void children;
-		void decorative;
-		void hazardSize;
-		void hazardAngle;
-		void maxWidth;
-		void label;
-		return { className, dataSlot, nativeProps };
-	}
-
-	function getHandDrawnProps(props: SeparatorHandDrawnProps) {
-		const {
-			variant,
-			orientation,
-			child,
-			children,
-			decorative,
-			hazardSize,
-			hazardAngle,
-			maxWidth,
-			label,
-			class: className,
-			'data-slot': dataSlot = 'separator',
-			...nativeProps
-		} = props;
-		void variant;
-		void orientation;
-		void child;
-		void children;
-		void decorative;
-		void hazardSize;
-		void hazardAngle;
-		void maxWidth;
-		void label;
-		return { className, dataSlot, nativeProps };
-	}
-
-	function getDefaultProps(props: SeparatorDefaultProps) {
-		const {
-			variant,
-			hazardSize,
-			hazardAngle,
-			maxWidth,
-			label,
-			class: className,
-			'data-slot': dataSlot = 'separator',
-			...rootProps
-		} = props;
-		void variant;
-		void hazardSize;
-		void hazardAngle;
-		void maxWidth;
-		void label;
-		return { className, dataSlot, rootProps };
-	}
+	const sep = $derived(splitSeparatorProps(separatorProps));
 </script>
 
 {#if separatorProps.variant === 'hazard'}
-	{@const hazard = getHazardProps(separatorProps)}
-	{#if hazard.label}
+	{#if sep.label}
 		<div
-			{...hazard.nativeProps}
+			{...sep.nativeProps}
 			bind:this={ref}
-			data-slot={hazard.dataSlot}
-			class={cn('flex items-center gap-3', hazard.className)}
-			style={hazard.style}
-			style:max-width={hazard.maxWidth}
+			data-slot={sep.dataSlot}
+			class={cn('flex items-center gap-3', sep.className)}
+			style={sep.style}
+			style:max-width={sep.maxWidth ?? 'none'}
 			aria-hidden="true"
 		>
 			<div
-				class={cn(hazardHeightClass[hazard.hazardSize], 'flex-1 rounded-sm')}
-				style:background={hazard.hazardGradient}
+				class={cn(hazardHeightClass[sep.hazardSize], 'flex-1 rounded-sm')}
+				style:background={sep.hazardGradient}
 			></div>
-			<span class="label-station shrink-0">{hazard.label}</span>
+			<span class="label-station shrink-0">{sep.label}</span>
 			<div
-				class={cn(hazardHeightClass[hazard.hazardSize], 'flex-1 rounded-sm')}
-				style:background={hazard.hazardGradient}
+				class={cn(hazardHeightClass[sep.hazardSize], 'flex-1 rounded-sm')}
+				style:background={sep.hazardGradient}
 			></div>
 		</div>
 	{:else}
 		<div
-			{...hazard.nativeProps}
+			{...sep.nativeProps}
 			bind:this={ref}
-			data-slot={hazard.dataSlot}
+			data-slot={sep.dataSlot}
 			class={cn(
-				hazard.isVertical
-					? [hazardWidthClass[hazard.hazardSize], 'h-full rounded-sm']
-					: [hazardHeightClass[hazard.hazardSize], 'w-full rounded-sm'],
-				hazard.className,
+				sep.isVertical
+					? [hazardWidthClass[sep.hazardSize], 'h-full rounded-sm']
+					: [hazardHeightClass[sep.hazardSize], 'w-full rounded-sm'],
+				sep.className,
 			)}
-			style={hazard.style}
-			style:max-width={hazard.maxWidth}
-			style:background={hazard.hazardGradient}
+			style={sep.style}
+			style:max-width={sep.maxWidth ?? 'none'}
+			style:background={sep.hazardGradient}
 			aria-hidden="true"
 		></div>
 	{/if}
 {:else if separatorProps.variant === 'dimension'}
-	{@const dimension = getDimensionProps(separatorProps)}
 	<div
-		{...dimension.nativeProps}
+		{...sep.nativeProps}
 		bind:this={ref}
-		data-slot={dimension.dataSlot}
+		data-slot={sep.dataSlot}
 		data-variant="dimension"
-		class={cn('dimension-line', dimension.className)}
+		class={cn('dimension-line', sep.className)}
+		style={sep.style}
 		{...decorativeAttributes}
 	></div>
 {:else if separatorProps.variant === 'hand-drawn'}
-	{@const handDrawn = getHandDrawnProps(separatorProps)}
 	<div
-		{...handDrawn.nativeProps}
+		{...sep.nativeProps}
 		bind:this={ref}
-		data-slot={handDrawn.dataSlot}
+		data-slot={sep.dataSlot}
 		data-variant="hand-drawn"
-		class={cn('hand-drawn-line', handDrawn.className)}
+		class={cn('hand-drawn-line', sep.className)}
+		style={sep.style}
 		{...decorativeAttributes}
 	>
 		<HandDrawnStroke />
 	</div>
 {:else if separatorProps.variant === 'gradient'}
-	{@const gradient = getGradientProps(separatorProps)}
 	<div
-		{...gradient.nativeProps}
+		{...sep.nativeProps}
 		bind:this={ref}
-		data-slot={gradient.dataSlot}
-		class={cn('relative mx-auto w-full py-4', gradient.className)}
-		style={gradient.style}
-		style:max-width={gradient.maxWidth}
+		data-slot={sep.dataSlot}
+		class={cn('relative mx-auto w-full py-4', sep.className)}
+		style={sep.style}
+		style:max-width={sep.maxWidth ?? 'var(--width-content)'}
 		aria-hidden="true"
 	>
 		<div class="gradient-separator-line" data-testid="gradient-separator"></div>
-		{#if gradient.label}
-			<div class="label-station mt-2" data-testid="separator-label">{gradient.label}</div>
+		{#if sep.label}
+			<div class="label-station mt-2" data-testid="separator-label">{sep.label}</div>
 		{/if}
 	</div>
 {:else}
-	{@const separator = getDefaultProps(separatorProps)}
 	<SeparatorPrimitive.Root
-		{...separator.rootProps}
+		{...sep.rootProps}
 		bind:ref
-		data-slot={separator.dataSlot}
+		data-slot={sep.dataSlot}
 		class={cn(
 			'shrink-0 bg-border-subtle data-[orientation=horizontal]:h-px data-[orientation=horizontal]:w-full data-[orientation=vertical]:h-full data-[orientation=vertical]:w-px',
-			separator.className,
+			sep.className,
 		)}
 	/>
 {/if}

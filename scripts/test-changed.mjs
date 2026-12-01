@@ -141,7 +141,7 @@ function runBrowsers(root, selection, all) {
 		if (!all && !specs.length) continue;
 		console.log(`Browser projects: ${(all ? group.allProjects : group.projects).join(', ')}`);
 		const env = { ...config.unitEnv, ...group.env, ...(!all ? group.changedEnv : {}) };
-		if (group.build) run(root, config.app, ['run', 'build', ...group.build], env);
+		if (group.build?.length) run(root, config.app, ['run', 'build', ...group.build], env);
 		// Playwright CLI arguments are regexes: escape filenames (including brackets and dots).
 		const filters = all ? [] : specs.map(path => relative(resolve(root, config.app), resolve(root, path)).replaceAll('\\', '/').replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
 		run(root, config.app, ['x', '--no-install', 'playwright', 'test', '-c', all ? config.fullPlaywright : config.playwright,

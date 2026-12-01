@@ -1,6 +1,6 @@
 # @yesid/analytics
 
-Cookieless Plausible measurement and web-vitals collection. `createAnalytics` wraps the official
+Cookieless Plausible measurement. `createAnalytics` wraps the official
 [`@plausible-analytics/tracker`](https://www.npmjs.com/package/@plausible-analytics/tracker):
 it captures pageviews, including client-side navigation, and returns a `trackEvent` typed to the
 product's events. The product supplies the domain, event names and privacy policy. `./relay`
@@ -9,7 +9,7 @@ drop them.
 
 ## Interface
 
-The root export and the `./config`, `./client`, `./relay` and `./vitals` subpaths are public. The exact
+The root export and the `./config`, `./client`, and `./relay` subpaths are public. The exact
 interface is in
 [`api-reports/analytics.api.md`](https://github.com/yesid-dev/yesid.design/blob/v0.71.0/api-reports/analytics.api.md).
 
@@ -130,15 +130,6 @@ The forwarding contract, for products that write their own route:
 The visitor's address goes to Plausible to tell visitors apart and is not stored by the relay.
 A misconfigured route, with no client address or a `domain` that isn't one host, throws. The
 relay doesn't time out a slow request body itself; Vercel and Workers bound request duration.
-
-## Web vitals
-
-`./vitals` holds the beacon schema (`parseVitalsBeacon`, `parseVitalsSample` and their limits) for
-the receiving endpoint, and `startVitals({ endpoint, load })` for the page. `load` returns the
-`web-vitals` module (`() => import('web-vitals')`), so the package adds no dependency. The
-collector starts once per page, keeps up to 12 samples, and sends one beacon when the page is
-hidden, through `sendBeacon` or a keepalive `fetch`. It never throws. Products own whether it
-runs and where the samples go.
 
 ## Rules
 

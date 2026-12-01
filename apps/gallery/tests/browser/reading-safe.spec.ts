@@ -3,7 +3,8 @@ import { expectAccessible } from '@yesid/config/playwright';
 import { openGallery } from './gallery.js';
 
 for (const reducedMotion of ['reduce', 'no-preference'] as const) {
-	test(`terminal signals are explicit and still (${reducedMotion})`, async ({ page }) => {
+	test(`terminal signals are explicit and still (${reducedMotion})`, async ({ page }, testInfo) => {
+		test.skip(testInfo.project.name !== 'desktop', 'motion preference sweep runs once on desktop');
 		await page.emulateMedia({ reducedMotion });
 		await openGallery(page);
 		const family = page.locator('[data-gallery-family="brand:TerminalPanel"]');
@@ -18,7 +19,8 @@ for (const reducedMotion of ['reduce', 'no-preference'] as const) {
 }
 
 for (const reducedMotion of ['reduce', 'no-preference'] as const) {
-	test(`a held section press has no scale effect (${reducedMotion})`, async ({ page }) => {
+	test(`a held section press has no scale effect (${reducedMotion})`, async ({ page }, testInfo) => {
+		test.skip(testInfo.project.name !== 'desktop', 'motion preference sweep runs once on desktop');
 		await page.emulateMedia({ reducedMotion });
 		await openGallery(page);
 		const card = page.locator('[data-gallery-family="brand:CollapsibleSection"] .section-card').first();
@@ -34,7 +36,8 @@ for (const reducedMotion of ['reduce', 'no-preference'] as const) {
 	});
 }
 
-test('overscroll follows primary pointer capability', async ({ page }) => {
+test('overscroll follows primary pointer capability', async ({ page }, testInfo) => {
+	test.skip(testInfo.project.name === 'tablet', 'phone (coarse) and desktop (fine) cover both pointer media branches');
 	await openGallery(page);
 	const fine = await page.evaluate(() => matchMedia('(pointer: fine)').matches);
 	await expect(page.locator('html')).toHaveCSS('overscroll-behavior-y', fine ? 'none' : 'auto');

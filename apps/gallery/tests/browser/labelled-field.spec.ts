@@ -1,6 +1,10 @@
 import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
+test.beforeEach(({}, testInfo) => {
+	test.skip(testInfo.project.name !== 'desktop', 'tests sweep themes and viewports');
+});
+
 for (const theme of ['dark', 'light']) {
   test(`labelled field recovery and boundaries in ${theme}`, async ({ page }) => {
     await page.addInitScript(value => localStorage.setItem('theme', value), theme);

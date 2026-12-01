@@ -7,7 +7,6 @@
 		ActionBar,
 		ActionButton,
 		AnswerLead,
-		BlueprintShell,
 		ChevronToggle,
 		CodeBlock,
 		CollapsibleSection,
@@ -22,7 +21,6 @@
 		FilterSummary,
 		HeadingPermalink,
 		LanguageToggle,
-		ManifestoCanvas,
 		MetricDisplay,
 		SectionsToggle,
 		SearchInput,
@@ -50,11 +48,9 @@
 		type StatusDotColor,
 		type TocEntry,
 	} from '@yesid/ui/brand';
-	import * as blueprints from '@yesid/ui/blueprints';
 
 	let chevronOpen = $state(false);
 	let slide = $state(1);
-	let manifestoHost = $state<HTMLElement>();
 	let constructionEnd = $state<HTMLElement>();
 	let groundScroller = $state<HTMLElement>();
 	let filterMode = $state<string | null>('tram');
@@ -71,7 +67,6 @@
 		{ key: 'tram', label: 'Tram' },
 		{ key: 'metro', label: 'Metro' },
 	];
-	const blueprintLabels: [string, string, string] = ['GRID 02', 'AXIS 17', 'REV 04'];
 	const tocEntries: TocEntry[] = [
 		{ id: 'overview', title: 'Overview', level: 2, badge: { kind: 'number', value: 1 }, children: [] },
 		{
@@ -112,14 +107,6 @@
 	};
 </script>
 
-{#snippet blueprintHero()}
-	<blueprints.BlueprintBridge class="size-full" />
-{/snippet}
-
-{#snippet blueprintDetails()}
-	<blueprints.BlueprintSignal class="edge-detail top-[10%] right-[8%] h-28 w-16" />
-{/snippet}
-
 {#snippet noReading()}
 	<span class="text-small text-muted-foreground">No reading yet</span>
 {/snippet}
@@ -137,36 +124,6 @@
 	</p>
 
 	<div class="mt-4 grid gap-4 lg:grid-cols-2">
-		<Card.Root class="overflow-hidden lg:col-span-2" data-gallery-family="brand:BlueprintShell">
-			<Card.Header>
-				<Card.Title>BlueprintShell</Card.Title>
-				<Card.Description>Normalized SVG text beside source-preserved typography.</Card.Description>
-			</Card.Header>
-			<Card.Content class="grid gap-3 md:grid-cols-2">
-				<div>
-					<SectionLabel text="NORMALIZED TEXT" variant="metric" />
-					<div class="relative mt-2 h-40 overflow-hidden rounded-md border border-border bg-muted">
-						<BlueprintShell
-							hero={blueprintHero}
-							details={blueprintDetails}
-							labels={blueprintLabels}
-						/>
-					</div>
-				</div>
-				<div>
-					<SectionLabel text="SOURCE TYPOGRAPHY" variant="metric" />
-					<div class="relative mt-2 h-40 overflow-hidden rounded-md border border-border bg-muted">
-						<BlueprintShell
-							hero={blueprintHero}
-							details={blueprintDetails}
-							labels={blueprintLabels}
-							normalizeTextFont={false}
-						/>
-					</div>
-				</div>
-			</Card.Content>
-		</Card.Root>
-
 		<Card.Root>
 			<Card.Header>
 				<Card.Title>ChevronToggle and SectionLabel</Card.Title>
@@ -369,21 +326,6 @@
 					<div style="--construction-ground-height: 120px">
 						<ConstructionGround layout="spread" floodlight revealRoot={groundScroller} />
 					</div>
-				</div>
-			</Card.Content>
-		</Card.Root>
-
-		<Card.Root data-gallery-family="brand:ManifestoCanvas">
-			<Card.Header>
-				<Card.Title>ManifestoCanvas</Card.Title>
-				<Card.Description>Circuit nodes that light up near the pointer; static under reduced motion.</Card.Description>
-			</Card.Header>
-			<Card.Content>
-				<div
-					bind:this={manifestoHost}
-					class="relative h-40 overflow-hidden rounded-md border border-border bg-muted"
-				>
-					<ManifestoCanvas containerEl={manifestoHost} />
 				</div>
 			</Card.Content>
 		</Card.Root>
@@ -693,19 +635,4 @@
 			</Card.Content>
 		</Card.Root>
 	</div>
-</section>
-
-<section class="mt-10" aria-labelledby="gallery-blueprints">
-	<h2 id="gallery-blueprints" class="font-heading text-title font-semibold">Blueprint drawings</h2>
-	<p class="mt-1 text-reading-support leading-[1.7] text-muted-foreground">
-		Every drawing in <code>@yesid/ui/blueprints</code>, drawn in <code>currentColor</code>.
-	</p>
-	<ul class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-		{#each Object.entries(blueprints) as [name, Drawing] (name)}
-			<li class="rounded-md border border-border p-3 text-primary">
-				<Drawing class="h-32 w-full" aria-hidden="true" />
-				<p class="mt-2 font-mono text-caption text-muted-foreground">{name}</p>
-			</li>
-		{/each}
-	</ul>
 </section>

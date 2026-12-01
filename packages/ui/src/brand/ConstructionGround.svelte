@@ -41,7 +41,7 @@
 
 <script lang="ts">
 	import { flushSync } from 'svelte';
-	import { observeSize } from '../internal/observe-size.js';
+	import { observeScrollReveal } from '../internal/scroll-reveal.js';
 	import ConstructionProps from './ConstructionProps.svelte';
 
 	let {
@@ -65,71 +65,38 @@
 		const root = revealRoot;
 		if (!floor || !artwork || opened) return;
 
-		const viewport = root ?? window;
 		const visualViewport = root ? null : window.visualViewport;
-		const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
-		// Default to active until IntersectionObserver confirms the ground is far off screen,
-		// preserving deterministic synchronous updates in environments where IO never fires.
-		let nearViewport = true;
-		const update = () => {
-			const viewportHeight =
-				root?.clientHeight ??
-				(visualViewport && visualViewport.height > 0
-					? visualViewport.height
-					: document.documentElement.clientHeight);
-			const viewportTop = root ? root.getBoundingClientRect().top + root.clientTop : (visualViewport?.offsetTop ?? 0);
-			const scrollTop = root ? root.scrollTop : window.scrollY + (visualViewport?.offsetTop ?? 0);
-			const scrollBottom = root ? root.scrollHeight : document.documentElement.scrollHeight;
-			// The floor sits flush on the top of SiteFooter directly below ConstructionGround.
-			const footerTop = floor.getBoundingClientRect().bottom;
-			const edge = footerTop - viewportTop;
-			const footerTopDoc = edge + scrollTop;
-			const remaining = scrollBottom - footerTopDoc - viewportHeight * 0.05;
-			const range = Math.min(viewportHeight * 0.25, Math.max(48, remaining));
-			const distance = viewportHeight * 0.95 - edge;
-			const atScrollEnd = scrollBottom > viewportHeight && scrollTop + viewportHeight >= scrollBottom - 0.5;
-			const next =
-				motion.matches || viewportHeight <= 0 || range <= 0 || (atScrollEnd && distance > 0)
-					? 1
-					: Math.max(0, Math.min(1, distance / range));
-			if (next === 0 || next === 1 || Math.abs(next - progress) > 0.001) {
-				progress = next;
-			}
-		};
-		const onScroll = () => {
-			if (nearViewport) update();
-		};
-		const visibilityObserver =
-			typeof IntersectionObserver !== 'undefined'
-				? new IntersectionObserver(
-						(entries) => {
-							const visible = entries[0]?.isIntersecting ?? true;
-							const woke = !nearViewport && visible;
-							nearViewport = visible;
-							if (woke) update();
-						},
-						{ root: root ?? null, rootMargin: '50% 0px 50% 0px' },
-					)
-				: undefined;
-		visibilityObserver?.observe(floor);
-		update();
-		motion.addEventListener('change', update);
-		viewport.addEventListener('scroll', onScroll, { passive: true });
-		if (!root) window.addEventListener('resize', update);
-		visualViewport?.addEventListener('resize', update);
-		visualViewport?.addEventListener('scroll', onScroll, { passive: true });
-		const stopRoot = observeSize(root ?? document.documentElement, update);
-		const stopArtwork = observeSize(artwork, update);
-		return () => {
-			visibilityObserver?.disconnect();
-			motion.removeEventListener('change', update);
-			viewport.removeEventListener('scroll', onScroll);
-			if (!root) window.removeEventListener('resize', update);
-			visualViewport?.removeEventListener('resize', update);
-			visualViewport?.removeEventListener('scroll', onScroll);
-			stopRoot();
-			stopArtwork();
-		};
+		return observeScrollReveal({
+			target: floor,
+			root,
+			sizeTargets: [artwork],
+			trackVisualViewport: true,
+			onUpdate(reducedMotion) {
+				const viewportHeight =
+					root?.clientHeight ??
+					(visualViewport && visualViewport.height > 0
+						? visualViewport.height
+						: document.documentElement.clientHeight);
+				const viewportTop = root ? root.getBoundingClientRect().top + root.clientTop : (visualViewport?.offsetTop ?? 0);
+				const scrollTop = root ? root.scrollTop : window.scrollY + (visualViewport?.offsetTop ?? 0);
+				const scrollBottom = root ? root.scrollHeight : document.documentElement.scrollHeight;
+				// The floor sits flush on the top of SiteFooter directly below ConstructionGround.
+				const footerTop = floor.getBoundingClientRect().bottom;
+				const edge = footerTop - viewportTop;
+				const footerTopDoc = edge + scrollTop;
+				const remaining = scrollBottom - footerTopDoc - viewportHeight * 0.05;
+				const range = Math.min(viewportHeight * 0.25, Math.max(48, remaining));
+				const distance = viewportHeight * 0.95 - edge;
+				const atScrollEnd = scrollBottom > viewportHeight && scrollTop + viewportHeight >= scrollBottom - 0.5;
+				const next =
+					reducedMotion || viewportHeight <= 0 || range <= 0 || (atScrollEnd && distance > 0)
+						? 1
+						: Math.max(0, Math.min(1, distance / range));
+				if (next === 0 || next === 1 || Math.abs(next - progress) > 0.001) {
+					progress = next;
+				}
+			},
+		});
 	});
 
 	const OVERLAY_SELECTOR =
@@ -172,9 +139,16 @@
 			if (ground && ground.getBoundingClientRect().bottom - rootTop < 2 * viewportHeight) open();
 		}
 	}
+	$effect(() => {
+		if (opened) return;
+		document.addEventListener('focusin', openForFocus);
+		document.addEventListener('keydown', openForPageKeys);
+		return () => {
+			document.removeEventListener('focusin', openForFocus);
+			document.removeEventListener('keydown', openForPageKeys);
+		};
+	});
 </script>
-
-<svelte:document onfocusin={openForFocus} onkeydown={openForPageKeys} />
 
 <div class="construction-ground" data-slot="construction-ground">
 	<div
@@ -286,11 +260,6 @@
 		}
 		.construction-ground-fixtures {
 			--ground-progress: 1;
-		}
-		.construction-ground-floor[data-fixtures]
-			.construction-ground-stage
-			> :global([data-slot='construction-props'] :is([data-construction-prop], [data-construction-fixture])) {
-			clip-path: inset(max(-1px, calc(100% - var(--ground-height))) -1px -1px);
 		}
 	}
 </style>

@@ -42,13 +42,14 @@
 </script>
 
 <script lang="ts">
-	import { getContext, onMount, tick } from 'svelte';
+	import { getContext, onMount, tick, untrack } from 'svelte';
 	import XIcon from '@lucide/svelte/icons/x';
 	import { cn } from '../cn/index.js';
 	import ChevronToggle from '../brand/ChevronToggle.svelte';
 	import { Dialog } from 'bits-ui';
 	import { desktop } from '../state/desktop.js';
-	import { type SheetDetent } from '../primitives/sheet/detents.js';
+	import { observeSize } from '../internal/observe-size.js';
+	import { detentKeyNext, type SheetDetent } from '../primitives/sheet/detents.js';
 	import { sheetDrag } from '../primitives/sheet/drag.js';
 	import { frameRailLayout } from './frame-rail-layout.js';
 	import { hideRailBackground } from './rail-modal-background.js';
@@ -114,24 +115,80 @@
 		}
 	}
 
-	function measureSheetCssHeight(variable: string): number | undefined {
-		if (!railEl) return undefined;
-		const prevTransitionProperty = railEl.style.transitionProperty;
-		const prevHeight = railEl.style.height;
-		const prevMaxHeight = railEl.style.maxHeight;
-		railEl.style.transitionProperty = 'transform, opacity';
-		railEl.style.height = `var(${variable})`;
-		railEl.style.maxHeight = 'var(--surface-rail-max-height)';
-		const computed = Number.parseFloat(getComputedStyle(railEl).height);
-		railEl.style.height = prevHeight;
-		railEl.style.maxHeight = prevMaxHeight;
-		void getComputedStyle(railEl).height;
-		railEl.style.transitionProperty = prevTransitionProperty;
-		return Number.isFinite(computed) && computed > 0 ? computed : undefined;
+	interface SheetBounds {
+		readonly min: number | undefined;
+		readonly max: number | undefined;
 	}
 
-	const readMinSheetHeight = () => measureSheetCssHeight('--surface-rail-min-height');
-	const readMaxSheetHeight = () => measureSheetCssHeight('--surface-rail-max-height');
+	let cachedSheetBounds: SheetBounds | null = null;
+
+	function measureSheetBounds(rail: HTMLElement): SheetBounds {
+		const prevTransitionProperty = rail.style.transitionProperty;
+		const prevHeight = rail.style.height;
+		const prevMaxHeight = rail.style.maxHeight;
+		rail.style.transitionProperty = 'transform, opacity';
+		rail.style.maxHeight = 'var(--surface-rail-max-height)';
+		rail.style.height = 'var(--surface-rail-min-height)';
+		const min = Number.parseFloat(getComputedStyle(rail).height);
+		rail.style.height = 'var(--surface-rail-max-height)';
+		const max = Number.parseFloat(getComputedStyle(rail).height);
+		rail.style.height = prevHeight;
+		rail.style.maxHeight = prevMaxHeight;
+		void getComputedStyle(rail).height;
+		rail.style.transitionProperty = prevTransitionProperty;
+		return {
+			min: Number.isFinite(min) && min > 0 ? min : undefined,
+			max: Number.isFinite(max) && max > 0 ? max : undefined,
+		};
+	}
+
+	function ensureSheetBounds(): SheetBounds {
+		if (cachedSheetBounds !== null) return cachedSheetBounds;
+		if (!railEl) return { min: undefined, max: undefined };
+		cachedSheetBounds = measureSheetBounds(railEl);
+		return cachedSheetBounds;
+	}
+
+	const readMinSheetHeight = () => ensureSheetBounds().min;
+	const readMaxSheetHeight = () => ensureSheetBounds().max;
+
+	$effect(() => {
+		const rail = railEl;
+		const host = carrier;
+		void pillVisible;
+		void detent;
+		cachedSheetBounds = null;
+		if (!compact || !open || !rail || !host) return;
+
+		const view = rail.ownerDocument.defaultView;
+		const visualViewport = view?.visualViewport;
+		let frame = 0;
+		const updateBounds = () => {
+			frame = 0;
+			if (untrack(() => dragHeight !== undefined)) return;
+			cachedSheetBounds = measureSheetBounds(rail);
+		};
+		const scheduleBounds = () => {
+			if (!view) {
+				updateBounds();
+				return;
+			}
+			if (frame) return;
+			frame = view.requestAnimationFrame(updateBounds);
+		};
+		scheduleBounds();
+		const stopCarrier = observeSize(host, scheduleBounds);
+		const stopRoot = observeSize(document.documentElement, scheduleBounds);
+		view?.addEventListener('resize', scheduleBounds);
+		visualViewport?.addEventListener('resize', scheduleBounds);
+		return () => {
+			if (frame) view?.cancelAnimationFrame(frame);
+			stopCarrier();
+			stopRoot();
+			view?.removeEventListener('resize', scheduleBounds);
+			visualViewport?.removeEventListener('resize', scheduleBounds);
+		};
+	});
 
 	onMount(() => { mounted = true; });
 
@@ -206,15 +263,8 @@
 	}
 
 	function handleResizeKey(event: KeyboardEvent): void {
-		let next: number;
-		switch (event.key) {
-			case 'ArrowUp': case 'ArrowRight': case 'PageUp': next = Math.min(detentIndex + 1, RAIL_DETENTS.length - 1); break;
-			case 'ArrowDown': case 'ArrowLeft': case 'PageDown': next = Math.max(detentIndex - 1, 0); break;
-			case 'Home': next = 0; break;
-			case 'End': next = RAIL_DETENTS.length - 1; break;
-			case 'Enter': case ' ': next = (detentIndex + 1) % RAIL_DETENTS.length; break;
-			default: return;
-		}
+		const next = detentKeyNext(event.key, detentIndex, RAIL_DETENTS.length);
+		if (next === null) return;
 		event.preventDefault();
 		changeDetent(next);
 	}

@@ -8,6 +8,7 @@ import { parseTokens } from '../packages/tokens/src/parse.ts';
 export const artifactPaths = [
   'DESIGN.md',
   'packages/motion/src/tokens.ts',
+  'packages/tokens/src/surface.ts',
   'packages/tokens/theme.css',
   'packages/tokens/tokens.css',
 ] as const;
@@ -59,6 +60,7 @@ export function createRepositoryBuild(root = defaultRoot): RepositoryBuild {
   return {
     'DESIGN.md': outputs.designMd,
     'packages/motion/src/tokens.ts': outputs.motionTs,
+    'packages/tokens/src/surface.ts': outputs.surfaceTs,
     'packages/tokens/theme.css': outputs.themeCss,
     'packages/tokens/tokens.css': outputs.tokensCss,
   };

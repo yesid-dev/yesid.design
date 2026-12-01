@@ -82,7 +82,7 @@
 	import TocPill from '../brand/TocPill.svelte';
 
 	import { createSectionJump } from '../brand/section-jump.js';
-	import { productFamilyContext, provideProductFamily } from './product-family.js';
+	import { inheritProductFamily } from './product-family.js';
 
 	let {
 		family,
@@ -107,10 +107,8 @@
 		...rest
 	}: DetailFrameProps = $props();
 
-	const parentFamily = productFamilyContext();
-	const resolvedFamily = $derived(family ?? parentFamily?.());
-	provideProductFamily(() => resolvedFamily);
-	const resolvedRule = $derived(rule ?? (resolvedFamily === 'app' ? 'line' : 'hazard'));
+	const resolvedFamily = inheritProductFamily(() => family);
+	const resolvedRule = $derived(rule ?? (resolvedFamily() === 'app' ? 'line' : 'hazard'));
 
 	// Without a header the rule is the frame's top edge; inside a PageSection the section boundary
 	// owns that edge (D22, `data-edge-rule` in base.css).

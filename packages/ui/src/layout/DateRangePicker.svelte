@@ -41,11 +41,14 @@
 
 <script lang="ts">
 	import { tick, untrack } from 'svelte';
-	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import { Button } from '../primitives/button/index.js';
+	import { Input, Select, type SelectOption } from '../primitives/input/index.js';
 
 	let { presets, value, min, max, labels, onValueChange }: DateRangePickerProps = $props();
 	const id = $props.id();
+	const presetSelectId = `${id}-presets`;
+	const startFieldId = `${id}-start`;
+	const endFieldId = `${id}-end`;
 	const committedStart = $derived(value.start);
 	const committedEnd = $derived(value.end);
 	const committedPreset = $derived(value.presetId ?? '');
@@ -53,8 +56,12 @@
 	let start = $state(untrack(() => committedStart));
 	let end = $state(untrack(() => committedEnd));
 	const activePreset = $derived(presets.find((preset) => preset.id === presetId && available(preset))?.id ?? '');
-	let startInput = $state<HTMLInputElement>();
-	let endInput = $state<HTMLInputElement>();
+	const presetOptions = $derived<readonly SelectOption[]>([
+		...presets.map((preset) => ({ value: preset.id, label: preset.label, disabled: !available(preset) })),
+		{ value: '', label: labels.custom },
+	]);
+	let startInput = $state<HTMLInputElement | null>(null);
+	let endInput = $state<HTMLInputElement | null>(null);
 	type RangeError = { key: 'missing' | 'bounds' | 'order'; start: boolean; end: boolean };
 	let error = $state<RangeError>();
 	let announcement = $state('');
@@ -141,41 +148,53 @@
 <fieldset class="date-range-picker" data-slot="date-range-picker">
 	<legend class="label-reading">{labels.legend}</legend>
 	{#if presets.length}
-		<label>
-			<span>{labels.presets}</span>
-			<span class="preset-select">
-				<select value={activePreset} onchange={(event) => selectPreset(event.currentTarget.value)}>
-					{#each presets as preset (preset.id)}
-						<option value={preset.id} disabled={!available(preset)}>{preset.label}</option>
-					{/each}
-					<option value="">{labels.custom}</option>
-				</select>
-				<ChevronDown class="preset-chevron" size={16} strokeWidth={2} aria-hidden="true" />
-			</span>
-		</label>
+		<div class="date-field">
+			<label for={presetSelectId}>{labels.presets}</label>
+			<Select
+				id={presetSelectId}
+				value={activePreset}
+				options={presetOptions}
+				class="font-[inherit] text-[length:var(--text-control)]"
+				onchange={(event) => selectPreset(event.currentTarget.value)}
+			/>
+		</div>
 	{/if}
 	{#if !activePreset}
 		<div class="custom-dates">
-			<label>
-				<span>{labels.start}</span>
-				<input
-					bind:this={startInput} bind:value={start} oninput={clearError}
+			<div class="date-field">
+				<label for={startFieldId}>{labels.start}</label>
+				<Input
+					id={startFieldId}
+					bind:ref={startInput}
+					bind:value={start}
+					oninput={clearError}
 					onkeydown={applyOnEnter}
-					type="date" {min} {max} required
-					aria-invalid={error?.start ? true : undefined}
+					type="date"
+					{min}
+					{max}
+					required
+					invalid={Boolean(error?.start)}
 					aria-describedby={error?.start ? id : undefined}
+					class="font-[inherit] text-[length:var(--text-control)]"
 				/>
-			</label>
-			<label>
-				<span>{labels.end}</span>
-				<input
-					bind:this={endInput} bind:value={end} oninput={clearError}
+			</div>
+			<div class="date-field">
+				<label for={endFieldId}>{labels.end}</label>
+				<Input
+					id={endFieldId}
+					bind:ref={endInput}
+					bind:value={end}
+					oninput={clearError}
 					onkeydown={applyOnEnter}
-					type="date" {min} {max} required
-					aria-invalid={error?.end ? true : undefined}
+					type="date"
+					{min}
+					{max}
+					required
+					invalid={Boolean(error?.end)}
 					aria-describedby={error?.end ? id : undefined}
+					class="font-[inherit] text-[length:var(--text-control)]"
 				/>
-			</label>
+			</div>
 			{#if error}<p {id}>{labels[error.key]}</p>{/if}
 			<Button class="min-h-[var(--size-tap-min)]" wrap type="button" size="cta-sm" onclick={apply}>{labels.apply}</Button>
 		</div>
@@ -198,38 +217,11 @@
 	.custom-dates > p { grid-column: 1 / -1; }
 	fieldset { margin: 0; padding: 0; border: 0; }
 	legend { padding: 0; }
-	label {
+	.date-field {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
 		min-inline-size: 0;
 		gap: 0.25em;
 	}
-	input, select {
-		box-sizing: border-box;
-		inline-size: 100%;
-		min-inline-size: 0;
-		min-block-size: var(--size-tap-min);
-		padding: 0.5rem 0.75rem;
-		border: 1px solid var(--input);
-		border-radius: var(--radius-lg);
-		background: var(--card);
-		color: var(--foreground);
-		font: inherit;
-		font-size: var(--text-control);
-	}
-	.preset-select { position: relative; min-inline-size: 0; }
-	select {
-		appearance: none;
-		padding-inline-end: 2.5rem;
-	}
-	.preset-select :global(.preset-chevron) {
-		position: absolute;
-		inset-inline-end: 0.75rem;
-		inset-block-start: 50%;
-		translate: 0 -50%;
-		color: var(--muted-foreground);
-		pointer-events: none;
-	}
-	:global([data-theme='dark']) input { color-scheme: dark; }
 	p { color: var(--destructive); }
 </style>

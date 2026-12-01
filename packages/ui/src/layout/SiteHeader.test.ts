@@ -414,4 +414,48 @@ describe('SiteHeader', () => {
 			else delete (document.documentElement as unknown as Record<string, unknown>).clientHeight;
 		}
 	});
+
+	it('syncs the menu ink stroke on themechange and ignores inline style mutations on documentElement', async () => {
+		let primary = '#ff6b00';
+		const originalGetComputedStyle = window.getComputedStyle;
+		const rootStyleReads = vi.fn(() => primary);
+		const computedSpy = vi.spyOn(window, 'getComputedStyle').mockImplementation((element, pseudo) => {
+			if (element === document.documentElement) {
+				const base = originalGetComputedStyle(element, pseudo);
+				return new Proxy(base, {
+					get(target, prop, receiver) {
+						if (prop === 'getPropertyValue') {
+							return (name: string) => (name === '--primary' ? rootStyleReads() : target.getPropertyValue(name));
+						}
+						const value = Reflect.get(target, prop, receiver);
+						return typeof value === 'function' ? value.bind(target) : value;
+					},
+				});
+			}
+			return originalGetComputedStyle(element, pseudo);
+		});
+		try {
+			const view = setup();
+			await view.open();
+			await tick();
+			const overlay = view.container.querySelector<HTMLElement>('.menu-overlay')!;
+			expect(overlay.style.getPropertyValue('--menu-ink-stroke')).toContain(encodeURIComponent('#ff6b00'));
+			const readsAfterOpen = rootStyleReads.mock.calls.length;
+
+			// Writing CSS vars to <html> style must not re-trigger getComputedStyle.
+			document.documentElement.style.setProperty('--chrome-clearance-top', '80px');
+			await Promise.resolve();
+			await tick();
+			expect(rootStyleReads.mock.calls.length).toBe(readsAfterOpen);
+
+			// Dispatching themechange refreshes the ink stroke with the updated --primary color.
+			primary = '#c2410c';
+			document.dispatchEvent(new CustomEvent('themechange', { detail: { theme: 'light' } }));
+			await tick();
+			expect(overlay.style.getPropertyValue('--menu-ink-stroke')).toContain(encodeURIComponent('#c2410c'));
+		} finally {
+			document.documentElement.style.removeProperty('--chrome-clearance-top');
+			computedSpy.mockRestore();
+		}
+	});
 });

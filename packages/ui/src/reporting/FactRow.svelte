@@ -31,7 +31,6 @@
 
 <script lang="ts">
 	import { cn } from '../cn/index.js';
-	import { Separator } from '../primitives/separator/index.js';
 
 	let {
 		id,
@@ -49,9 +48,6 @@
 
 <div {id} class={cn('fact relative', className)} data-slot="fact-row">
 	<dt class="py-2 print:py-0">
-		<div class="fact-stroke">
-			<Separator decorative class="absolute inset-x-0 top-0 print:hidden" />
-		</div>
 		{label}
 		{#if labelDetail}
 			<span class="block text-small text-muted-foreground">{labelDetail}</span>
@@ -87,10 +83,16 @@
 		min-block-size: var(--size-tap-min);
 		align-items: baseline;
 		gap: 0.25em 1em;
+		border-top: 1px solid var(--border);
 		overflow-wrap: break-word;
 	}
-	.fact:first-child .fact-stroke {
-		display: var(--fact-leading, block);
+	:global([data-slot='fact-list'][data-leading='false']) .fact:first-child {
+		border-top: 0;
+	}
+	@media print {
+		.fact {
+			border-top: 0;
+		}
 	}
 	dt {
 		min-inline-size: 0;

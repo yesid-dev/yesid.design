@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/svelte';
 import { createRawSnippet } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { Field, Input, SearchInput, Select, Textarea } from './index.js';
+import { Field, Input, Select, Textarea } from './index.js';
 
 afterEach(cleanup);
 
@@ -85,23 +85,6 @@ describe('@yesid/ui/input', () => {
 		const alert = screen.getByRole('alert');
 		expect(alert.textContent).toBe('Project name is required.');
 		expect(input.getAttribute('aria-describedby')).toContain(alert.id);
-	});
-
-	it('renders SearchInput clear button when clearable and non-empty', async () => {
-		const onClear = vi.fn();
-		render(SearchInput, {
-			props: {
-				label: 'Search items',
-				placeholder: 'Filter...',
-				value: 'metric',
-				clearable: true,
-				clearLabel: 'Clear search',
-				onClear,
-			},
-		});
-		const clearBtn = screen.getByRole('button', { name: 'Clear search' });
-		await fireEvent.click(clearBtn);
-		expect(onClear).toHaveBeenCalledTimes(1);
 	});
 
 	it('suppresses the clear button when Input is readonly', () => {

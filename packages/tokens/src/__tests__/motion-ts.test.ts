@@ -17,7 +17,7 @@ describe('generateMotionTs', () => {
   const out = generateMotionTs(fixture);
 
   it('starts with a GENERATED header', () => {
-    expect(out.startsWith('// GENERATED FROM packages/tokens/tokens.json — DO NOT EDIT')).toBe(true);
+    expect(out.startsWith('// GENERATED FROM packages/tokens/tokens.json - DO NOT EDIT')).toBe(true);
   });
 
   it('exports duration as a const object with ms numbers', () => {

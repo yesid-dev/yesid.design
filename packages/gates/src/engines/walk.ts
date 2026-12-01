@@ -1,4 +1,4 @@
-import { lstatSync, opendirSync, realpathSync, type Stats } from 'node:fs';
+import { lstatSync, opendirSync, readFileSync, realpathSync, type Stats } from 'node:fs';
 import * as nodePath from 'node:path';
 
 // The package README records the exact consumer snapshots, counting rules, and
@@ -182,10 +182,7 @@ export function walk(dir: string, extensions: readonly string[], out: string[] =
 	return out;
 }
 
-/**
- * Wider walk with an exclusion predicate — the transit brand-hex traversal
- * shape (all matching source minus tests minus an absolute-path allowlist).
- */
+/** Collect files under `dir` matching `extensions`, skipping paths matched by `exclude`. */
 export function walkFiltered(
 	dir: string,
 	options: {
@@ -196,4 +193,45 @@ export function walkFiltered(
 ): string[] {
 	out.push(...collect(dir, options));
 	return out;
+}
+
+/** Pre-scanned absolute-path to UTF-8 text map shared across multiple gate engines. */
+export type FileSnapshot = ReadonlyMap<string, string>;
+
+export interface CollectTextFilesOptions {
+	extensions: readonly string[];
+	exclude?: (absPath: string) => boolean;
+}
+
+/**
+ * Walk `dir` once and read each matching UTF-8 text file into an absolute-path map.
+ * Pass the returned snapshot to multiple gate engines to avoid repeated filesystem walks.
+ */
+export function collectTextFiles(
+	dir: string,
+	options: CollectTextFilesOptions,
+): Map<string, string> {
+	const files = walkFiltered(dir, options);
+	const snapshot = new Map<string, string>();
+	for (const file of files) {
+		snapshot.set(file, readFileSync(file, 'utf-8'));
+	}
+	return snapshot;
+}
+
+/** Filter and lexically sort snapshot entries under `rootAbs` using the same rules as `walkFiltered`. */
+export function entriesFromSnapshot(
+	rootAbs: string,
+	snapshot: FileSnapshot,
+	options: CollectTextFilesOptions,
+): Array<[string, string]> {
+	const entries: Array<[string, string]> = [];
+	for (const [filePath, content] of snapshot) {
+		const absPath = nodePath.resolve(filePath);
+		if (!isPathWithin(rootAbs, absPath) || absPath === rootAbs) continue;
+		if (!options.extensions.some((extension) => absPath.endsWith(extension))) continue;
+		if (options.exclude?.(absPath) ?? false) continue;
+		entries.push([absPath, content]);
+	}
+	return entries.sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
 }

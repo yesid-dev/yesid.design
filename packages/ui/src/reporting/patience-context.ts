@@ -1,7 +1,7 @@
 import { getContext, setContext } from 'svelte';
 
 export interface ReportPatienceController {
-	registerPending(busy: boolean): (succeeded?: boolean) => void;
+	registerPending(busy: boolean): () => void;
 	registerRetry(retry: () => void): () => void;
 }
 

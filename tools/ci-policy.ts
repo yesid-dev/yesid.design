@@ -3,7 +3,19 @@ import { appendFileSync } from 'node:fs';
 import { releaseOnly } from './ci-release.js';
 
 // Exact repository documentation paths, never package or generated documentation.
-const DOCUMENTATION = new Set(['README.md', 'CONTRIBUTING.md', 'DECISIONS.md']);
+const DOCUMENTATION = new Set([
+	'README.md',
+	'CONTRIBUTING.md',
+	'DECISIONS.md',
+	'docs/DOCTRINE.md',
+	'GLOSSARY.md',
+	'RELEASING.md',
+	'DEPRECATION.md',
+	'AGENTS.md',
+	'SECURITY.md',
+	'SUPPORT.md',
+	'CODE_OF_CONDUCT.md',
+]);
 
 export function selectBrowser(event: string, changedFiles: () => readonly string[]): boolean {
 	if (event === 'merge_group') {

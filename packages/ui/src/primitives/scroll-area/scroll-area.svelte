@@ -1,7 +1,18 @@
-<script lang="ts">
+<script lang="ts" module>
 	import { ScrollArea as ScrollAreaPrimitive } from 'bits-ui';
+	import type { WithoutChild } from '../../cn/index.js';
+
+	export type ScrollAreaProps = WithoutChild<ScrollAreaPrimitive.RootProps> & {
+		orientation?: 'vertical' | 'horizontal' | 'both' | undefined;
+		scrollbarXClasses?: string | undefined;
+		scrollbarYClasses?: string | undefined;
+		viewportRef?: HTMLElement | null;
+	};
+</script>
+
+<script lang="ts">
 	import { Scrollbar } from './index.js';
-	import { cn, type WithoutChild } from '../../cn/index.js';
+	import { cn } from '../../cn/index.js';
 
 	let {
 		ref = $bindable(null),
@@ -12,12 +23,7 @@
 		scrollbarYClasses = '',
 		children,
 		...restProps
-	}: WithoutChild<ScrollAreaPrimitive.RootProps> & {
-		orientation?: 'vertical' | 'horizontal' | 'both' | undefined;
-		scrollbarXClasses?: string | undefined;
-		scrollbarYClasses?: string | undefined;
-		viewportRef?: HTMLElement | null;
-	} = $props();
+	}: ScrollAreaProps = $props();
 </script>
 
 <ScrollAreaPrimitive.Root

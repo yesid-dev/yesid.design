@@ -24,7 +24,7 @@
 
 <script lang="ts">
 	import { cn } from '../cn/index.js';
-	import { Button } from '../primitives/button/index.js';
+	import Button from '../primitives/button/button.svelte';
 
 	let {
 		checked = $bindable(false),

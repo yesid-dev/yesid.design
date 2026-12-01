@@ -59,7 +59,7 @@ export const COPY = {
 					],
 				},
 			],
-			statusStart: 'Gallery fixture · Nov 4–10, 2026',
+			statusStart: 'Gallery fixture · Nov 4 to 10, 2026',
 		},
 	},
 	fr: {

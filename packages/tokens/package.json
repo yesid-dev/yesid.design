@@ -15,6 +15,10 @@
       "types": "./src/fonts.ts",
       "default": "./src/fonts.ts"
     },
+    "./surface": {
+      "types": "./src/surface.ts",
+      "default": "./src/surface.ts"
+    },
     "./generators/design-md": {
       "types": "./src/generators/design-md.ts",
       "default": "./src/generators/design-md.ts"

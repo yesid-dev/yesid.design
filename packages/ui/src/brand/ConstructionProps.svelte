@@ -16,42 +16,29 @@
  }
 </script>
 <script lang="ts">
+ import { observeScrollReveal } from '../internal/scroll-reveal.js';
  import ConstructionFloodlight from './ConstructionFloodlight.svelte';
  let { lighting = false, layout = 'original', progress = $bindable(1), floodlight = false, revealAt, revealRoot }: ConstructionPropsProps = $props();
  const uid = $props.id();
  let enhanced = $state(false);
  $effect(() => {
-  if (!revealAt) { enhanced = false; progress = 1; return; }
+  const marker = revealAt;
+  const root = revealRoot;
+  if (!marker) { enhanced = false; progress = 1; return; }
   enhanced = true;
-  const viewport = revealRoot ?? window;
-  const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  let nearViewport = true;
-  const update = () => {
-   const height = revealRoot?.clientHeight ?? document.documentElement.clientHeight;
-   if (height <= 0) { progress = 0; return; }
-   const top = revealRoot?.getBoundingClientRect().top ?? 0;
-   const edge = revealAt!.getBoundingClientRect().top - top;
-   const value = Math.max(0, Math.min(1, (height * .95 - edge) / (height * .25)));
-   const next = motion.matches ? (value > 0 ? 1 : 0) : value;
-   if (next === 0 || next === 1 || Math.abs(next - progress) > 0.001) progress = next;
-  };
-  const onScroll = () => { if (nearViewport) update(); };
-  const visibility = typeof IntersectionObserver !== 'undefined'
-   ? new IntersectionObserver((entries) => {
-      const visible = entries[0]?.isIntersecting ?? true;
-      const woke = !nearViewport && visible;
-      nearViewport = visible;
-      if (woke) update();
-     }, { root: revealRoot ?? null, rootMargin: '50% 0px 50% 0px' })
-   : undefined;
-  visibility?.observe(revealAt);
-  update();
-  motion.addEventListener('change', update);
-  viewport.addEventListener('scroll', onScroll, { passive: true });
-  if (!revealRoot) window.addEventListener('resize', update);
-  const resize = new ResizeObserver(update);
-  resize.observe(revealRoot ?? document.documentElement);
-  return () => { visibility?.disconnect(); motion.removeEventListener('change', update); viewport.removeEventListener('scroll', onScroll); if (!revealRoot) window.removeEventListener('resize', update); resize.disconnect(); };
+  return observeScrollReveal({
+   target: marker,
+   root,
+   onUpdate(reducedMotion) {
+    const height = root?.clientHeight ?? document.documentElement.clientHeight;
+    if (height <= 0) { progress = 0; return; }
+    const top = root?.getBoundingClientRect().top ?? 0;
+    const edge = marker.getBoundingClientRect().top - top;
+    const value = Math.max(0, Math.min(1, (height * .95 - edge) / (height * .25)));
+    const next = reducedMotion ? (value > 0 ? 1 : 0) : value;
+    if (next === 0 || next === 1 || Math.abs(next - progress) > 0.001) progress = next;
+   },
+  });
  });
 </script>
 
@@ -74,7 +61,7 @@
    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 96" fill="none" focusable="false">
     {@render light('balise', 64, 96)}
     <g filter={lighting ? 'url(#' + uid + '-balise-light)' : undefined}>
-  <!-- Montreal TRV-7 balise conique — 5 stacked cylinders, each only slightly
+  <!-- Montreal TRV-7 balise conique: 5 stacked cylinders, each only slightly
        narrower than the one below (near-columnar, subtle step), a white reflective
        stripe at the top of each, on a black weighted rubber foot. -->
   <!-- Flat cap -->
@@ -100,7 +87,7 @@
   <rect x="17" y="71" width="30" height="1" fill="#cfcfcf"/>
   <!-- Right-side shading for cylinder roundness -->
   <path d="M32 11 L45 11 L45 25 L45.5 25 L45.5 39 L46 39 L46 53 L46.5 53 L46.5 67 L47 67 L47 89 L32 89 Z" fill="#000000" opacity="0.09"/>
-  <!-- Black weighted rubber foot — flat, wide pad -->
+  <!-- Black weighted rubber foot: flat, wide pad -->
   <rect x="9" y="89" width="46" height="7" rx="1.5" fill="#222222"/>
   <rect x="10" y="89.5" width="44" height="2" rx="1" fill="#333333"/>
 </g>
@@ -155,7 +142,7 @@
    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 130 75" fill="none" focusable="false">
     {@render light('barricade', 130, 75)}
     <g filter={lighting ? 'url(#' + uid + '-barricade-light)' : undefined}>
-  <!-- Warning Barricade — yellow & black diagonal stripes -->
+  <!-- Warning Barricade: yellow & black diagonal stripes -->
   <rect x="0" y="18" width="130" height="14" rx="2" fill="#FFB627"/>
   <defs>
     <clipPath id={uid + '-barricade-clip'}>

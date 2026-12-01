@@ -1,6 +1,6 @@
 import { clock as clockStore } from './clock.svelte.js';
 import { persisted as persistedState } from './persisted.svelte.js';
-import { sections as sectionsState } from './sections.svelte.js';
+import { sections as sectionsState } from './sections.js';
 import { theme as themeStore } from './theme.svelte.js';
 
 export type Theme = 'dark' | 'light';

@@ -154,11 +154,12 @@ expanded first-visit default on 2026-11-07.
 `SiteHeader` and `LanguageToggle` ship no built-in English, French or Spanish header or language
 copy. Each app supplies that copy from its own local locale files, outside the CMS.
 
-Call `createNavigationLifecycle` once during initialization of the persistent app layout and
-pass the resulting instance to `SiteHeader` across route changes. `subscribeNavigation` is optional:
-Kit 3 apps omit it and use the safe fallback, where a language switch that lands on a redirect
-closes the menu. A supplied adapter must publish every accepted start; partial streams are
-unsupported. Kit 3 is the supported app target.
+Call `createNavigationLifecycle` once during initialization of the persistent app layout with Kit 3's
+`beforeNavigate`, `onNavigate`, and `afterNavigate` hooks and pass the resulting instance to
+`SiteHeader` across route changes. Direct language switches keep an open menu and refocus its link;
+eventless redirects close the menu and restore ordinary page focus. The zero-adapter
+`subscribeNavigation` seam was retired (2026-12-01 consolidation, see [DEPRECATION.md](DEPRECATION.md)).
+Kit 3 is the supported app target.
 
 ## D17: Primitives are owned code
 
@@ -170,7 +171,7 @@ brand vocabulary. A primitive stays only while a product uses it or it holds rea
 
 The language signpost and theme toggle are part of yesid.design's identity. The owner decided
 on 2026-11-13 that the system owns the language order: English, French, Spanish, then English
-again. `@yesid/ui` exports `LANGUAGE_ORDER` and orders supported known locales accordingly;
+again. `@yesid/ui/brand` exports `LANGUAGE_ORDER` and orders supported known locales accordingly;
 other locales follow in the order the product supplies. Products choose their supported languages,
 default and copy. D8 and D16 otherwise remain unchanged.
 
@@ -181,10 +182,10 @@ pill at every width, in every product, and never move into the menu. They show n
 their accessible names keep the theme wording and the language name. SiteHeader therefore keeps
 both controls in the pill, its link priorities leave room for them (priority 2 from a 600px
 header), and links that do not fit leave a whole priority at a time so the toggles stay put.
-`compactControls`, which moves them into the menu below 600px, is deprecated and stays functional
-until removal ([DEPRECATION.md](DEPRECATION.md)). D18 governs the toggles' look, behaviour and order.
+The retired `compactControls` prop was removed in v0.71.0 ([DEPRECATION.md](DEPRECATION.md)).
+D18 governs the toggles' look, behaviour and order.
 
-## D20: Page types
+## D20: Page types and product family
 
 The owner ruled on 2026-11-15 that every product classifies each page by type, a separate axis
 from register:
@@ -207,19 +208,27 @@ yesid.dev's listing design; Transit likely has one editorial page, and everythin
 is the dashboard. Every product shares the brand pieces: the header and its toggles, cards and
 their hover, the section dividers, buttons and links.
 
+`SiteRoot` formalizes the product-wide default via **Product family** (`family="marketing" | "app"`),
+cascading through context (`provideProductFamily`, `productFamily` from `@yesid/ui/layout`) to
+descendant frames and chrome (`PageSections`, `DetailFrame`, `ListingFrame`, `ReadingFrame`,
+`ArticleHeader`, `SiteFooter`) and syncing `<html data-family>` for chrome font token defaults
+(`--segmented-choice-font`, `--data-table-header-font`, `--site-footer-tagline-font`). Individual
+frames (`PageSections`, `DetailFrame`, `ListingFrame`, `ReadingFrame`) can override `family` for a
+subtree, and explicit per-component props always win over the inherited family.
+
 The type sets a page's default register (`docs/DOCTRINE.md`, section 4): editorial and listing
 are reading; marketing is expressive within the doctrine, and a long-text region on a marketing
 page may declare reading; contact, dashboard and task pages are task. A page or region that needs
 another register declares it with `data-register`.
 
 **Why.** In the owner's words, "we have to start using the right vocabulary and putting things in
-the correct place." Named types give each shared design one home, so pages of one type stop
-drifting apart and Transit reuses yesid.dev's designs instead of copying them.
+the correct place." Named types and product families give each shared design one home, so pages of
+one type stop drifting apart and Transit reuses yesid.dev's designs instead of copying them.
 
 **Consequences.** A change to the editorial or listing design changes every page of that type in
 every product. Marketing pages compose freely, but only from yesid.design components, their
-options and the signatures listed in the doctrine, never overriding their styles. Dashboard patterns stay product-owned until two products need
-the same contract (D14).
+options and the signatures listed in the doctrine, never overriding their styles. Dashboard patterns
+stay product-owned until two products need the same contract (D14).
 
 Legal pages and page not found or error pages: type to be given by the owner.
 
@@ -279,6 +288,10 @@ hand-drawn edge as yesid.dev's page divider.
 - **The footer edge:** every product passes `SiteFooter edge="hazard"`, the diagonal yellow and
   black hazard strip along the footer's top. The default, `edge="street"`, is a road marking: one
   dashed line whose dashes alternate yellow and white, edge to edge, on the footer's own colours.
+- **Product family cascade:** `SiteRoot family="marketing"` defaults `PageSections` to `hand-drawn`
+  dividers and `SiteFooter` to `edge="street"` (explicit props such as `edge="hazard"` still win).
+  `SiteRoot family="app"` defaults frames to quiet reading/straight dividers and body-font chrome
+  tokens. Omitting `family` preserves standalone component defaults.
 - **Terminal rules:** `TerminalPanel` and `CodeBlock` take `rule="line"` for one solid yellow
   rule under the title bar, with no second stroke.
 

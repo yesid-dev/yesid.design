@@ -4,7 +4,7 @@ import { vi } from 'vitest';
 // Mock GSAP and its plugins for the happy-dom test environment.
 // GSAP relies on DOM measurement APIs (getBoundingClientRect, computed styles, scroll
 // position) that happy-dom does not fully support. Actions and components that use GSAP
-// are tested for correct invocation, not for visual animation output — that belongs
+// are tested for correct invocation, not for visual animation output; that belongs
 // to Playwright E2E tests.
 vi.mock('gsap', () => {
 	const mockTimeline = {

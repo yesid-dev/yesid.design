@@ -50,11 +50,11 @@
 
 <script lang="ts">
 	import { cn } from '../cn/index.js';
-	import { ChevronToggle } from '../brand/index.js';
-	import { StateNotice } from '../feedback/index.js';
-	import { Button } from '../primitives/button/index.js';
+	import ChevronToggle from '../brand/ChevronToggle.svelte';
+	import StateNotice from '../feedback/StateNotice.svelte';
+	import Button from '../primitives/button/button.svelte';
 	import * as Collapsible from '../primitives/collapsible/index.js';
-	import { Skeleton } from '../primitives/skeleton/index.js';
+	import Skeleton from '../primitives/skeleton/skeleton.svelte';
 	import LoadingSpinner from './LoadingSpinner.svelte';
 
 	let {
@@ -159,7 +159,7 @@
 		data-layout={layout}
 		data-loading-state={skeletonRevealed ? 'visible' : 'pending'}
 		role={skeletonRevealed ? 'status' : undefined}
-		aria-busy="true"
+		aria-busy={skeletonRevealed ? 'true' : undefined}
 		aria-live={skeletonRevealed ? 'polite' : undefined}
 		aria-hidden={skeletonRevealed ? undefined : 'true'}
 	>

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
-// Mock GSAP and SplitText since jsdom can't run them
-vi.mock('$lib/motion/utils/gsap.js', () => {
+// Mock GSAP and SplitText since happy-dom can't run them
+vi.mock('$lib/motion/utils/splitText.js', () => {
 	const timelineMock = {
 		fromTo: vi.fn().mockReturnThis(),
 		to: vi.fn().mockReturnThis(),
@@ -10,7 +10,7 @@ vi.mock('$lib/motion/utils/gsap.js', () => {
 		then: vi.fn().mockReturnThis()
 	};
 
-	// SplitText is called with `new` — must be a function (not arrow) to work as constructor
+	// SplitText is called with `new`, so it must be a function (not an arrow) to work as a constructor
 	const SplitTextMock = vi.fn(function (this: Record<string, unknown>) {
 		this.chars = [document.createElement('span'), document.createElement('span')];
 		this.revert = vi.fn();
@@ -22,7 +22,6 @@ vi.mock('$lib/motion/utils/gsap.js', () => {
 			registerPlugin: vi.fn()
 		},
 		SplitText: SplitTextMock,
-		initScrollTriggerConfig: vi.fn(),
 		ensureSplitTextRegistered: vi.fn()
 	};
 });
@@ -59,55 +58,53 @@ describe('wordmarkHover action', () => {
 		expect(typeof result.destroy).toBe('function');
 	});
 
-	it('registers GSAP plugins on mount', async () => {
-		const gsapMod = await import('$lib/motion/utils/gsap.js');
+	it('registers SplitText on mount without touching ScrollTrigger', async () => {
+		const splitTextMod = await import('$lib/motion/utils/splitText.js');
+		const { ScrollTrigger } = await import('gsap/ScrollTrigger');
 		const { wordmarkHover } = await import('./wordmarkHover.js');
 		const el = document.createElement('span');
 		const dot = document.createElement('span');
 		wordmarkHover(el, { dotEl: dot });
-		// Post-17e-5 D269: registerGsapPlugins split into
-		// initScrollTriggerConfig (for ScrollTrigger) and
-		// ensureSplitTextRegistered (for the sync-coupled SplitText).
-		expect(gsapMod.initScrollTriggerConfig).toHaveBeenCalled();
-		expect(gsapMod.ensureSplitTextRegistered).toHaveBeenCalled();
+		expect(splitTextMod.ensureSplitTextRegistered).toHaveBeenCalledTimes(1);
+		expect(ScrollTrigger.config).not.toHaveBeenCalled();
 	});
 
 	it('creates a SplitText instance on the text element', async () => {
-		const gsapMod = await import('$lib/motion/utils/gsap.js');
+		const splitTextMod = await import('$lib/motion/utils/splitText.js');
 		const { wordmarkHover } = await import('./wordmarkHover.js');
 		const el = document.createElement('span');
 		const dot = document.createElement('span');
 		wordmarkHover(el, { dotEl: dot });
-		expect(gsapMod.SplitText).toHaveBeenCalledWith(el, { type: 'chars' });
+		expect(splitTextMod.SplitText).toHaveBeenCalledWith(el, { type: 'chars' });
 	});
 
 	it('does nothing when prefers-reduced-motion is on', async () => {
 		mockMatchMedia(true);
 		vi.resetModules();
-		const gsapMod = await import('$lib/motion/utils/gsap.js');
-		(gsapMod.SplitText as unknown as ReturnType<typeof vi.fn>).mockClear();
+		const splitTextMod = await import('$lib/motion/utils/splitText.js');
+		(splitTextMod.SplitText as unknown as ReturnType<typeof vi.fn>).mockClear();
 		const { wordmarkHover } = await import('./wordmarkHover.js');
 		const el = document.createElement('span');
 		const dot = document.createElement('span');
 		wordmarkHover(el, { dotEl: dot });
-		expect(gsapMod.SplitText).not.toHaveBeenCalled();
+		expect(splitTextMod.SplitText).not.toHaveBeenCalled();
 	});
 
 	it('reverts SplitText on destroy', async () => {
-		const gsapMod = await import('$lib/motion/utils/gsap.js');
-		(gsapMod.SplitText as unknown as ReturnType<typeof vi.fn>).mockClear();
+		const splitTextMod = await import('$lib/motion/utils/splitText.js');
+		(splitTextMod.SplitText as unknown as ReturnType<typeof vi.fn>).mockClear();
 		const { wordmarkHover } = await import('./wordmarkHover.js');
 		const el = document.createElement('span');
 		const dot = document.createElement('span');
 		const action = wordmarkHover(el, { dotEl: dot });
 		action.destroy();
 
-		const splitInstance = (gsapMod.SplitText as unknown as ReturnType<typeof vi.fn>).mock.instances[0];
+		const splitInstance = (splitTextMod.SplitText as unknown as ReturnType<typeof vi.fn>).mock.instances[0];
 		expect(splitInstance.revert).toHaveBeenCalled();
 	});
 
 	it('triggers animation on mouseenter', async () => {
-		const gsapMod = await import('$lib/motion/utils/gsap.js');
+		const splitTextMod = await import('$lib/motion/utils/splitText.js');
 		const { wordmarkHover } = await import('./wordmarkHover.js');
 		const el = document.createElement('span');
 		const dot = document.createElement('span');
@@ -115,13 +112,13 @@ describe('wordmarkHover action', () => {
 
 		el.dispatchEvent(new MouseEvent('mouseenter'));
 
-		expect(gsapMod.gsap.timeline).toHaveBeenCalled();
+		expect(splitTextMod.gsap.timeline).toHaveBeenCalled();
 	});
 
 	it('fires autoplay only after the configured delay', async () => {
 		vi.useFakeTimers();
-		const gsapMod = await import('$lib/motion/utils/gsap.js');
-		(gsapMod.gsap.timeline as unknown as ReturnType<typeof vi.fn>).mockClear();
+		const splitTextMod = await import('$lib/motion/utils/splitText.js');
+		(splitTextMod.gsap.timeline as unknown as ReturnType<typeof vi.fn>).mockClear();
 		const { wordmarkHover } = await import('./wordmarkHover.js');
 		const el = document.createElement('span');
 		const dot = document.createElement('span');
@@ -131,11 +128,11 @@ describe('wordmarkHover action', () => {
 			autoPlayDelay: 500
 		});
 
-		expect(gsapMod.gsap.timeline).not.toHaveBeenCalled();
+		expect(splitTextMod.gsap.timeline).not.toHaveBeenCalled();
 		await vi.advanceTimersByTimeAsync(499);
-		expect(gsapMod.gsap.timeline).not.toHaveBeenCalled();
+		expect(splitTextMod.gsap.timeline).not.toHaveBeenCalled();
 		await vi.advanceTimersByTimeAsync(1);
-		expect(gsapMod.gsap.timeline).toHaveBeenCalledTimes(1);
+		expect(splitTextMod.gsap.timeline).toHaveBeenCalledTimes(1);
 
 		action.destroy();
 		vi.useRealTimers();
@@ -143,8 +140,8 @@ describe('wordmarkHover action', () => {
 
 	it('cancels delayed autoplay when destroyed before the delay', async () => {
 		vi.useFakeTimers();
-		const gsapMod = await import('$lib/motion/utils/gsap.js');
-		(gsapMod.gsap.timeline as unknown as ReturnType<typeof vi.fn>).mockClear();
+		const splitTextMod = await import('$lib/motion/utils/splitText.js');
+		(splitTextMod.gsap.timeline as unknown as ReturnType<typeof vi.fn>).mockClear();
 		const { wordmarkHover } = await import('./wordmarkHover.js');
 		const el = document.createElement('span');
 		const dot = document.createElement('span');
@@ -159,15 +156,15 @@ describe('wordmarkHover action', () => {
 		expect(vi.getTimerCount()).toBe(0);
 		await vi.advanceTimersByTimeAsync(500);
 
-		expect(gsapMod.gsap.timeline).not.toHaveBeenCalled();
+		expect(splitTextMod.gsap.timeline).not.toHaveBeenCalled();
 		vi.useRealTimers();
 	});
 
 	it('kills and reverts an active action only once across repeated destroy', async () => {
-		const gsapMod = await import('$lib/motion/utils/gsap.js');
-		const timelineFactory = gsapMod.gsap.timeline as unknown as ReturnType<typeof vi.fn>;
+		const splitTextMod = await import('$lib/motion/utils/splitText.js');
+		const timelineFactory = splitTextMod.gsap.timeline as unknown as ReturnType<typeof vi.fn>;
 		timelineFactory.mockClear();
-		const splitTextFactory = gsapMod.SplitText as unknown as ReturnType<typeof vi.fn>;
+		const splitTextFactory = splitTextMod.SplitText as unknown as ReturnType<typeof vi.fn>;
 		splitTextFactory.mockClear();
 		const { wordmarkHover } = await import('./wordmarkHover.js');
 		const el = document.createElement('span');
@@ -215,8 +212,8 @@ describe('wordmarkHover device gating', () => {
 	it('bails on touch-only device (no SplitText instantiation)', async () => {
 		mockMatchMedia(false, false);
 
-		const gsapMod = await import('$lib/motion/utils/gsap.js');
-		(gsapMod.SplitText as unknown as ReturnType<typeof vi.fn>).mockClear();
+		const splitTextMod = await import('$lib/motion/utils/splitText.js');
+		(splitTextMod.SplitText as unknown as ReturnType<typeof vi.fn>).mockClear();
 
 		const { wordmarkHover } = await import('./wordmarkHover.js');
 		const el = document.createElement('span');
@@ -224,7 +221,7 @@ describe('wordmarkHover device gating', () => {
 
 		wordmarkHover(el, { dotEl: dot });
 
-		expect(gsapMod.SplitText).not.toHaveBeenCalled();
+		expect(splitTextMod.SplitText).not.toHaveBeenCalled();
 	});
 
 	it('returns a valid destroy-shaped object on touch-only bail', async () => {

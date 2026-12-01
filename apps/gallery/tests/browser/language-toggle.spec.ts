@@ -1,6 +1,7 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
 
 import { HOME } from '../../src/lib/gallery/site-header-fixture.js';
+import { chromiumNames } from './gallery.js';
 
 // LanguageToggle keeps its name in a 1px clipped box. Products measure every element box against the
 // viewport, and the header puts the toggle near the right edge, so no box inside the link may run
@@ -42,20 +43,6 @@ function strayBoxes(link: Locator): Promise<string[]> {
 	});
 }
 
-/** The language links' names in Chromium's own accessibility tree, in document order. */
-async function chromiumNames(page: Page): Promise<string[]> {
-	const cdp = await page.context().newCDPSession(page);
-	try {
-		const { nodes } = await cdp.send('Accessibility.getFullAXTree');
-		return nodes
-			.filter((node) => !node.ignored && node.role?.value === 'link')
-			.map((node) => String(node.name?.value ?? ''))
-			.filter((name) => /^Lang(?:uage|ue)\b/.test(name));
-	} finally {
-		await cdp.detach();
-	}
-}
-
 for (const [width, text] of [[390, '200%'], [1440, '100%']] as const) {
 	test(`the hidden name stays inside the link at ${width}px and ${text} text`, async ({ page }) => {
 		await page.setViewportSize({ width, height: 900 });
@@ -72,7 +59,7 @@ for (const [width, text] of [[390, '200%'], [1440, '100%']] as const) {
 				expect(await strayBoxes(link), `${path} toggle ${index}`).toEqual([]);
 				await expect(link.locator(`[lang="${next}"]`)).toHaveText(destination);
 			}
-			expect(await chromiumNames(page), path).toEqual(toggles.map(({ name }) => name));
+			expect(await chromiumNames(page, 'link', /^Lang(?:uage|ue)\b/), path).toEqual(toggles.map(({ name }) => name));
 		}
 	});
 }

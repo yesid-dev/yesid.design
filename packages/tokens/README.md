@@ -64,6 +64,7 @@ copy: apply the reading roles to prose and code in the consumer, keeping compact
 | `./tokens.css` | the tokens as CSS custom properties, plus the breakpoints |
 | `./theme.css` | the Tailwind `@theme` map and semantic color utilities |
 | `./fonts.css`, `./fonts` | the font faces and `preloadFont` |
+| `./surface` | `DARK_BACKGROUND` constant generated from `tokens.json` |
 | `./generators/design-md` | the `DESIGN.md` generator |
 
 The exact interface is in
@@ -73,7 +74,7 @@ The exact interface is in
 
 - `tokens.json` is the only place a value is edited. Generated files are never edited by hand.
 - Generators are pure: tokens in, strings out, with the same LF bytes on Linux and Windows.
-- `bun run tokens:build` at the repository root writes `tokens.css`, `theme.css`,
+- `bun run tokens:build` at the repository root writes `tokens.css`, `theme.css`, `src/surface.ts`,
   `packages/motion/src/tokens.ts` and `DESIGN.md`. `bun run ci:tokens` fails if any has drifted.
 - No stylesheet loads on import. Products override tokens in their own stylesheet, after these
   imports.
@@ -87,7 +88,7 @@ bun run --cwd packages/tokens check
 
 Text links use `primary` as AA text, including inside `.theme-dark` islands. Yellow is
 wayfinding, hazard and highlight; only the conversion button is clickable yellow. See
-[the doctrine](../../docs/DOCTRINE.md) for registers and colour roles.
+[the doctrine](https://github.com/yesid-dev/yesid.design/blob/v0.71.0/docs/DOCTRINE.md) for registers and colour roles.
 
 Use `--skeleton` or `bg-skeleton` for decorative loading placeholders. The solid fill is
 defined separately for light and dark themes to read against both `--card` and `--background`.

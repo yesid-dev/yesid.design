@@ -15,6 +15,20 @@ const fixture: TokenTree = {
       'accent-foreground': { $type: 'color', $value: '#111111' },
     },
   },
+  shadow: {
+    card: { $type: 'string', $value: '0 2px 8px rgba(0, 0, 0, 0.35)' },
+    cta: { $type: 'string', $value: '0 4px 12px rgba(0, 0, 0, 0.4)' },
+    light: {
+      card: { $type: 'string', $value: '0 1px 2px rgba(28, 24, 19, 0.06)' },
+    },
+  },
+  border: {
+    brand: { $type: 'string', $value: 'color-mix(in srgb, var(--primary) 45%, transparent)' },
+    hairline: { $type: 'string', $value: 'color-mix(in srgb, var(--foreground) 8%, transparent)' },
+    light: {
+      brand: { $type: 'string', $value: 'color-mix(in srgb, var(--primary) 60%, transparent)' },
+    },
+  },
   surface: {
     '1': { $type: 'string', $value: 'var(--background)' },
   },
@@ -62,8 +76,12 @@ describe('generateTokensCss', () => {
     expect(css).toMatch(/:root\s*\{[\s\S]*--primary:\s*#E07800;[\s\S]*\}/);
   });
 
-  it('emits dark tokens under [data-theme="dark"]', () => {
-    expect(css).toMatch(/\[data-theme="dark"\][\s\S]*--background:\s*#141414;/);
+  it('emits dark tokens as :root default alongside [data-theme="dark"] and .theme-dark', () => {
+    expect(css).toMatch(/:root, \[data-theme="dark"\], \.theme-dark \{\n  color-scheme: dark;[\s\S]*--background:\s*#141414;/);
+  });
+
+  it('omits the redundant prefers-color-scheme: dark media block', () => {
+    expect(css).not.toContain('prefers-color-scheme: dark');
   });
 
   it('emits light tokens under [data-theme="light"]', () => {
@@ -74,11 +92,31 @@ describe('generateTokensCss', () => {
     expect(css).toMatch(/\[data-theme="light"\][\s\S]*--primary:\s*#A65600;/);
   });
 
-  it('emits color-scheme per theme block and per media fallback', () => {
-    expect(css).toMatch(/\[data-theme="dark"\], \.theme-dark \{\n  color-scheme: dark;/);
+  it('emits color-scheme per theme block and light media fallback', () => {
+    expect(css).toMatch(/:root, \[data-theme="dark"\], \.theme-dark \{\n  color-scheme: dark;/);
     expect(css).toMatch(/\[data-theme="light"\], \.theme-light \{\n  color-scheme: light;/);
-    expect(css).toMatch(/prefers-color-scheme: dark\) \{\n  :root:not\(\[data-theme="light"\]\) \{\n    color-scheme: dark;/);
-    expect(css).toMatch(/prefers-color-scheme: light\) \{\n  :root:not\(\[data-theme="dark"\]\) \{\n    color-scheme: light;/);
+    expect(css).toMatch(/prefers-color-scheme: light\) \{\n  :root:not\(\[data-theme="dark"\]\):not\(\.theme-dark\) \{\n    color-scheme: light;/);
+  });
+
+  it('routes themed shadow and border overrides to dark and light blocks while keeping invariant tokens in :root', () => {
+    const rootBlock = css.match(/:root \{([\s\S]*?)\n\}/)![1];
+    const darkBlock = css.match(/:root, \[data-theme="dark"\], \.theme-dark \{([\s\S]*?)\n\}/)![1];
+    const lightBlock = css.match(/\[data-theme="light"\], \.theme-light \{([\s\S]*?)\n\}/)![1];
+    const lightMediaBlock = css.match(/@media \(prefers-color-scheme: light\) \{([\s\S]*?)\n\}\n/)![1];
+
+    expect(rootBlock).toContain('--shadow-cta: 0 4px 12px rgba(0, 0, 0, 0.4);');
+    expect(rootBlock).toContain('--border-hairline: color-mix(in srgb, var(--foreground) 8%, transparent);');
+    expect(rootBlock).not.toContain('--shadow-card:');
+    expect(rootBlock).not.toContain('--border-brand:');
+
+    expect(darkBlock).toContain('--shadow-card: 0 2px 8px rgba(0, 0, 0, 0.35);');
+    expect(darkBlock).toContain('--border-brand: color-mix(in srgb, var(--primary) 45%, transparent);');
+
+    expect(lightBlock).toContain('--shadow-card: 0 1px 2px rgba(28, 24, 19, 0.06);');
+    expect(lightBlock).toContain('--border-brand: color-mix(in srgb, var(--primary) 60%, transparent);');
+
+    expect(lightMediaBlock).toContain('--shadow-card: 0 1px 2px rgba(28, 24, 19, 0.06);');
+    expect(lightMediaBlock).toContain('--border-brand: color-mix(in srgb, var(--primary) 60%, transparent);');
   });
 
   it('skips a paired alias when the theme defines the token explicitly', () => {

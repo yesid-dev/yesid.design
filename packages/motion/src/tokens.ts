@@ -1,4 +1,4 @@
-// GENERATED FROM packages/tokens/tokens.json — DO NOT EDIT
+// GENERATED FROM packages/tokens/tokens.json - DO NOT EDIT
 // Mirror of motion tokens for JS consumers (GSAP, Svelte actions) that need
 // these values at compute time without paying for getComputedStyle().
 // Repository artifact tests keep this in sync with the package-owned CSS.

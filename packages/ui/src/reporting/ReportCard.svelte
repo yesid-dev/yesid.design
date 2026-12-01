@@ -5,7 +5,7 @@
 -->
 <script lang="ts" module>
 	import type { Snippet } from 'svelte';
-	import type { StampProps } from '../brand/index.js';
+	import type { StampProps } from '../brand/Stamp.svelte';
 	import type { ReportSkeletonPreset } from './ReportSkeleton.svelte';
 
 	export type ReportCardEdge = 'brand' | 'neutral';
@@ -62,12 +62,13 @@
 </script>
 
 <script lang="ts">
-	import { ChevronToggle, Stamp } from '../brand/index.js';
+	import ChevronToggle from '../brand/ChevronToggle.svelte';
+	import Stamp from '../brand/Stamp.svelte';
 	import { cn } from '../cn/index.js';
-	import { Card } from '../primitives/card/index.js';
+	import Card from '../primitives/card/card.svelte';
 	import * as Collapsible from '../primitives/collapsible/index.js';
-	import { Separator } from '../primitives/separator/index.js';
-	import { Skeleton } from '../primitives/skeleton/index.js';
+	import Separator from '../primitives/separator/separator.svelte';
+	import Skeleton from '../primitives/skeleton/skeleton.svelte';
 	import ReportSkeleton from './ReportSkeleton.svelte';
 
 	let {
@@ -135,6 +136,13 @@
 	{/if}
 {/snippet}
 
+{#snippet bodyContent()}
+	{#if loadingPreset}
+		<ReportSkeleton preset={loadingPreset} framed={false} />
+	{/if}
+	{@render children?.()}
+{/snippet}
+
 {#snippet body()}
 	<div
 		class="min-w-0"
@@ -144,10 +152,7 @@
 		aria-busy={loadingPreset ? 'true' : undefined}
 		style:min-block-size={reserveHeight}
 	>
-		{#if loadingPreset}
-			<ReportSkeleton preset={loadingPreset} framed={false} />
-		{/if}
-		{@render children?.()}
+		{@render bodyContent()}
 	</div>
 	{@render cardFooter()}
 {/snippet}
@@ -187,58 +192,46 @@
 		class:compact-print={compactPrint}
 		class:stamp-rule={stampRule}
 	>
-		{#if disclosure}
-			{#if disclosure.nested}
+		{#if disclosure || expandable}
+			{#if disclosure?.nested}
 				<Separator decorative class="absolute inset-x-0 top-0 print:hidden" />
 			{/if}
 			<div
-				id={disclosure.id}
-				class="report-disclosure"
-				data-report-disclosure
-				data-open={expanded ? 'true' : 'false'}
+				id={disclosure?.id}
+				class={disclosure ? 'report-disclosure' : undefined}
+				data-report-disclosure={disclosure ? '' : undefined}
+				data-open={disclosure ? (expanded ? 'true' : 'false') : undefined}
 			>
 				<Collapsible.Root open={expanded} onOpenChange={handleOpenChange}>
-					<Collapsible.Trigger class="grid min-h-11 w-full content-center gap-2 text-left">
-						<span
-							{id}
-							class="disclosure-title"
-							class:beside-title={disclosure.chevronBesideTitle}
-						>
-							<span>{title}</span>
-							<ChevronToggle open={expanded} class="ms-auto shrink-0" />
-						</span>
-						{#if disclosure.description}
-							<span class="disclosure-description">{disclosure.description}</span>
-						{/if}
-					</Collapsible.Trigger>
-					<Collapsible.Content>
-						<div class="min-w-0 pt-3" data-slot="report-disclosure-content">
-							{#if loadingPreset}
-								<ReportSkeleton preset={loadingPreset} framed={false} />
+					{#if disclosure}
+						<Collapsible.Trigger class="grid min-h-11 w-full content-center gap-2 text-left">
+							<span
+								{id}
+								class="disclosure-title"
+								class:beside-title={disclosure.chevronBesideTitle}
+							>
+								<span>{title}</span>
+								<ChevronToggle open={expanded} class="ms-auto shrink-0" />
+							</span>
+							{#if disclosure.description}
+								<span class="disclosure-description">{disclosure.description}</span>
 							{/if}
-							{@render children?.()}
+						</Collapsible.Trigger>
+					{:else}
+						{@render header()}
+					{/if}
+					<Collapsible.Content>
+						<div
+							class={disclosure ? 'min-w-0 pt-3' : 'disclosure mt-4 min-w-0 gap-4'}
+							class:fill={!disclosure && fill}
+							data-slot="report-disclosure-content"
+							aria-busy={loadingPreset ? 'true' : undefined}
+						>
+							{@render bodyContent()}
 						</div>
 					</Collapsible.Content>
 				</Collapsible.Root>
 			</div>
-			{#if expanded}{@render cardFooter()}{/if}
-		{:else if expandable}
-			<Collapsible.Root open={expanded} onOpenChange={handleOpenChange}>
-				{@render header()}
-				<Collapsible.Content>
-					<div
-						class="disclosure mt-4 min-w-0 gap-4"
-						class:fill
-						data-slot="report-disclosure-content"
-						aria-busy={loadingPreset ? 'true' : undefined}
-					>
-						{#if loadingPreset}
-							<ReportSkeleton preset={loadingPreset} framed={false} />
-						{/if}
-						{@render children?.()}
-					</div>
-				</Collapsible.Content>
-			</Collapsible.Root>
 			{#if expanded}{@render cardFooter()}{/if}
 		{:else}
 			{@render header()}
@@ -252,7 +245,7 @@
 {:else}
 	<Card
 		{edge}
-		interactive={interactive || expandable || Boolean(disclosure)}
+		{interactive}
 		textSize="inherit"
 		class={cn('min-w-0 px-4 sm:px-6', compactPrint && 'print:p-2', className)}
 		spread

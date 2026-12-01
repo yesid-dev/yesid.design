@@ -1,7 +1,6 @@
-// @yesid/motion — the brand's pure motion layer, extracted from yesid.dev
-// @ 2bdb611d91749dc437c07586cb82129eabe9dfec (Tier 1 of the design system).
+// @yesid/motion: the brand's pure motion layer.
 //
-// Runtime contract: consumers opt in to @yesid/tokens/tokens.css —
+// Runtime contract: consumers opt in to @yesid/tokens/tokens.css;
 // magnetic/boop/cursorGlow read --duration-*/--ease-bounce/--primary-rgb CSS
 // custom properties at runtime. No import is automatic.
 
@@ -9,8 +8,6 @@ export {
 	boop,
 	magnetic,
 	cursorGlow,
-	sectionGlow,
-	cardParallax,
 	wordmarkHover,
 	pressBounce,
 	type BoopParams,

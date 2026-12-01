@@ -59,6 +59,20 @@ export function attachScrollEdges(
 ): { readonly onScroll: () => void; readonly destroy: () => void } {
 	let pendingEnd = options.initialScroll === 'end';
 	let userScrolled = false;
+	let prev: ScrollEdgeState | undefined;
+
+	const emit = (): void => {
+		const max = element.scrollWidth - element.clientWidth;
+		const scrollable = max > EDGE_TOLERANCE;
+		const fromStart = scrollable ? Math.abs(element.scrollLeft) : 0;
+		const start = scrollable && fromStart > EDGE_TOLERANCE;
+		const end = scrollable && max - fromStart > EDGE_TOLERANCE;
+		if (prev && prev.scrollable === scrollable && prev.start === start && prev.end === end) {
+			return;
+		}
+		prev = scrollable ? { scrollable, start, end } : EMPTY_SCROLL_EDGES;
+		options.onUpdate(prev);
+	};
 
 	const applyInitialEnd = (offsetFromEnd = 0): void => {
 		if (!pendingEnd || userScrolled) return;
@@ -70,7 +84,7 @@ export function attachScrollEdges(
 	const sync = (): void => {
 		applyInitialEnd();
 		options.onResize?.();
-		options.onUpdate(measureScrollEdges(element));
+		emit();
 	};
 
 	const view = element.ownerDocument.defaultView;
@@ -100,7 +114,7 @@ export function attachScrollEdges(
 			element.removeAttribute('data-scroll-hydrated');
 		}
 		options.onResize?.();
-		options.onUpdate(measureScrollEdges(element));
+		emit();
 	};
 
 	const content = element.firstElementChild;
@@ -132,7 +146,7 @@ export function attachScrollEdges(
 			if (!pendingEnd) {
 				userScrolled = true;
 			}
-			options.onUpdate(measureScrollEdges(element));
+			emit();
 		},
 		destroy(): void {
 			for (const stop of stopObserving) stop();

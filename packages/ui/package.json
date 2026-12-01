@@ -18,11 +18,6 @@
       "svelte": "./src/brand/index.ts",
       "default": "./src/brand/index.ts"
     },
-    "./blueprints": {
-      "types": "./src/blueprints/index.ts",
-      "svelte": "./src/blueprints/index.ts",
-      "default": "./src/blueprints/index.ts"
-    },
     "./cn": {
       "types": "./src/cn/index.ts",
       "default": "./src/cn/index.ts"
@@ -121,11 +116,6 @@
       "types": "./src/table/index.ts",
       "svelte": "./src/table/index.ts",
       "default": "./src/table/index.ts"
-    },
-    "./map": {
-      "types": "./src/map/index.ts",
-      "svelte": "./src/map/index.ts",
-      "default": "./src/map/index.ts"
     },
     "./chart": {
       "types": "./src/chart/index.ts",

@@ -1,6 +1,22 @@
-<script lang="ts">
+<script lang="ts" module>
 	import type { HTMLAttributes } from 'svelte/elements';
-	import { cn, type WithElementRef } from '../../cn/index.js';
+	import type { WithElementRef } from '../../cn/index.js';
+
+	export type CardProps = WithElementRef<HTMLAttributes<HTMLDivElement>> & {
+		size?: 'default' | 'sm';
+		/** Marks a card that acts (a whole-card link or button): only these react to hover. */
+		interactive?: boolean;
+		/** `neutral` draws the static edge in `--border` instead of the brand orange. */
+		edge?: 'brand' | 'neutral';
+		/** `inherit` drops the 14px base so text and fields inside keep the page size (16px or more). */
+		textSize?: 'small' | 'inherit';
+		/** Shares extra height between the children when the card stretches. */
+		spread?: boolean;
+	};
+</script>
+
+<script lang="ts">
+	import { cn } from '../../cn/index.js';
 
 	let {
 		ref = $bindable(null),
@@ -12,17 +28,7 @@
 		textSize = 'small',
 		spread = false,
 		...restProps
-	}: WithElementRef<HTMLAttributes<HTMLDivElement>> & {
-		size?: 'default' | 'sm';
-		/** Marks a card that acts (a whole-card link or button): only these react to hover. */
-		interactive?: boolean;
-		/** `neutral` draws the static edge in `--border` instead of the brand orange. */
-		edge?: 'brand' | 'neutral';
-		/** `inherit` drops the 14px base so text and fields inside keep the page size (16px or more). */
-		textSize?: 'small' | 'inherit';
-		/** Shares extra height between the children when the card stretches. */
-		spread?: boolean;
-	} = $props();
+	}: CardProps = $props();
 </script>
 
 <div
@@ -35,7 +41,7 @@
 	class={cn(
 		'card-surface text-card-foreground gap-4 overflow-hidden py-4',
 		textSize === 'small' && 'text-sm',
-		'has-data-[slot=card-footer]:pb-0 has-[>img:first-child]:pt-0 data-[size=sm]:gap-3 data-[size=sm]:py-3 data-[size=sm]:has-data-[slot=card-footer]:pb-0 *:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl group/card flex flex-col',
+		'has-[>img:first-child]:pt-0 data-[size=sm]:gap-3 data-[size=sm]:py-3 *:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl group/card flex flex-col',
 		className,
 	)}
 	{...restProps}

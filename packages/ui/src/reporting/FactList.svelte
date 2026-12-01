@@ -28,7 +28,7 @@
 <dl
 	class={cn('facts min-w-0', className)}
 	data-slot="fact-list"
-	style:--fact-leading={leading ? undefined : 'none'}
+	data-leading={leading ? undefined : 'false'}
 >
 	{@render children()}
 </dl>

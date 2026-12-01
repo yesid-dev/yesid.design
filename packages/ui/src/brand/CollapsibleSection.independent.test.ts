@@ -1,7 +1,7 @@
 import { fireEvent, render, within } from '@testing-library/svelte';
 import { createRawSnippet, tick } from 'svelte';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { sections } from '../state/sections.svelte.js';
+import { sections } from '../state/sections.js';
 import CollapsibleSection from './CollapsibleSection.svelte';
 import SectionsToggle from './SectionsToggle.svelte';
 import { createSectionJump } from './section-jump.js';

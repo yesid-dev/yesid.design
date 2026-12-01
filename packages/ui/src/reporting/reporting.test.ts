@@ -12,13 +12,13 @@ import {
 	FactRow,
 	MethodCard,
 	ReportActionGroup,
-	ReportAnswer,
 	ReportCard,
 	ReportPatience,
 	ReportPending,
 	ReportSkeleton,
 	splitCitationParts,
 } from './index.js';
+import AnswerLead from '../brand/AnswerLead.svelte';
 
 const spanSnippet = (text: string) =>
 	createRawSnippet(() => ({ render: () => `<span>${text}</span>` }));
@@ -132,19 +132,19 @@ describe('MethodCard', () => {
 	});
 });
 
-describe('ReportAnswer', () => {
+describe('AnswerLead evidence and custom statement', () => {
 	it('renders headline, KPI value, stamp, comparison, evidence, and actions', () => {
-		const view = render(ReportAnswer, {
+		const view = render(AnswerLead, {
 			props: {
 				value: '87.4%',
 				sentence: 'LBL_HEADLINE',
-				stamp: { kind: 'record', label: 'LBL_STAMP' },
+				stamp: spanSnippet('LBL_STAMP'),
 				comparison: 'LBL_DELTA',
 				evidence: { sample: 'LBL_SAMPLE', coverage: 'LBL_COVERAGE', note: 'LBL_NOTE' },
 				actions: spanSnippet('LBL_ACTIONS'),
 			},
 		});
-		const root = view.container.querySelector<HTMLElement>('[data-slot="report-answer"]')!;
+		const root = view.container.querySelector<HTMLElement>('[data-slot="answer-lead"]')!;
 		expect(root.textContent).toContain('87.4%');
 		expect(root.textContent).toContain('LBL_HEADLINE');
 		expect(root.textContent).toContain('LBL_STAMP');
@@ -155,16 +155,16 @@ describe('ReportAnswer', () => {
 		expect(root.textContent).toContain('LBL_ACTIONS');
 	});
 
-	it('renders absent snippet when value is null', () => {
-		const view = render(ReportAnswer, {
+	it('renders custom statement snippet when supplied', () => {
+		const view = render(AnswerLead, {
 			props: {
 				value: null,
-				sentence: 'LBL_NO_VALUE_HEADLINE',
-				absent: spanSnippet('LBL_ABSENT_MARK'),
+				sentence: 'LBL_UNUSED',
+				statement: spanSnippet('LBL_CUSTOM_STATEMENT'),
 			},
 		});
-		expect(view.container.textContent).toContain('LBL_ABSENT_MARK');
-		expect(view.container.textContent).toContain('LBL_NO_VALUE_HEADLINE');
+		expect(view.container.textContent).toContain('LBL_CUSTOM_STATEMENT');
+		expect(view.container.textContent).not.toContain('LBL_UNUSED');
 	});
 });
 
@@ -414,14 +414,20 @@ describe('ReportSkeleton and AboutFigures', () => {
 });
 
 describe('reporting subpath exports and consumer neutrality', () => {
-	it('re-exports brand reporting and table primitives', () => {
-		expect(Reporting.AnswerLead).toBeDefined();
-		expect(Reporting.MetricDisplay).toBeDefined();
-		expect(Reporting.ActionBar).toBeDefined();
-		expect(Reporting.ActionButton).toBeDefined();
-		expect(Reporting.CopyButton).toBeDefined();
-		expect(Reporting.DataTable).toBeDefined();
-		expect(Reporting.ShowMore).toBeDefined();
+	it('exports only reporting-owned modules without cross-barrel duplicates', () => {
+		expect(Object.keys(Reporting).sort()).toEqual([
+			'AboutFigures',
+			'CiteBlock',
+			'FactList',
+			'FactRow',
+			'MethodCard',
+			'ReportActionGroup',
+			'ReportCard',
+			'ReportPatience',
+			'ReportPending',
+			'ReportSkeleton',
+			'splitCitationParts',
+		]);
 	});
 
 	it('keeps source files free of domain leakage, hex colors, and em/en dashes', () => {

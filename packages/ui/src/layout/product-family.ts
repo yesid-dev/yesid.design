@@ -28,3 +28,16 @@ export function productFamilyContext(): (() => ProductFamily | undefined) | unde
 export function productFamily(): ProductFamily | undefined {
 	return productFamilyContext()?.();
 }
+
+/**
+ * Inherits the nearest ancestor's `ProductFamily` context, optionally overriding it with a local
+ * getter and re-providing the resolved family to descendants.
+ */
+export function inheritProductFamily(
+	local?: () => ProductFamily | undefined,
+): () => ProductFamily | undefined {
+	const parent = productFamilyContext();
+	const resolve = local ? () => local() ?? parent?.() : () => parent?.();
+	if (local) provideProductFamily(resolve);
+	return resolve;
+}

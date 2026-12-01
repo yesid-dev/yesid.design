@@ -17,14 +17,13 @@
 </script>
 
 <script lang="ts">
-	import { onDestroy } from 'svelte';
 	import { Separator } from '../primitives/separator/index.js';
 	import DrawnPageBoundary from './DrawnPageBoundary.svelte';
 	import {
 		insidePageSection,
 		pageSectionsRegistry,
 		provideInsidePageSection,
-		type PageSectionEntry,
+		registerPageSection,
 		type PageSectionPosition,
 	} from './page-sections.js';
 
@@ -39,20 +38,10 @@
 
 	let element = $state<HTMLElement>();
 	let position = $state<PageSectionPosition>({ sectionsBefore: 0, headersBefore: 0 });
-	const entry: PageSectionEntry = {
-		kind: 'section',
-		element: null,
-		setPosition: (value) => (position = value),
-	};
-	if (registry) {
-		onDestroy(registry.register(entry));
-		position = registry.position(entry);
-	}
+	const registration = registerPageSection(registry, 'section', (value) => (position = value));
 
 	$effect(() => {
-		if (!registry) return;
-		entry.element = element ?? null;
-		registry.refresh();
+		registration.setElement(element ?? null);
 	});
 </script>
 

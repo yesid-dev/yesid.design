@@ -1,6 +1,11 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { injectThemeBoot, themeBootScript } from '../../../../packages/ui/src/head/boot.js';
+import { token } from './gallery.js';
+
+test.beforeEach(({}, testInfo) => {
+	test.skip(testInfo.project.name !== 'desktop', 'tests manage their own viewports, themes, and motion');
+});
 
 const key = 'sections-choice';
 const trigger = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
@@ -541,14 +546,7 @@ test.describe('heading hover feedback', () => {
 					await expect(card).not.toHaveCSS('border-top-color', normalBorder);
 					// Owner answer A, 15 November 2026: hover is identical in light and dark. The orange
 					// title and the firmer border carry the emphasis; the card casts no hover shadow.
-					await expect(title).toHaveCSS('color', await title.evaluate((node) => {
-						const probe = document.createElement('span');
-						probe.style.color = 'var(--primary)';
-						node.append(probe);
-						const color = getComputedStyle(probe).color;
-						probe.remove();
-						return color;
-					}));
+					await expect(title).toHaveCSS('color', await token(title, '--primary'));
 					await expect(card).toHaveCSS('box-shadow', normalShadow);
 					await card.getByText(bodyText, { exact: true }).hover();
 					await title.evaluate(async node => {

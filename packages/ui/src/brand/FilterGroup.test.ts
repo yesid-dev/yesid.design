@@ -3,7 +3,6 @@ import { createRawSnippet } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import FilterGroup, { type FilterGroupProps } from './FilterGroup.svelte';
 import FilterSection from './FilterSection.svelte';
-import domBaseline from './test-fixtures/FilterGroup.dom.json';
 
 const items = [
 	{ key: 'lines', label: 'Lines' },
@@ -23,25 +22,29 @@ const click = fireEvent.click;
 afterEach(() => sessionStorage.clear());
 
 describe('FilterGroup', () => {
-	it.each(['compact', 'spacious'] as const)('preserves the rendered DOM contract at %s density', (density) => {
+	it.each([
+		['compact', 'px-2', 'text-sm'],
+		['spacious', 'px-3', 'text-base'],
+	] as const)('preserves the rendered DOM and ARIA contract at %s density', (density, padClass, textClass) => {
 		const view = group({ density, activeKey: 'stops', testIdPrefix: 'affects', collapsible: true });
-		const copy = view.container.cloneNode(true) as HTMLElement;
-		const ids = new Map(Array.from(copy.querySelectorAll('[id]'), (element, index) => [element.id, `stable-${index}`]));
-		for (const element of copy.querySelectorAll('*')) {
-			for (const attribute of ['id', 'aria-labelledby', 'aria-controls']) {
-				const value = element.getAttribute(attribute);
-				if (value && ids.has(value)) element.setAttribute(attribute, ids.get(value)!);
-			}
-			if (element.hasAttribute('class')) element.setAttribute('class', element.className.split(' ').filter((token) => !token.startsWith('svelte-')).join(' '));
-			const attributes = Array.from(element.attributes, ({ name, value }) => [name, value] as const).sort(([a], [b]) => a.localeCompare(b));
-			for (const attribute of Array.from(element.attributes)) element.removeAttribute(attribute.name);
-			for (const [name, value] of attributes) element.setAttribute(name, value);
+		const root = view.container.firstElementChild as HTMLElement;
+		expect(root.getAttribute('data-density')).toBe(density);
+		expect(root.hasAttribute('data-selected-style')).toBe(false);
+		const toggle = header(view);
+		expect(toggle.getAttribute('aria-expanded')).toBe('true');
+		expect(body(view).getAttribute('data-state')).toBe('open');
+		const radioGroup = within(view.container).getByRole('group', { name: 'Affects' });
+		expect(radioGroup.getAttribute('data-orientation')).toBe('vertical');
+		const radios = within(radioGroup).getAllByRole('radio');
+		expect(radios).toHaveLength(3);
+		for (const button of radios) {
+			expect(button.classList).toContain('filter-btn');
+			expect(button.classList).toContain(padClass);
+			expect(button.classList).toContain(textClass);
+			expect(button.classList).not.toContain('tag-active');
+			expect(button.hasAttribute('data-selected-style')).toBe(false);
 		}
-		const walker = document.createTreeWalker(copy, NodeFilter.SHOW_COMMENT);
-		const comments: Node[] = [];
-		while (walker.nextNode()) comments.push(walker.currentNode);
-		for (const comment of comments) comment.parentNode?.removeChild(comment);
-		expect(copy.innerHTML.replace(/>\s+</g, '><')).toBe(domBaseline[density]);
+		expect(view.getByTestId('affects-stops').getAttribute('aria-checked')).toBe('true');
 	});
 
 	it('keeps vertical roving focus, keyboard selection and external selection updates', async () => {
@@ -72,13 +75,13 @@ describe('FilterGroup', () => {
 	it('reads the selection from activeKey, with null meaning the reset', () => {
 		const view = group({ activeKey: 'stops' });
 		expect(['All', 'Lines', 'Stops'].map((name) => checked(view, name))).toEqual(['false', 'false', 'true']);
-		expect(radio(view, 'Stops').classList).toContain('tag-active');
-		expect(radio(view, 'Lines').classList).not.toContain('tag-active');
+		expect(radio(view, 'Stops').getAttribute('data-state')).toBe('on');
+		expect(radio(view, 'Lines').getAttribute('data-state')).toBe('off');
 
 		view.unmount();
 		const reset = group();
 		expect(['All', 'Lines', 'Stops'].map((name) => checked(reset, name))).toEqual(['true', 'false', 'false']);
-		expect(radio(reset, 'All').classList).toContain('active');
+		expect(radio(reset, 'All').getAttribute('data-state')).toBe('on');
 	});
 
 	it('calls onSelect with the item key, or null for the reset', async () => {
@@ -151,14 +154,14 @@ describe('FilterSection', () => {
 	});
 });
 
-it('keeps choice and reset selection controlled in consistent mode', async () => {
- const onSelect = vi.fn();
- const view = group({selectedStyle:'consistent',activeKey:null,onSelect});
- expect(checked(view,'All')).toBe('true');
- await click(radio(view,'Lines'));
- expect(onSelect).toHaveBeenLastCalledWith('lines');
- await view.rerender({activeKey:'lines'});
- expect(checked(view,'Lines')).toBe('true');
- await click(radio(view,'All'));
- expect(onSelect).toHaveBeenLastCalledWith(null);
+it('keeps choice and reset selection controlled uniformly', async () => {
+	const onSelect = vi.fn();
+	const view = group({ activeKey: null, onSelect });
+	expect(checked(view, 'All')).toBe('true');
+	await click(radio(view, 'Lines'));
+	expect(onSelect).toHaveBeenLastCalledWith('lines');
+	await view.rerender({ activeKey: 'lines' });
+	expect(checked(view, 'Lines')).toBe('true');
+	await click(radio(view, 'All'));
+	expect(onSelect).toHaveBeenLastCalledWith(null);
 });

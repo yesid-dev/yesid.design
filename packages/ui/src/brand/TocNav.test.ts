@@ -1,7 +1,7 @@
 import { fireEvent, render } from '@testing-library/svelte';
 import { tick } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { sections } from '../state/sections.svelte.js';
+import { sections } from '../state/sections.js';
 import TocNav, { type TocNavProps } from './TocNav.svelte';
 import type { TocEntry } from './toc.js';
 

@@ -1,5 +1,6 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { expectAccessible, expectNoHorizontalOverflow } from '@yesid/config/playwright';
+import { chromiumNames, openRoute, tabTo } from './gallery.js';
 
 const NAMES = [
 	'Link to this section: Safety first',
@@ -11,33 +12,9 @@ const NAMES = [
 	'Link to this section: Sources',
 ];
 
-async function open(page: Page): Promise<void> {
-	await page.goto('/article-body');
-	await page.locator('html[data-gallery-ready]').waitFor();
-	await page.evaluate(() => document.fonts.ready);
-}
-
-/** Chromium's own accessibility tree, which is what a screen reader is given. */
-async function chromiumNames(page: Page, role: 'link' | 'heading'): Promise<string[]> {
-	const session = await page.context().newCDPSession(page);
-	const { nodes } = await session.send('Accessibility.getFullAXTree');
-	await session.detach();
-	return nodes
-		.filter((node) => !node.ignored && node.role?.value === role)
-		.map((node) => String(node.name?.value ?? ''));
-}
+const open = (page: Page) => openRoute(page, '/article-body');
 
 const permalink = (page: Page, name: string) => page.getByRole('link', { name, exact: true });
-
-/** Tabs from the top of the page, so the link takes focus the way a keyboard reader gives it. */
-async function tabTo(page: Page, link: Locator): Promise<void> {
-	await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
-	for (let step = 0; step < 40; step++) {
-		await page.keyboard.press('Tab');
-		if (await link.evaluate((element) => element === document.activeElement)) return;
-	}
-	throw new Error('Tab never reached the permalink');
-}
 
 test('Chromium names each permalink by its label and heading, and keeps heading names clean', async ({ page }) => {
 	await open(page);
@@ -75,7 +52,7 @@ test('a permalink shows when its heading is hovered or it takes keyboard focus @
 	] as const) {
 		const link = permalink(page, name);
 		await page.mouse.move(0, 0);
-		await tabTo(page, link);
+		await tabTo(page, link, { blurFirst: true });
 		await expect(link).toHaveCSS('opacity', '1');
 		await expect(link).toHaveCSS('outline-style', 'solid');
 		await expectAccessible(page);

@@ -4,6 +4,10 @@ import { createHash } from 'node:crypto';
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import boot from '../../../../packages/ui/src/head/boot.json' with { type: 'json' };
 
+test.beforeEach(({}, testInfo) => {
+	test.skip(testInfo.project.name !== 'desktop', 'tests manage their own viewports, themes, and motion');
+});
+
 function proofPath(info: TestInfo, name: string): string {
 	const directory = process.env.SELECTIVE_EVIDENCE_DIR;
 	if (!directory) return info.outputPath(name);

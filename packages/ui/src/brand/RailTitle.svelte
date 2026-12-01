@@ -53,6 +53,7 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { cn } from '../cn/index.js';
+	import { observeSize } from '../internal/observe-size.js';
 
 	let {
 		heading,
@@ -109,7 +110,7 @@
 
 	let container: HTMLElement | null = null;
 	let observed: HTMLElement | null = null;
-	let observer: ResizeObserver | undefined;
+	let stopContainer: (() => void) | undefined;
 	let scrollTarget: HTMLElement | Window | undefined;
 	let wide: MediaQueryList | undefined;
 	let stickyTop: number | null = null;
@@ -126,8 +127,8 @@
 			scrollTarget = target;
 		}
 		if (container !== observed) {
-			if (observed) observer?.unobserve(observed);
-			if (container) observer?.observe(container);
+			stopContainer?.();
+			stopContainer = container ? observeSize(container, schedule) : undefined;
 			observed = container;
 		}
 	}
@@ -201,11 +202,9 @@
 		const title = titleEl;
 		if (!rail || !title || typeof window === 'undefined') return;
 		wide = window.matchMedia('(min-width: 1024px)');
-		observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(schedule);
-		observer?.observe(title);
+		const stopTitle = observeSize(title, schedule);
 		// Content above may move the title without a scroll; the clip follows the page's size.
-		const pageObserver = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(scheduleClip);
-		pageObserver?.observe(document.documentElement);
+		const stopPage = observeSize(document.documentElement, scheduleClip);
 		window.addEventListener('resize', schedule);
 		wide.addEventListener('change', schedule);
 		document.fonts?.ready.then(schedule).catch(() => {});
@@ -213,9 +212,10 @@
 		return () => {
 			cancelAnimationFrame(frame);
 			cancelAnimationFrame(clipFrame);
-			observer?.disconnect();
-			pageObserver?.disconnect();
-			observer = undefined;
+			stopTitle();
+			stopPage();
+			stopContainer?.();
+			stopContainer = undefined;
 			observed = null;
 			scrollTarget?.removeEventListener('scroll', scheduleClip);
 			scrollTarget = undefined;

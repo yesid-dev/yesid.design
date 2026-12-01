@@ -13,6 +13,7 @@
 		"test": "vitest run",
 		"browser:install": "playwright install chromium",
 		"test:browser": "bun run build && playwright test --config playwright.config.ts",
+		"test:browser:prebuilt": "playwright test --config playwright.config.ts",
 		"test:browser:list": "playwright test --config playwright.config.ts --list"
 	},
 	"dependencies": {

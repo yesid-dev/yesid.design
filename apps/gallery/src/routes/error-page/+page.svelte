@@ -10,7 +10,7 @@
 </script>
 
 <svelte:head>
-	<title>yesid.design — error page</title>
+	<title>yesid.design - error page</title>
 </svelte:head>
 
 <ErrorPageFixture options={DEFAULT_OPTIONS} {long} />

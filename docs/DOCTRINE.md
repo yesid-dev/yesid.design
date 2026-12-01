@@ -28,7 +28,7 @@ These are yesid.design itself. No rule below overrides them, and no product rest
 - **The four colours** and their roles (Rule 3).
 - **Inter and JetBrains Mono** in their roles (Rule 4).
 - **Cards and collapsible cards**, with D15's remembered choice and the 5A opt-in (Rule 7).
-- **The theme toggle and the language toggle.** `ThemeToggle` (the signal-lamp switch) and `LanguageToggle` (the signpost boards) stay exactly as they are in look and behaviour in every product. The language signpost moves to the next language on each tap, in the brand order **English, French, Spanish, then English again**. yesid.design owns that order (D18, roadmap item Y-27): a product passes the languages it publishes and the toggle orders them, so Transit's two languages cycle English, French. Products supply the language names and the theme label (D16). Both toggles always stay in the navbar pill at every width (D19); `compactControls`, which moves them into the phone menu, is deprecated. The theme lamp is a control that shows the visitor's own choice, not a status claim, so Rule 1 does not apply to it.
+- **The theme toggle and the language toggle.** `ThemeToggle` (the signal-lamp switch) and `LanguageToggle` (the signpost boards) stay exactly as they are in look and behaviour in every product. The language signpost moves to the next language on each tap, in the brand order **English, French, Spanish, then English again**. yesid.design owns that order (D18, roadmap item Y-27): a product passes the languages it publishes and the toggle orders them, so Transit's two languages cycle English, French. Products supply the language names and the theme label (D16). Both toggles always stay in the navbar pill at every width (D19). The theme lamp is a control that shows the visitor's own choice, not a status claim, so Rule 1 does not apply to it.
 
 The standard controls are the owner's choice. The system-owned language order prevents product-specific cycling.
 
@@ -83,7 +83,7 @@ A page's type says what it is for; its register says how much expression it spen
 | Type | Pages | Default register | Kit pieces that serve it |
 | --- | --- | --- | --- |
 | Editorial | Collection entries: yesid.dev case studies and articles; Transit's editorial page, if it has one | Reading | `ArticleHeader` with `presentation="reading"`, `DetailFrame`, `CollapsibleSection` and `TocNav`; `ReadingFrame` (Experimental) for long prose |
-| Listing | Pages that list a collection: projects, blog; Transit's listing pages | Reading | `ListingFrame` with `SearchInput`, `FilterGroup` (`selectedStyle="consistent"`) and `FilterSection`; one `Card interactive` per entry. `ListingRail` is the same title rail on its own |
+| Listing | Pages that list a collection: projects, blog; Transit's listing pages | Reading | `ListingFrame` with `SearchInput`, `FilterGroup` and `FilterSection`; one `Card interactive` per entry. `ListingRail` is the same title rail on its own |
 | Marketing | Home, services and service details, About | Expressive, within this doctrine; a long-text region may declare reading | A canvas for unique layouts, built only from yesid.design components; never overrides their styles. Free composition, not free styling: `Card` (static, or `interactive` for a card that is or contains a link or control), `Button`, the brand pieces below and the signatures in section 3 |
 | Contact | The contact page, the same in every product and domain | Task | `ListingRail` for the page title on the shared listing rail, the [labelled field recipe](recipes/labelled-field.md), `Card edge="neutral" textSize="inherit"`, `Button`, `StateNotice`; the weather signature beside or after the form (section 3) |
 | Dashboard | Transit's live map and data views | Task | Product-owned patterns, with the shared brand pieces; `Surface`, `Masthead` and `DataTable` where they fit. Editorial reading rules do not apply |
@@ -95,7 +95,7 @@ Legal pages and page not found or error pages: type to be given by the owner.
 
 The owner wants every product to feel like one family (15 November 2026). These pieces are the standard, and each lives in one place:
 
-- **The header pill:** `SiteHeader` with `ThemeToggle` and `LanguageToggle`, the toggles always in the pill at every width (D19; `compactControls` is deprecated). Grouped menus (`menuGroups`) lay out in columns from 768px and in one column on phones.
+- **The header pill:** `SiteHeader` with `ThemeToggle` and `LanguageToggle`, the toggles always in the pill at every width (D19). Grouped menus (`menuGroups`) lay out in columns from 768px and in one column on phones.
 - **The product brand** "yesid. | Product": `ProductBrand` (Experimental), through the `brand` snippet of `SiteHeader` and `SiteFooter`, with optional sizes for each part (`houseStyle`, `productStyle`, `dividerStyle`).
 - **Headings that end on the orange dot**, where the design uses it: `SectionHeading` and `Masthead`, whose `dot` prop (default `true`) draws it.
 - **Orange text links:** `@yesid/ui/base.css` underlines a link without a class in `primary` ink (Rule 3, Y-28). A text link that also needs layout classes adds `text-link` for the same look.
@@ -108,7 +108,7 @@ The owner wants every product to feel like one family (15 November 2026). These 
   - Every rotated title is sticky.
 - **Page types** ([D20](../DECISIONS.md#d20-page-types)): the shared editorial and listing designs, above.
 - **Rail titles** ([D23](../DECISIONS.md#d23-rail-titles)): `RailTitle` (Experimental) is the rotated section title, the section's real heading ending on the orange dot. From 1024px it sits on the left or right rail outside the centred content, sticky under the header pill while its section scrolls, then the next title takes over; below 1024px it reads horizontally. It never overlaps the content or the pill. With `clipAtHeader={false}`, as on yesid.dev, a departing title leaves with its section unclipped instead of being cut at the pill's clearance line. ListingFrame's edge title is a decorative RailTitle, and `ListingRail` is the same title column for a page without a listing, such as Contact.
-- **Reading and listings:** `ReadingFrame` (Experimental) holds legal pages and long prose with their contents; `ListingFrame` and `ListingRail` carry the listing rail; `FilterGroup selectedStyle="consistent"` gives every choice and the All reset the same selected style.
+- **Reading and listings:** `ReadingFrame` (Experimental) holds legal pages and long prose with their contents; `ListingFrame` and `ListingRail` carry the listing rail; `FilterGroup` gives every choice and the All reset the same filled orange selected style.
 
 ## 5. Rules
 
@@ -297,7 +297,7 @@ The theme toggle and the language toggle are the standard yesid.design ones on e
 | Do | Don't |
 | --- | --- |
 | Pass the published languages and their names; the toggle orders them English, French, Spanish | Pass a product-specific order, or draw a separate language menu |
-| Leave both toggles in the pill; let lower-priority links move to the menu | Pass the deprecated `compactControls`, or swap the signal lamp for a text switch |
+| Leave both toggles in the pill; let lower-priority links move to the menu | Move toggles into the menu, or swap the signal lamp for a text switch |
 
 ### Rule 12. Real material is the signature
 
@@ -318,7 +318,7 @@ WCAG 2.2 AA in every register and theme: text contrast 4.5:1; a focus indicator 
 
 | Rule | Shared contract |
 | --- | --- |
-| 1 Evidence | TerminalPanel draws a lamp only for a caller's verified `signal`; SiteFooter shows a status only through `statusStart` with a real source (its self-made date pair is deprecated) |
+| 1 Evidence | TerminalPanel draws a lamp only for a caller's verified `signal`; SiteFooter shows a status only through `statusStart` with a real source |
 | 3 Colour | Orange underlined text links from `base.css`; neutral static `Card` and section borders; MetricDisplay `tone="reading"` with tabular figures |
 | 3 Colour | Section edges through `PageSections` and `PageSection`, `ArticleHeader`'s drawn edge, and the footer's hazard edge (D22) |
 | 3 Colour | The status tokens (`--dataviz-status-*`), each with a word and a glyph; StateNotice tones on the interface colours |

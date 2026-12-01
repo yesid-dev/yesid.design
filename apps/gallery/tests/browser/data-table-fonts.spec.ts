@@ -1,14 +1,11 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { expectAccessible, expectNoHorizontalOverflow } from '@yesid/config/playwright';
+import { openRoute } from './gallery.js';
 
 const LAYOUTS = ['compact', 'tablet', 'rows'] as const;
 const DATA_COLUMNS = ['code', 'status', 'trips', 'share'] as const;
 
-async function open(page: Page) {
-	await page.goto('/data-table-fonts');
-	await expect(page.locator('html')).toHaveAttribute('data-gallery-ready', 'true');
-	await page.evaluate(() => document.fonts.ready);
-}
+const open = (page: Page) => openRoute(page, '/data-table-fonts');
 
 /** The computed family each token resolves to, so assertions compare like with like. */
 function tokenFamilies(page: Page) {

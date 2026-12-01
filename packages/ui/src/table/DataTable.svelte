@@ -81,6 +81,17 @@
 	}
 
 	const DEFAULT_RESPONSIVE: DataTableResponsive = { mode: 'none' };
+
+	interface ResolvedColumn<T> {
+		readonly column: DataTableColumn<T>;
+		readonly index: number;
+		readonly align: DataTableAlign;
+		readonly position: 'primary' | 'value' | undefined;
+		readonly headerId: string | undefined;
+		readonly font: 'body' | undefined;
+		readonly showStackLabel: boolean;
+		readonly showRowSeparator: boolean;
+	}
 </script>
 
 <script lang="ts" generics="T">
@@ -97,6 +108,7 @@
 		scrollToInlineEnd,
 		type ScrollEdgeState,
 	} from '../internal/scroll-edges.js';
+	import '../internal/scroll-fade.css';
 	import ShowMore from './ShowMore.svelte';
 
 	let {
@@ -147,11 +159,33 @@
 	const scrollRegion = $derived((scrollMode || reflows) && (scrollEdges?.scrollable ?? scrollMode));
 	const showStackLabels = $derived(reflows && rowLayout?.labels !== false);
 	const hasRowDetail = $derived(!!rowLayout && !!rowDetail);
-	const lastDetail = $derived(rowLayout && columns
-		.filter(({ key }) => key !== rowLayout.primary && key !== rowLayout.value).at(-1)?.key);
 	const tableId = $props.id();
+	const resolvedColumns = $derived.by<readonly ResolvedColumn<T>[]>(() => {
+		const lastDetail = rowLayout
+			? columns.filter(({ key }) => key !== rowLayout.primary && key !== rowLayout.value).at(-1)?.key
+			: undefined;
+		return columns.map((column, index) => {
+			const position = !rowLayout
+				? undefined
+				: column.key === rowLayout.primary
+					? 'primary'
+					: column.key === rowLayout.value
+						? 'value'
+						: undefined;
+			return {
+				column,
+				index,
+				align: column.numeric ? 'end' : (column.align ?? 'start'),
+				position,
+				headerId: rowLayout ? `${tableId}-column-${index}` : undefined,
+				font: column.font === 'body' ? 'body' : undefined,
+				showStackLabel: showStackLabels && !(rowLayout?.labels === 'details' && position === 'value'),
+				showRowSeparator: Boolean(rowLayout && !hasRowDetail && !position && column.key !== lastDetail),
+			};
+		});
+	});
 	const rowHeaderColumns = $derived(rowLayout
-		? columns.flatMap((column, index) => column.rowHeader ? [index] : [])
+		? resolvedColumns.flatMap((col) => (col.column.rowHeader ? [col.index] : []))
 		: []);
 	const hasSortButtons = $derived(!!onSort && columns.some((column) => column.sortable));
 	const paging = $derived(pageLabels && pageSize && pageSize > 0 && Number.isInteger(pageSize) ? pageSize : 0);
@@ -161,16 +195,6 @@
 	const scrollMinWidth = $derived(scrollLayout?.minWidth);
 	const scrollMinWidthCompact = $derived(scrollLayout?.minWidthCompact);
 	const initialScroll = $derived(scrollLayout?.initialScroll ?? 'start');
-
-	function columnAlignment(column: DataTableColumn<T>): DataTableAlign {
-		return column.numeric ? 'end' : (column.align ?? 'start');
-	}
-
-	function rowPosition(key: string): 'primary' | 'value' | undefined {
-		if (!rowLayout) return undefined;
-		if (key === rowLayout.primary) return 'primary';
-		return key === rowLayout.value ? 'value' : undefined;
-	}
 
 	$effect.pre(() => {
 		const context = `${paging}:${sort?.direction ?? ''}:${sort?.key ?? ''}`;
@@ -209,20 +233,47 @@
 			return;
 		}
 		const reflowTable = reflows ? element.firstElementChild : null;
+		let latestEdges: ScrollEdgeState = EMPTY_SCROLL_EDGES;
+		let reflowBlock = !reflowTable;
+		const applyEdges = () => {
+			const next = reflowBlock ? latestEdges : EMPTY_SCROLL_EDGES;
+			if (
+				scrollEdges &&
+				scrollEdges.scrollable === next.scrollable &&
+				scrollEdges.start === next.start &&
+				scrollEdges.end === next.end
+			) {
+				return;
+			}
+			scrollEdges = next;
+		};
 		const controller = attachScrollEdges(element, {
 			initialScroll,
 			observeContent: !!reflowTable,
 			onUpdate(next) {
-			scrollEdges = reflowTable && getComputedStyle(reflowTable).display !== 'block' ? EMPTY_SCROLL_EDGES : next;
+				latestEdges = next;
+				applyEdges();
 			},
 			onResize() {
 				const style = getComputedStyle(element);
-				fadeBounds = {
+				const nextBounds = {
 					width: element.clientWidth,
 					height: element.clientHeight,
 					start: style.paddingInlineStart,
 					bottom: style.paddingBlockEnd,
 				};
+				if (
+					fadeBounds.width !== nextBounds.width ||
+					fadeBounds.height !== nextBounds.height ||
+					fadeBounds.start !== nextBounds.start ||
+					fadeBounds.bottom !== nextBounds.bottom
+				) {
+					fadeBounds = nextBounds;
+				}
+				if (reflowTable) {
+					reflowBlock = getComputedStyle(reflowTable).display === 'block';
+					applyEdges();
+				}
 			},
 		});
 		handleScroll = controller.onScroll;
@@ -238,32 +289,32 @@
 	};
 </script>
 
-{#snippet cellContent(column: DataTableColumn<T>, entry?: { row: T })}
-	{#if showStackLabels && !(rowLayout?.labels === 'details' && rowPosition(column.key) === 'value')}
-		<span class="data-table-stack-label" aria-hidden="true">{column.header}</span>
-	{/if}
-	<div class="data-table-cell-content">{#if entry}{@render column.cell(entry.row)}{:else}{@render placeholder(column.numeric)}{/if}</div>{#if rowLayout && !hasRowDetail && !rowPosition(column.key) && column.key !== lastDetail}
-		<span class="data-table-row-separator" aria-hidden="true">&#8288;</span>
-	{/if}
-{/snippet}
-
 {#snippet placeholder(numeric = false)}
 	<Skeleton busy class="data-table-placeholder" style={numeric ? 'inline-size: 3ch' : 'inline-size: 8ch'} />
 {/snippet}
 
 {#snippet tableMarkup()}
+	{#snippet cellContent(col: ResolvedColumn<T>, entry?: { row: T })}
+		{#if col.showStackLabel}
+			<span class="data-table-stack-label" aria-hidden="true">{col.column.header}</span>
+		{/if}
+		<div class="data-table-cell-content">{#if entry}{@render col.column.cell(entry.row)}{:else}{@render placeholder(col.column.numeric)}{/if}</div>{#if col.showRowSeparator}
+			<span class="data-table-row-separator" aria-hidden="true">&#8288;</span>
+		{/if}
+	{/snippet}
 	<table class={cn('data-table', tableClass)} data-slot="data-table" role={reflows ? 'table' : undefined} aria-busy={loading || undefined}>
-		<caption class="data-table-caption">{accessibleCaption}</caption>
+		<caption class="sr-only">{accessibleCaption}</caption>
 		<thead role={reflows ? 'rowgroup' : undefined}>
 			<tr role={reflows ? 'row' : undefined}>
-				{#each columns as column, columnIndex (column.key)}
+				{#each resolvedColumns as col (col.column.key)}
+					{@const column = col.column}
 					{@const direction = sort?.key === column.key ? sort.direction : undefined}
 					<th
 						scope="col"
 						role={reflows ? 'columnheader' : undefined}
-						id={rowLayout ? `${tableId}-column-${columnIndex}` : undefined}
+						id={col.headerId}
 						data-column={column.key}
-						data-align={columnAlignment(column)}
+						data-align={col.align}
 						data-numeric={column.numeric || undefined}
 						data-sortable={column.sortable && hasSortButtons || undefined}
 						aria-sort={direction === 'asc' ? 'ascending' : direction === 'desc' ? 'descending' : undefined}
@@ -286,18 +337,19 @@
 				{#each { length: placeholderCount } as _, index}
 					{@const isRowEmpty = rowLayout && rowEmpty && index < rows.length && rowEmpty(rows[index]!)}
 					<tr aria-hidden="true" data-row-empty={isRowEmpty || undefined}>
-						{#each columns as column (column.key)}
+						{#each resolvedColumns as col (col.column.key)}
+							{@const column = col.column}
 							<svelte:element
 								this={column.rowHeader ? 'th' : 'td'}
 								aria-hidden="true"
 								data-column={column.key}
-								data-row-position={rowPosition(column.key)}
+								data-row-position={col.position}
 								data-col={column.header}
-								data-align={columnAlignment(column)}
+								data-align={col.align}
 								data-numeric={column.numeric || undefined}
-								data-font={column.font === 'body' ? 'body' : undefined}
+								data-font={col.font}
 							>
-								{@render cellContent(column)}
+								{@render cellContent(col)}
 							</svelte:element>
 						{/each}
 						{#if hasRowDetail}
@@ -316,35 +368,35 @@
 					tabindex={paging ? -1 : undefined}
 					data-row-empty={isRowEmpty || undefined}
 				>
-					{#each columns as column, columnIndex (column.key)}
-						{@const headerId = rowLayout ? `${tableId}-column-${columnIndex}` : undefined}
+					{#each resolvedColumns as col (col.column.key)}
+						{@const column = col.column}
 						{#if column.rowHeader}
 							<th
 								scope="row"
 								role={reflows ? 'rowheader' : undefined}
-								id={rowLayout ? `${tableId}-row-${index}-${columnIndex}` : undefined}
-								headers={headerId}
+								id={rowLayout ? `${tableId}-row-${index}-${col.index}` : undefined}
+								headers={col.headerId}
 								data-column={column.key}
-								data-row-position={rowPosition(column.key)}
+								data-row-position={col.position}
 								data-col={column.header}
-								data-align={columnAlignment(column)}
+								data-align={col.align}
 								data-numeric={column.numeric || undefined}
-								data-font={column.font === 'body' ? 'body' : undefined}
+								data-font={col.font}
 							>
-								{@render cellContent(column, { row })}
+								{@render cellContent(col, { row })}
 							</th>
 						{:else}
 							<td
 								role={reflows ? 'cell' : undefined}
-								headers={headerId && rowHeaderIds ? `${headerId} ${rowHeaderIds}` : headerId}
+								headers={col.headerId && rowHeaderIds ? `${col.headerId} ${rowHeaderIds}` : col.headerId}
 								data-column={column.key}
-								data-row-position={rowPosition(column.key)}
+								data-row-position={col.position}
 								data-col={column.header}
-								data-align={columnAlignment(column)}
+								data-align={col.align}
 								data-numeric={column.numeric || undefined}
-								data-font={column.font === 'body' ? 'body' : undefined}
+								data-font={col.font}
 							>
-								{@render cellContent(column, { row })}
+								{@render cellContent(col, { row })}
 							</td>
 						{/if}
 					{/each}
@@ -390,15 +442,15 @@
 	{@render tableMarkup()}
 	{#if scrollEdges?.scrollable}
 		<div
-			class="data-table-fades"
+			class="yesid-scroll-fades data-table-fades"
 			aria-hidden="true"
 			style:--dt-scroll-width={`${fadeBounds.width}px`}
 			style:--dt-scroll-height={`${fadeBounds.height}px`}
 			style:--dt-padding-start={fadeBounds.start}
 			style:--dt-padding-bottom={fadeBounds.bottom}
 		>
-			<span class="data-table-scroll-fade data-table-scroll-fade-start" data-slot="scroll-fade-start"></span>
-			<span class="data-table-scroll-fade data-table-scroll-fade-end" data-slot="scroll-fade-end"></span>
+			<span class="yesid-scroll-fade data-table-scroll-fade data-table-scroll-fade-start" data-slot="scroll-fade-start"></span>
+			<span class="yesid-scroll-fade data-table-scroll-fade data-table-scroll-fade-end" data-slot="scroll-fade-end"></span>
 		</div>
 	{/if}
 </div>
@@ -462,79 +514,19 @@
 	}
 
 	.data-table-scroll-fade {
-		display: none;
-		position: absolute;
 		inset-block-end: calc(-1 * var(--dt-padding-bottom));
 		block-size: var(--dt-scroll-height);
 		inline-size: min(2rem, calc(var(--dt-scroll-width) * 0.18));
-		box-sizing: border-box;
-		pointer-events: none;
 	}
 
 	.data-table-frame[data-scroll-start='true'] .data-table-scroll-fade-start {
-		display: block;
 		inset-inline-start: calc(-1 * var(--dt-padding-start));
 		border-inline-start: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
-		background-image:
-			linear-gradient(
-				to right,
-				color-mix(in srgb, var(--border) 22%, transparent) 0%,
-				transparent 70%
-			),
-			linear-gradient(
-				to right,
-				var(--scroll-fade-surface) 0%,
-				color-mix(in srgb, var(--scroll-fade-surface) 82%, transparent) 40%,
-				transparent 100%
-			);
 	}
 
 	.data-table-frame[data-scroll-end='true'] .data-table-scroll-fade-end {
-		display: block;
 		inset-inline-end: calc(var(--dt-padding-start) - var(--dt-scroll-width));
 		border-inline-end: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
-		background-image:
-			linear-gradient(
-				to left,
-				color-mix(in srgb, var(--border) 22%, transparent) 0%,
-				transparent 70%
-			),
-			linear-gradient(
-				to left,
-				var(--scroll-fade-surface) 0%,
-				color-mix(in srgb, var(--scroll-fade-surface) 82%, transparent) 40%,
-				transparent 100%
-			);
-	}
-
-	.data-table-frame[data-scroll-start='true']:dir(rtl) .data-table-scroll-fade-start {
-		background-image:
-			linear-gradient(
-				to left,
-				color-mix(in srgb, var(--border) 22%, transparent) 0%,
-				transparent 70%
-			),
-			linear-gradient(
-				to left,
-				var(--scroll-fade-surface) 0%,
-				color-mix(in srgb, var(--scroll-fade-surface) 82%, transparent) 40%,
-				transparent 100%
-			);
-	}
-
-	.data-table-frame[data-scroll-end='true']:dir(rtl) .data-table-scroll-fade-end {
-		background-image:
-			linear-gradient(
-				to right,
-				color-mix(in srgb, var(--border) 22%, transparent) 0%,
-				transparent 70%
-			),
-			linear-gradient(
-				to right,
-				var(--scroll-fade-surface) 0%,
-				color-mix(in srgb, var(--scroll-fade-surface) 82%, transparent) 40%,
-				transparent 100%
-			);
 	}
 
 	.data-table-frame[data-frame='card'] {
@@ -569,18 +561,6 @@
 
 	.data-table-frame[data-responsive='scroll'] .data-table {
 		min-width: var(--dt-min-width, 100%);
-	}
-
-	.data-table-caption {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		padding: 0;
-		margin: -1px;
-		overflow: hidden;
-		clip: rect(0, 0, 0, 0);
-		white-space: nowrap;
-		border: 0;
 	}
 
 	.data-table-frame[data-header-band='terminal'] .data-table thead {
@@ -678,10 +658,25 @@
 		outline-offset: -2px;
 	}
 
-	@media (forced-colors: active) {
-		.data-table-scroll-fade {
-			display: none !important;
-		}
+	/* Shared stacked-table properties that are no-ops in table layout and take effect once stacked. */
+	.data-table-frame[data-stack-at] .data-table tbody :is(th, td) {
+		grid-template-columns: minmax(0, 0.45fr) minmax(0, 1fr);
+		gap: 0.5rem;
+	}
+	.data-table-frame[data-stack-at] .data-table-stack-label {
+		grid-column: 1;
+		font-family: var(--data-table-header-font, var(--font-mono));
+		font-size: var(--text-micro);
+		font-weight: 500;
+		letter-spacing: var(--tracking-wide);
+		text-transform: uppercase;
+		color: var(--muted-foreground);
+	}
+	.data-table-frame[data-stack-at] .data-table-cell-content {
+		grid-column: 2;
+	}
+	.data-table-frame[data-stack-at] [data-align='end'] .data-table-cell-content {
+		text-align: right;
 	}
 
 	@media (max-width: 48rem) {
@@ -691,167 +686,117 @@
 	}
 
 	@media (max-width: 28rem) {
-		.data-table-frame[data-stack-at='compact']:not([data-scrollable]) {
-			overflow-x: auto;
-			overflow-y: hidden;
-			scrollbar-width: thin;
-		}
-
-		/* Base styles set overflow-x: auto on tables. Reset it when the table becomes a block. */
-		.data-table-frame[data-stack-at='compact'] > .data-table {
-			overflow: visible;
-			position: relative;
-		}
-
-		.data-table-frame[data-stack-at='compact'] .data-table,
-		.data-table-frame[data-stack-at='compact'] .data-table :is(thead, tbody, tr, th, td) {
-			display: block;
-			text-align: left;
-			white-space: normal;
-		}
-
-		.data-table-frame[data-stack-at='compact']:not([data-sortable]) > .data-table > thead,
-		.data-table-frame[data-stack-at='compact'] > .data-table > thead > tr > th:not([data-sortable]) {
-			&, & * {
-				position: absolute;
-				inset-block-start: 0;
-				inset-inline-start: 0;
-				inline-size: 1px;
-				max-inline-size: 1px;
-				block-size: 1px;
-				padding: 0;
-				overflow: hidden;
-				clip-path: inset(50%);
-				white-space: nowrap;
-				border: 0;
+		.data-table-frame[data-stack-at='compact'] {
+			&:not([data-scrollable]) {
+				overflow-x: auto;
+				overflow-y: hidden;
+				scrollbar-width: thin;
 			}
-		}
-
-		.data-table-frame[data-stack-at='compact'] .data-table tbody tr {
-			padding: 0.5rem 0;
-			border-top: 1px solid color-mix(in oklab, var(--border) 60%, transparent);
-		}
-
-		.data-table-frame[data-stack-at='compact'] .data-table tbody :is(th, td) {
-			display: grid;
-			grid-template-columns: minmax(0, 0.45fr) minmax(0, 1fr);
-			gap: 0.5rem;
-			padding: 0.25rem 0;
-			border: 0;
-			overflow-wrap: normal;
-			word-break: normal;
-		}
-
-		.data-table-frame[data-stack-at='compact'] .data-table-stack-label {
-			display: block;
-			grid-column: 1;
-			font-family: var(--data-table-header-font, var(--font-mono));
-			font-size: var(--text-micro);
-			font-weight: 500;
-			letter-spacing: var(--tracking-wide);
-			text-transform: uppercase;
-			color: var(--muted-foreground);
-		}
-
-		.data-table-frame[data-stack-at='compact'] .data-table-cell-content {
-			grid-column: 2;
-		}
-
-		.data-table-frame[data-stack-at='compact'] [data-align='end'] .data-table-cell-content {
-			text-align: right;
+			/* Base styles set overflow-x: auto on tables. Reset it when the table becomes a block. */
+			& > .data-table {
+				overflow: visible;
+				position: relative;
+			}
+			& .data-table,
+			& .data-table :is(thead, tbody, tr, th, td) {
+				display: block;
+				text-align: left;
+				white-space: normal;
+			}
+			&:not([data-sortable]) > .data-table > thead,
+			& > .data-table > thead > tr > th:not([data-sortable]) {
+				&, & * {
+					position: absolute;
+					inset-block-start: 0;
+					inset-inline-start: 0;
+					inline-size: 1px;
+					max-inline-size: 1px;
+					block-size: 1px;
+					padding: 0;
+					overflow: hidden;
+					clip-path: inset(50%);
+					white-space: nowrap;
+					border: 0;
+				}
+			}
+			& .data-table tbody tr {
+				padding: 0.5rem 0;
+				border-top: 1px solid color-mix(in oklab, var(--border) 60%, transparent);
+			}
+			& .data-table tbody :is(th, td) {
+				display: grid;
+				padding: 0.25rem 0;
+				border: 0;
+				overflow-wrap: normal;
+				word-break: normal;
+			}
+			& .data-table-stack-label {
+				display: block;
+			}
 		}
 	}
 
 	@media (max-width: 1023px) {
-		.data-table-frame[data-stack-at='tablet']:not([data-scrollable]) {
-			overflow-x: auto;
-			overflow-y: hidden;
-			scrollbar-width: thin;
-		}
-
-		.data-table-frame[data-stack-at='tablet'] > .data-table {
-			overflow: visible;
-			position: relative;
-		}
-
-		.data-table-frame[data-stack-at='tablet'] .data-table,
-		.data-table-frame[data-stack-at='tablet'] .data-table :is(thead, tbody, tr, th, td) {
-			display: block;
-			text-align: left;
-			white-space: normal;
-		}
-
-		.data-table-frame[data-stack-at='tablet']:not([data-sortable]) > .data-table > thead,
-		.data-table-frame[data-stack-at='tablet'] > .data-table > thead > tr > th:not([data-sortable]) {
-			&, & * {
-				position: absolute;
-				inset-block-start: 0;
-				inset-inline-start: 0;
-				inline-size: 1px;
-				max-inline-size: 1px;
-				block-size: 1px;
-				padding: 0;
-				overflow: hidden;
-				clip-path: inset(50%);
-				white-space: nowrap;
-				border: 0;
+		.data-table-frame[data-stack-at='tablet'] {
+			&:not([data-scrollable]) {
+				overflow-x: auto;
+				overflow-y: hidden;
+				scrollbar-width: thin;
 			}
-		}
-
-		.data-table-frame[data-stack-at='tablet'] .data-table tbody tr {
-			padding: 0.625rem 0;
-			border-top: 1px solid color-mix(in oklab, var(--border) 60%, transparent);
-		}
-
-		.data-table-frame[data-stack-at='tablet'] .data-table tbody :is(th, td) {
-			display: grid;
-			grid-template-columns: minmax(0, 0.45fr) minmax(0, 1fr);
-			gap: 0.5rem;
-			padding: 0.25rem 0;
-			border: 0;
-			overflow-wrap: normal;
-			word-break: normal;
-		}
-
-		.data-table-frame[data-stack-at='tablet'] .data-table-stack-label {
-			display: block;
-			grid-column: 1;
-			font-family: var(--data-table-header-font, var(--font-mono));
-			font-size: var(--text-micro);
-			font-weight: 500;
-			letter-spacing: var(--tracking-wide);
-			text-transform: uppercase;
-			color: var(--muted-foreground);
-		}
-
-		.data-table-frame[data-stack-at='tablet'] .data-table-cell-content {
-			grid-column: 2;
-		}
-
-		.data-table-frame[data-stack-at='tablet'] [data-align='end'] .data-table-cell-content {
-			text-align: right;
-		}
-
-		.data-table-frame[data-stack-at='tablet'][data-frame='card'][data-collapse='separate'] {
-			border: 0;
-			border-radius: 0;
-			background: transparent;
-		}
-
-		.data-table-frame[data-stack-at='tablet'][data-frame='card'][data-collapse='separate']
-			.data-table
-			tbody {
-			display: grid;
-			gap: 0.75rem;
-		}
-
-		.data-table-frame[data-stack-at='tablet'][data-frame='card'][data-collapse='separate']
-			.data-table
-			tbody
-			tr {
-			border: 1px solid var(--border);
-			border-radius: var(--radius-lg);
-			background: var(--card);
+			& > .data-table {
+				overflow: visible;
+				position: relative;
+			}
+			& .data-table,
+			& .data-table :is(thead, tbody, tr, th, td) {
+				display: block;
+				text-align: left;
+				white-space: normal;
+			}
+			&:not([data-sortable]) > .data-table > thead,
+			& > .data-table > thead > tr > th:not([data-sortable]) {
+				&, & * {
+					position: absolute;
+					inset-block-start: 0;
+					inset-inline-start: 0;
+					inline-size: 1px;
+					max-inline-size: 1px;
+					block-size: 1px;
+					padding: 0;
+					overflow: hidden;
+					clip-path: inset(50%);
+					white-space: nowrap;
+					border: 0;
+				}
+			}
+			& .data-table tbody tr {
+				padding: 0.625rem 0;
+				border-top: 1px solid color-mix(in oklab, var(--border) 60%, transparent);
+			}
+			& .data-table tbody :is(th, td) {
+				display: grid;
+				padding: 0.25rem 0;
+				border: 0;
+				overflow-wrap: normal;
+				word-break: normal;
+			}
+			& .data-table-stack-label {
+				display: block;
+			}
+			&[data-frame='card'][data-collapse='separate'] {
+				border: 0;
+				border-radius: 0;
+				background: transparent;
+				& .data-table tbody {
+					display: grid;
+					gap: 0.75rem;
+				}
+				& .data-table tbody tr {
+					border: 1px solid var(--border);
+					border-radius: var(--radius-lg);
+					background: var(--card);
+				}
+			}
 		}
 	}
 	@container yesid-table (inline-size <= 28rem) {

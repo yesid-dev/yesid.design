@@ -1,6 +1,6 @@
 /* @yesid/motion global ripple. Explicit opt-in import; never injected automatically. */
 
-/* Site-wide click ripple — appended to <body> by
+/* Site-wide click ripple, appended to <body> by
    motion/utils/globalRipple.ts on every pointerdown. Two expanding
    rings (outer brand-primary, inner accent) provide click feedback
    on desktop and mobile. Position is fixed

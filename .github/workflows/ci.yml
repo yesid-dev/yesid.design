@@ -122,6 +122,17 @@ jobs:
             packages/tokens/tokens.css
       - name: build
         run: bun x turbo run build
+      - name: Upload Gallery build
+        if: needs.classify.result != 'success' || needs.classify.outputs.browser != 'false'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: gallery-build
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 1
+          path: |
+            apps/gallery/build/
+            apps/gallery/.svelte-kit/output/
       - name: Validate and pack prepared release
         if: needs.classify.outputs.release-only == 'true'
         env:
@@ -131,8 +142,8 @@ jobs:
           bun tools/release.ts pack --tag "v$VERSION" --repository "$GITHUB_REPOSITORY"
 
   browser-shards:
-    needs: [classify]
-    if: ${{ always() && !cancelled() && (needs.classify.result != 'success' || needs.classify.outputs.browser != 'false') }}
+    needs: [classify, check]
+    if: ${{ !cancelled() && needs.check.result == 'success' && (needs.classify.result != 'success' || needs.classify.outputs.browser != 'false') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     strategy:
@@ -151,11 +162,19 @@ jobs:
           version="$(cat .bun-version)"
           npm install --prefix "$RUNNER_TEMP/bun-bootstrap" --no-save --ignore-scripts --no-package-lock "@oven/bun-linux-x64@$version"
           install -D -m 755 "$RUNNER_TEMP/bun-bootstrap/node_modules/@oven/bun-linux-x64/bin/bun" "$HOME/.bun/bin/bun"
+          echo "$HOME/.bun/bin" >> "$GITHUB_PATH"
           export PATH="$HOME/.bun/bin:$PATH"
           test "$(bun --version)" = "$version"
       - uses: ./.github/actions/setup
+        with:
+          skip-setup-bun: 'true'
+      - name: Download Gallery build
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: gallery-build
+          path: apps/gallery
       - name: Run browser authority
-        run: bun run --cwd apps/gallery test:browser --shard=${{ matrix.shard }}/4
+        run: bun run --cwd apps/gallery test:browser:prebuilt -- --shard=${{ matrix.shard }}/4
       - name: Upload browser timings
         if: ${{ always() && !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

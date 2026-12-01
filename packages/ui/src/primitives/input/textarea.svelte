@@ -15,6 +15,7 @@
 
 <script lang="ts">
 	import { cn } from '../../cn/index.js';
+	import { FIELD_BASE_CLASSES, FIELD_INVALID_CLASS, fieldTextClass, isFieldInvalid } from './field.js';
 
 	let {
 		ref = $bindable(null),
@@ -26,7 +27,7 @@
 		...restProps
 	}: TextareaProps = $props();
 
-	const isInvalid = $derived(invalid || ariaInvalid === true || ariaInvalid === 'true');
+	const isInvalid = $derived(isFieldInvalid(invalid, ariaInvalid));
 </script>
 
 <textarea
@@ -36,9 +37,10 @@
 	data-slot="textarea"
 	aria-invalid={isInvalid ? true : undefined}
 	class={cn(
-		'w-full min-w-0 min-h-28 rounded-lg border border-[var(--input)] bg-[var(--card)] px-3.5 py-2.5 text-[var(--foreground)] placeholder:text-[var(--muted-foreground)] transition-colors disabled:cursor-not-allowed disabled:opacity-50',
-		textSize === 'body' ? 'font-sans text-body' : 'font-mono text-small',
-		isInvalid && 'border-[var(--destructive)]',
+		'min-h-28 px-3.5 py-2.5 placeholder:text-[var(--muted-foreground)]',
+		FIELD_BASE_CLASSES,
+		fieldTextClass(textSize),
+		isInvalid && FIELD_INVALID_CLASS,
 		className,
 	)}
 ></textarea>

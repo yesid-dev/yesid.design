@@ -20,7 +20,7 @@ describe('initScrollTriggerConfig', () => {
 		expect(ScrollTrigger.config).toHaveBeenCalledWith({ ignoreMobileResize: true });
 	});
 
-	it('is idempotent — calling twice only registers once', async () => {
+	it('is idempotent: calling twice only registers once', async () => {
 		const { gsap } = await import('gsap');
 		const { initScrollTriggerConfig } = await import('./gsap.js');
 

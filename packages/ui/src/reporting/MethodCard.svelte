@@ -60,10 +60,11 @@
 </script>
 
 <script lang="ts">
-	import { ChevronToggle, HeadingPermalink } from '../brand/index.js';
+	import ChevronToggle from '../brand/ChevronToggle.svelte';
+	import HeadingPermalink from '../brand/HeadingPermalink.svelte';
 	import { cn } from '../cn/index.js';
 	import * as Collapsible from '../primitives/collapsible/index.js';
-	import { Separator } from '../primitives/separator/index.js';
+	import Separator from '../primitives/separator/separator.svelte';
 
 	let {
 		id,

@@ -29,15 +29,13 @@
 <script lang="ts">
 	import { cn } from '../cn/index.js';
 	import { createPageSectionsRegistry, providePageSections } from './page-sections.js';
-	import { productFamilyContext, provideProductFamily } from './product-family.js';
+	import { inheritProductFamily } from './product-family.js';
 
 	let { children, family, divider, stroke = 'segmented', class: className, ...rest }: PageSectionsProps = $props();
 
-	const parentFamily = productFamilyContext();
-	const resolvedFamily = $derived(family ?? parentFamily?.());
-	provideProductFamily(() => resolvedFamily);
+	const resolvedFamily = inheritProductFamily(() => family);
 	const resolvedDivider = $derived<PageDivider>(
-		divider ?? (resolvedFamily === 'marketing' ? 'hand-drawn' : 'dimension'),
+		divider ?? (resolvedFamily() === 'marketing' ? 'hand-drawn' : 'dimension'),
 	);
 
 	// The registry reads the props, so a section's boundary follows a change to the parent's choice.

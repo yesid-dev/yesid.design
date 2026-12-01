@@ -16,7 +16,7 @@ function mockMatchMedia(matches: boolean): void {
 	});
 }
 
-describe('motion/policy — two-tier helper', () => {
+describe('motion/policy - two-tier helper', () => {
 	afterEach(() => {
 		vi.restoreAllMocks();
 	});

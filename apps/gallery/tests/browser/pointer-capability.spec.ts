@@ -5,7 +5,7 @@ for (const device of ['mouse', 'touchscreen laptop with mouse', 'touch-only'] as
 	test.describe(device, () => {
 		test.use({ isMobile: false, hasTouch: device === 'touch-only' });
 		for (const reducedMotion of ['no-preference', 'reduce'] as const) {
-			test(`glow and parallax agree with their motion tiers (${reducedMotion})`, async ({ page }) => {
+			test(`glow and magnetic agree with their motion tiers (${reducedMotion})`, async ({ page }) => {
 				if (device === 'touchscreen laptop with mouse') {
 					// Synthetic hybrid capability, not a real-hardware claim. Keep the
 					// browser's native desktop hover/fine-pointer media queries intact.
@@ -16,7 +16,7 @@ for (const device of ['mouse', 'touchscreen laptop with mouse', 'touch-only'] as
 				await page.emulateMedia({ reducedMotion });
 				await openGallery(page);
 				const glow = page.getByRole('img', { name: 'Pointer-following glow surface' });
-				const parallax = page.locator('[data-gallery-family="motion:cardParallax"]');
+				const button = page.getByRole('button', { name: 'Cursor pull', exact: true });
 				const canHover = device !== 'touch-only';
 				expect(await page.evaluate(() => matchMedia('(any-hover: hover) and (any-pointer: fine)').matches))
 					.toBe(canHover);
@@ -30,10 +30,9 @@ for (const device of ['mouse', 'touchscreen laptop with mouse', 'touch-only'] as
 					await expect(glow.locator('[data-glow-overlay]')).toHaveAttribute('aria-hidden', 'true');
 					await expect.poll(() => glow.evaluate(node => node.style.getPropertyValue('--glow-x'))).not.toBe('');
 				}
-				await parallax.hover();
-				await expect.poll(() => parallax.evaluate(node => node.style.getPropertyValue('--parallax-x') !== ''))
+				await button.hover({ position: { x: 8, y: 8 } });
+				await expect.poll(() => button.evaluate(node => node.style.transform !== ''))
 					.toBe(canHover && reducedMotion === 'no-preference');
-				const button = page.getByRole('button', { name: 'Cursor pull', exact: true });
 				await button.focus();
 				await expect(button).toBeFocused();
 				await expect(button).toBeEnabled();
@@ -68,7 +67,7 @@ for (const device of ['desktop', 'hybrid'] as const) {
 					await page.clock.runFor(150);
 					expect(await page.evaluate(() => Date.now()) - start).toBe(150);
 					await expect.soft(segment).toHaveCSS('scale', '0.97');
-					// An active pressBounce would replace this with a GSAP transform.
+					// An active pressBounce would animate transform on pointerdown.
 					expect.soft(await segment.evaluate(node => node.style.transform)).toBe('scale(1.04)');
 					await page.clock.runFor(500);
 					expect(await page.evaluate(() => Date.now()) - start).toBe(650);

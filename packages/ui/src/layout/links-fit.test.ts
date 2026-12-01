@@ -8,10 +8,16 @@ let notify: () => void;
 
 beforeEach(() => {
 	vi.stubGlobal('ResizeObserver', class {
-		constructor(callback: () => void) { notify = callback; }
-		observe() {}
-		unobserve() {}
-		disconnect() {}
+		readonly targets = new Set<Element>();
+		constructor(callback: (entries: { target: Element }[]) => void) {
+			notify = () => {
+				const first = this.targets.values().next().value;
+				if (first) callback([{ target: first }]);
+			};
+		}
+		observe(target: Element) { this.targets.add(target); }
+		unobserve(target: Element) { this.targets.delete(target); }
+		disconnect() { this.targets.clear(); }
 	});
 });
 afterEach(() => {
@@ -115,4 +121,14 @@ describe('linksFit', () => {
 		view.destroy();
 	});
 
+	it('batches layout reads before DOM writes without multi-pass reflow loops', () => {
+		const view = header(600, [[1, 60], [2, 80], [3, 120]]);
+		const rectSpy = vi.spyOn(view.pill, 'getBoundingClientRect');
+		// 300 + 20 + 60 = 380 > 380 - 8 (372), so tiers 3 and 2 drop and the row overflows in one pass.
+		view.resize(380);
+		expect(view.shown()).toEqual([]);
+		expect(view.pill.hasAttribute('data-links-overflow')).toBe(true);
+		expect(rectSpy).toHaveBeenCalledTimes(1);
+		view.destroy();
+	});
 });

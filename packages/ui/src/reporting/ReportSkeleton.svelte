@@ -27,8 +27,17 @@
 
 <script lang="ts">
 	import { cn } from '../cn/index.js';
-	import { Card } from '../primitives/card/index.js';
-	import { Skeleton } from '../primitives/skeleton/index.js';
+	import Card from '../primitives/card/card.svelte';
+	import Skeleton from '../primitives/skeleton/skeleton.svelte';
+
+	const DEFAULT_ROWS: Record<ReportSkeletonPreset, number> = {
+		kpi: 3,
+		chart: 1,
+		table: 5,
+		answer: 1,
+		facts: 4,
+		list: 4,
+	};
 
 	let {
 		preset = 'kpi',
@@ -40,9 +49,7 @@
 		class: className,
 	}: ReportSkeletonProps = $props();
 
-	const count = $derived(
-		rows ?? (preset === 'kpi' ? 3 : preset === 'table' ? 5 : preset === 'facts' ? 4 : 4),
-	);
+	const count = $derived(rows ?? DEFAULT_ROWS[preset]);
 	const items = $derived(Array.from({ length: Math.max(1, count) }, (_, index) => index));
 </script>
 

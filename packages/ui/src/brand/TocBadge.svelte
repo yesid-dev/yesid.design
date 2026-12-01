@@ -4,6 +4,11 @@
 	export type TocBadgeSpec =
 		| { kind: 'number'; value: number }
 		| { kind: 'icon'; name: SectionIconName };
+
+	export interface TocBadgeProps {
+		badge?: TocBadgeSpec;
+		iconClass?: string;
+	}
 </script>
 
 <script lang="ts">
@@ -13,7 +18,7 @@
 	let {
 		badge,
 		iconClass = 'h-4 w-4 shrink-0 text-primary',
-	}: { badge?: TocBadgeSpec; iconClass?: string } = $props();
+	}: TocBadgeProps = $props();
 </script>
 
 {#if badge?.kind === 'icon'}

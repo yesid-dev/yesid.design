@@ -69,7 +69,7 @@
 	<AnswerLead value="0" size="md" sentence="trajet annulé dans le secteur du Lac." />
 	<div class="answer-fit" data-testid="answer-fit">
 		<AnswerLead layout="fit" size="md" value={percent.format(0.08)} sentence="des correspondances ont été manquées cette semaine." />
-		<AnswerLead layout="fit" value={`${number.format(1234567)} – ${number.format(2345678)}`}
+		<AnswerLead layout="fit" value={`${number.format(1234567)} - ${number.format(2345678)}`}
 			sentence="validations de titres par mois sur le réseau." />
 	</div>
 	<div class="stamps">

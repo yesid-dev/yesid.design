@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { Stamp } from '@yesid/ui/brand';
-	import { StopLadder, type StopLadderStop } from '@yesid/ui/chart';
 	import { Switch } from '@yesid/ui/switch';
 
 	let paused = $state(false);
@@ -13,12 +12,6 @@
 			: `${Math.floor(seconds / 86400)} d`;
 		return `Service information updated ${age} ago`;
 	}
-
-	const stops: readonly StopLadderStop[] = [
-		{ id: 'main', name: 'Main Street', code: '201', href: '#main-street', timingPoint: true, value: 0, valueLabel: 'On time' },
-		{ id: 'second', name: 'Second stop', value: 7, valueLabel: '7 minutes late' },
-		{ id: 'river', name: 'Riverside Station', value: null, valueLabel: 'No value', state: 'Too few trips' },
-	];
 </script>
 
 <svelte:head><title>Live controls · yesid.design</title></svelte:head>
@@ -38,15 +31,6 @@
 		<Stamp kind="live" label="Live service" {updatedAt} {agoLabel} />
 		<button type="button" onclick={() => { updatedAt = new Date(); }}>Refresh</button>
 	</div>
-</section>
-
-<section>
-	<h2>Delay by stop</h2>
-	<StopLadder label="Stops along route 24" {stops} max={10}
-		threshold={{ value: 5, label: 'Five-minute threshold' }}
-		highlight={{ fromId: 'second', toId: 'river', label: 'Where delay builds' }}
-		columns={{ stop: 'Stop', value: 'Delay' }} />
-	<p id="main-street">Main Street is the first stop.</p>
 </section>
 
 <style>

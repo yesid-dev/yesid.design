@@ -49,13 +49,13 @@
 	import { FooterGroup, FooterLink } from '../primitives/footer/index.js';
 	import { Separator } from '../primitives/separator/index.js';
 	import { FOOTER_BALANCE_READY, observeFooterBalance } from './footer-balance.js';
-	import { productFamilyContext } from './product-family.js';
+	import { inheritProductFamily } from './product-family.js';
 
 	let { brand, tagline, groups, statusStart, edge }: SiteFooterProps = $props();
 
-	const parentFamily = productFamilyContext();
+	const resolvedFamily = inheritProductFamily();
 	const resolvedEdge = $derived<SiteFooterEdge>(
-		edge ?? (parentFamily?.() === 'app' ? 'none' : 'street'),
+		edge ?? (resolvedFamily() === 'app' ? 'none' : 'street'),
 	);
 
 	// Decorative only (D22). One object because Svelte's checker flags `aria-hidden` beside

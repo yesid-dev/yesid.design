@@ -6,15 +6,7 @@ export function fakeRouter() {
 	let before: Parameters<SiteNavigation['beforeNavigate']>[0] | undefined;
 	let on: Parameters<OnNavigate>[0] | undefined;
 	let after: Parameters<SiteNavigation['afterNavigate']>[0] | undefined;
-	let subscriber: ((event: NavigationEvent | null) => void) | undefined;
-	const unsubscribe = vi.fn(() => { subscriber = undefined; });
 	const router: SiteNavigation = {
-		subscribeNavigation: vi.fn((callback) => {
-			if (subscriber) throw new Error('navigation start subscribed twice');
-			subscriber = callback;
-			callback(null);
-			return unsubscribe;
-		}),
 		beforeNavigate: vi.fn((callback) => {
 			if (before) throw new Error('beforeNavigate registered twice');
 			before = callback;
@@ -30,12 +22,10 @@ export function fakeRouter() {
 	};
 	return {
 		router,
-		unsubscribe,
-		start: (event: NavigationEvent | null) => subscriber?.(event),
 		before: vi.fn((event: NavigationEvent) => before!(event)),
 		on: (event: NavigationEvent) => on!(event),
 		after: (event: NavigationEvent) => after!(event),
-		/** Dispatch a link and publish only a router-accepted start, before a redirect drops its event. */
+		/** Dispatch a link click and return the corresponding navigation event. */
 		async click(element: HTMLElement, { handled = true, onIntercept, ...init }: MouseEventInit & {
 			handled?: boolean;
 			onIntercept?: (navigation: NavigationEvent) => void;
@@ -50,7 +40,6 @@ export function fakeRouter() {
 					(anchor.target && anchor.target !== '_self') || anchor.origin !== location.origin ||
 					(anchor.hash && anchor.pathname === location.pathname && anchor.search === location.search)) return;
 				click.preventDefault();
-				subscriber?.({ type: 'link', to: { url: new URL(href) }, event: click });
 				onIntercept?.({ type: 'link', to: { url: new URL(href) }, event: click });
 			};
 			if (handled) document.addEventListener('click', intercept, { once: true });

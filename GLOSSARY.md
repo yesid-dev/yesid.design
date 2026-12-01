@@ -59,6 +59,13 @@ _Avoid_: automatic sync, merging a prerelease
 Light and dark are a separate axis. An undeclared page is reading. A page's type sets its default
 register; see **Page type**.
 
+**Product family**: The product-wide visual register (`"marketing"` or `"app"`) set on `SiteRoot`
+via `family` and cascaded through Svelte context (`provideProductFamily`, `productFamily`) to
+descendant frames and chrome (`PageSections`, `DetailFrame`, `ListingFrame`, `ReadingFrame`,
+`ArticleHeader`, `SiteFooter`) and synced to `<html data-family>` for chrome font token defaults.
+Explicit per-component props always win over the inherited family.
+_Avoid_: theme, global mode
+
 **Page type**: What a page is for, one of editorial, listing, marketing, contact, dashboard or
 task (D20). A separate axis from **Register**: the type sets the default register, and a page or
 region may still declare another.

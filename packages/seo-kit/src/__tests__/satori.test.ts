@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { renderSatoriPng } from '../satori.js';
 import { readOgFonts } from '../og-files.js';
 
@@ -67,5 +67,32 @@ describe('renderSatoriPng', () => {
 			),
 		).rejects.toThrow('Invalid style property: "_inheritedClipPathId"');
 		expect(rasterized).toBe(false);
+	});
+
+	it('loads satori dynamically on first render rather than at module import time', async () => {
+		let loaded = false;
+		vi.resetModules();
+		vi.doMock('satori', () => {
+			loaded = true;
+			return {
+				default: vi.fn(async () => '<svg></svg>'),
+			};
+		});
+		try {
+			const mod = await import('../satori.js');
+			expect(loaded).toBe(false);
+
+			const bytes = new Uint8Array([1, 2, 3]);
+			const out = await mod.renderSatoriPng(
+				{ type: 'div', props: {} },
+				{ width: 10, height: 10, fonts: [] },
+				() => bytes,
+			);
+			expect(loaded).toBe(true);
+			expect(out).toBe(bytes);
+		} finally {
+			vi.doUnmock('satori');
+			vi.resetModules();
+		}
 	});
 });

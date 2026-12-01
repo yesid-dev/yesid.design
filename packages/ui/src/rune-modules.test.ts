@@ -18,8 +18,10 @@ describe('rune modules', () => {
 	it('compile the way a consumer dev server pre-bundles them', () => {
 		const modules = runeModules();
 		expect(modules).not.toHaveLength(0);
+		expect(modules).not.toContain('state/sections.svelte.js');
 		for (const path of modules) {
 			const code = readFileSync(join(SRC, path), 'utf8');
+			expect(code, `${path} should only use a .svelte module extension when it contains Svelte runes`).toMatch(/\$(?:state|derived|effect|props|bindable|inspect)\b/);
 			expect(() => compileModule(code, { filename: path, generate: 'client', dev: true }), path).not.toThrow();
 		}
 	});

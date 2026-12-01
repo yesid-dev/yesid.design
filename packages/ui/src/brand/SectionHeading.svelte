@@ -44,7 +44,6 @@
 
 <script lang="ts">
 	import { cn } from '../cn/index.js';
-	import NumberedChip from './numbered-chip.internal.svelte';
 
 	let {
 		heading,
@@ -65,6 +64,7 @@
 	const tag = $derived(`h${level}` as 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6');
 	const isOverline = $derived(overline != null && heading == null);
 	const titleText = $derived(isOverline ? (overline ?? '') : (heading ?? ''));
+	const chipLabel = $derived(number == null ? '' : String(Math.trunc(number)).padStart(2, '0'));
 
 	function splitTail(text: string): { head: string; tail: string } {
 		const match = /^([\s\S]*\s)(\S+)$/.exec(text);
@@ -87,7 +87,12 @@
 	{...restProps}
 >
 	<svelte:element this={tag} class={isOverline ? 'section-heading-overline' : 'section-heading-text'}>
-		{#if number != null}<NumberedChip value={number} tone={numberTone} class="section-heading-chip" />{/if}<span
+		{#if number != null}<span
+				data-slot="numbered-chip"
+				aria-hidden="true"
+				data-tone={numberTone}
+				class={cn('numbered-chip', 'section-heading-chip')}>{chipLabel}</span
+			>{/if}<span
 			class="section-heading-title"
 			>{#if headingAccent && !isOverline}{titleText}<span
 					data-slot="section-heading-accent"
@@ -185,7 +190,31 @@
 		line-height: 1.2;
 	}
 
-	.section-heading :global(.section-heading-chip) {
+	.numbered-chip {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		min-width: 1.75rem;
+		height: 1.5rem;
+		padding-inline: 0.375rem;
+		border: 1px solid var(--border);
+		border-radius: var(--radius-sm);
+		background: transparent;
+		font-family: var(--font-mono);
+		font-size: var(--text-micro);
+		font-weight: 600;
+		letter-spacing: var(--tracking-eyebrow);
+		font-variant-numeric: tabular-nums;
+		color: var(--muted-foreground);
+		flex-shrink: 0;
+		line-height: 1;
+	}
+	.numbered-chip[data-tone='active'] {
+		border-color: color-mix(in srgb, var(--primary) 30%, transparent);
+		background: color-mix(in srgb, var(--primary) 15%, transparent);
+		color: var(--primary);
+	}
+	.section-heading-chip {
 		align-self: center;
 	}
 	.section-heading-title {

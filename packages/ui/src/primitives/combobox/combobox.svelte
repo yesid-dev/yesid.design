@@ -1,5 +1,5 @@
 <!--
-  Combobox — a bits-ui single choice control with searchable and select-only modes.
+  Combobox - a bits-ui single choice control with searchable and select-only modes.
 
   Built on bits-ui Combobox.Root (type="single"): a text input filters the option
   list diacritics-insensitively as you type, a portal-rendered listbox shows the
@@ -112,7 +112,8 @@
 </script>
 
 <script lang="ts">
-	import { ChevronDown, X } from '@lucide/svelte';
+	import ChevronDown from '@lucide/svelte/icons/chevron-down';
+	import X from '@lucide/svelte/icons/x';
 	import { Combobox as BitsCombobox, Select as BitsSelect } from 'bits-ui';
 	import { flushSync } from 'svelte';
 	import { cn } from '../../cn/index.js';

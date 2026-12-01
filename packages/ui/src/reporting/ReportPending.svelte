@@ -39,9 +39,8 @@
 </script>
 
 <script lang="ts">
-	import { onMount } from 'svelte';
 	import { cn } from '../cn/index.js';
-	import { LoadingSpinner } from '../dashboard/index.js';
+	import LoadingSpinner from '../dashboard/LoadingSpinner.svelte';
 	import { getReportPatienceContext } from './patience-context.js';
 	import ReportSkeleton from './ReportSkeleton.svelte';
 
@@ -82,11 +81,9 @@
 		return () => clearTimeout(timer);
 	});
 
-	onMount(() => {
+	$effect(() => {
 		const release = patience?.registerPending(busy);
-		return () => {
-			release?.();
-		};
+		return () => release?.();
 	});
 
 	$effect(() => {

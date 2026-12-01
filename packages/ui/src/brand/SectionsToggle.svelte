@@ -20,7 +20,7 @@
 
 <script lang="ts">
 	import { cn } from '../cn/index.js';
-	import { sections } from '../state/sections.svelte.js';
+	import { sections } from '../state/sections.js';
 	import { initializeSections } from './sections-registry.js';
 
 	let {

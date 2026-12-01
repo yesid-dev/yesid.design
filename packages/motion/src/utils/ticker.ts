@@ -1,14 +1,9 @@
 /**
- * Shared GSAP ticker fan-out, reconciled from the transit and yesid.dev forks.
+ * Shared GSAP ticker fan-out.
  *
- * Both apps had the same runtime implementation, so the canonical version
- * preserves their common contract: one persistent GSAP subscription, string
- * IDs that replace duplicate subscribers, and both explicit and disposer-based
- * unsubscribe paths. The package tests combine yesid.dev's many-subscriber
- * coverage with transit's stricter GSAP callback typing.
- *
- * The internal GSAP callback intentionally remains registered when the last
- * app subscriber leaves, matching both consumers and avoiding add/remove churn.
+ * Maintains a single GSAP ticker subscription while at least one subscriber is
+ * active, replaces duplicate IDs cleanly, and detaches from `gsap.ticker` when
+ * the last subscriber leaves so the 60fps loop sleeps when idle.
  */
 
 import { gsap } from 'gsap';
@@ -30,6 +25,12 @@ function ensureTickerSubscription(): void {
 	gsap.ticker.add(internalSubscription);
 }
 
+function releaseTickerIfIdle(): void {
+	if (subscribers.size > 0 || !internalSubscription) return;
+	gsap.ticker.remove(internalSubscription);
+	internalSubscription = null;
+}
+
 /**
  * Subscribe a callback to every frame tick.
  *
@@ -43,11 +44,16 @@ export function subscribe(id: string, callback: TickerCallback): () => void {
 	const registration = { callback };
 	subscribers.set(id, registration);
 	return () => {
-		if (subscribers.get(id) === registration) subscribers.delete(id);
+		if (subscribers.get(id) === registration) {
+			subscribers.delete(id);
+			releaseTickerIfIdle();
+		}
 	};
 }
 
 /** Remove a subscribed callback by ID. Unknown IDs are a no-op. */
 export function unsubscribe(id: string): void {
-	subscribers.delete(id);
+	if (subscribers.delete(id)) {
+		releaseTickerIfIdle();
+	}
 }

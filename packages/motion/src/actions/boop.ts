@@ -1,8 +1,8 @@
-// use:boop — brief transform on hover that resets itself after ~300ms.
+// use:boop - brief transform on hover that resets itself after ~300ms.
 //
 // WHY a boop instead of a standard hover scale:
 //   A standard hover state stays active as long as the cursor is over the element.
-//   A boop fires once — like a tap — then immediately returns to rest. This creates a
+//   A boop fires once (like a tap), then immediately returns to rest. This creates a
 //   "alive" feeling: the element responds to attention without staying in a transformed
 //   state that can look stuck or heavy. Concept from joshwcomeau.com.
 // SAFE-ALWAYS tier: the default ≤1.05 scale is user-initiated and self-resetting,

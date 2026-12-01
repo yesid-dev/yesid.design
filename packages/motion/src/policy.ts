@@ -1,14 +1,14 @@
 // Two-tier motion policy.
 //
-// SAFE-ALWAYS — runs even under `prefers-reduced-motion: reduce`:
-//   opacity / color / border / filter / shadow changes, translations ≤ 4px,
+// SAFE-ALWAYS (runs even under `prefers-reduced-motion: reduce`):
+//   opacity / color / border / filter / shadow changes, translations <= 4px,
 //   and user-initiated feedback < 400ms on small elements.
-//   Members and categories: boop, cursorGlow, sectionGlow, pressBounce,
+//   Members and categories: boop, cursorGlow, pressBounce,
 //   morphHover, global click ripple, tap-press/tap-feedback, icon/letter/link
 //   draws, chip-settle pops and view-toggle arrow nudges.
 //
-// MOTION-GATED — must no-op under reduce:
-//   pinned/scroll scrubs, cardParallax, pointer-tracking translation through
+// MOTION-GATED (must no-op under reduce):
+//   pinned/scroll scrubs, pointer-tracking translation through
 //   magnetic/wordmarkHover, scale jumps > 1.05 such as morph entrances and
 //   image zooms, content rotation, infinite loops/pulses/particles,
 //   and FLIP filter transitions.

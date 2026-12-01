@@ -5,6 +5,7 @@
 
 <script lang="ts">
 	import { untrack } from 'svelte';
+	import { cn } from '../cn/index.js';
 	import { Badge } from '../primitives/badge/index.js';
 	import { Card } from '../primitives/card/index.js';
 	import type { CollapsibleSectionProps } from './CollapsibleSection.svelte';
@@ -131,7 +132,7 @@
 
 {#snippet legacyHeaderContent()}
 	{@render headerMark()}
-	<span class="section-title-group flex flex-1 flex-col gap-0.5">
+	<span class="flex flex-1 flex-col gap-0.5">
 		<h2 id={linked?.target} class="section-title font-heading text-lg font-bold text-[var(--foreground)]">
 			{title}
 		</h2>
@@ -145,16 +146,13 @@
 	bind:ref
 	{edge}
 	{textSize}
-	class="section-card {collapsible ? 'section-card--toggleable' : ''} {usesArticleSummary
-		? 'section-card--article-summary'
-		: ''}"
+	class={cn('section-card', usesArticleSummary && 'section-card--article-summary')}
 	style="--accent: {accentColor};"
 	data-toc={anchor}
 	data-section-first-visit-closed={bulk && firstVisitClosed ? '' : undefined}
 	data-section-bulk={bulk ? '' : undefined}
 	data-section-ready={initialized ? '' : undefined}
 	data-section-default={!collapsible || open ? 'open' : 'closed'}
-	data-header-variant={usesArticleSummary ? 'article-summary' : undefined}
 	data-edge-weight={edgeWeight === 'heavy' ? undefined : edgeWeight}
 >
 	<div
@@ -193,7 +191,7 @@
 					</h2>
 					{@render permalinkAnchor()}
 					{#if headerActions}
-						<div class="section-header-actions" data-card-interactive>
+						<div class="section-header-actions">
 							{@render headerActions()}
 						</div>
 					{/if}

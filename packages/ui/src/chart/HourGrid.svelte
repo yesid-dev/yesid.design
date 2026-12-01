@@ -23,6 +23,7 @@
 		EMPTY_SCROLL_EDGES,
 		type ScrollEdgeState,
 	} from '../internal/scroll-edges.js';
+	import '../internal/scroll-fade.css';
 
 	let {
 		label,
@@ -138,8 +139,8 @@
 				</tbody>
 			</table>
 		</div>
-		<span class="scroll-fade scroll-fade-start" data-slot="scroll-fade-start" aria-hidden="true"></span>
-		<span class="scroll-fade scroll-fade-end" data-slot="scroll-fade-end" aria-hidden="true"></span>
+		<span class="yesid-scroll-fade scroll-fade scroll-fade-start" data-slot="scroll-fade-start" aria-hidden="true"></span>
+		<span class="yesid-scroll-fade scroll-fade scroll-fade-end" data-slot="scroll-fade-end" aria-hidden="true"></span>
 	</div>
 	{#if hasScaleLabel || scaleSteps.length || visibleStates.length}
 		<div class="legend">
@@ -168,6 +169,7 @@
 	}
 	.scroll-wrap {
 		--hour-grid-column-gap: 0.125rem;
+		--scroll-fade-hairline: 1px;
 		position: relative;
 		min-inline-size: 0;
 		max-inline-size: 100%;
@@ -191,79 +193,17 @@
 		outline-offset: 2px;
 	}
 	.scroll-fade {
-		display: none;
-		position: absolute;
 		inset-block: 0;
 		z-index: 2;
-		box-sizing: border-box;
-		pointer-events: none;
 	}
 	.scroll-wrap[data-scroll-start='true'] > .scroll-fade-start {
-		display: block;
 		inset-inline-start: var(--scroll-fade-start-offset, 0px);
 		inline-size: min(2rem, 18%, max(0px, calc(100% - var(--scroll-fade-start-offset, 0px))));
-		background-image:
-			linear-gradient(
-				to right,
-				color-mix(in srgb, var(--border) 70%, transparent) 0 1px,
-				color-mix(in srgb, var(--border) 22%, transparent) 1px,
-				transparent 70%
-			),
-			linear-gradient(
-				to right,
-				var(--scroll-fade-surface) 0%,
-				color-mix(in srgb, var(--scroll-fade-surface) 82%, transparent) 40%,
-				transparent 100%
-			);
 	}
 	.scroll-wrap[data-scroll-end='true'] > .scroll-fade-end {
-		display: block;
 		inset-inline-end: 0;
 		/* At scroll start the sticky heading still sits one column gap in from the edge. */
 		inline-size: min(2rem, 18%, max(0px, calc(100% - var(--scroll-fade-start-offset, 0px) - var(--hour-grid-column-gap))));
-		background-image:
-			linear-gradient(
-				to left,
-				color-mix(in srgb, var(--border) 70%, transparent) 0 1px,
-				color-mix(in srgb, var(--border) 22%, transparent) 1px,
-				transparent 70%
-			),
-			linear-gradient(
-				to left,
-				var(--scroll-fade-surface) 0%,
-				color-mix(in srgb, var(--scroll-fade-surface) 82%, transparent) 40%,
-				transparent 100%
-			);
-	}
-	.scroll-wrap[data-scroll-start='true']:dir(rtl) > .scroll-fade-start {
-		background-image:
-			linear-gradient(
-				to left,
-				color-mix(in srgb, var(--border) 70%, transparent) 0 1px,
-				color-mix(in srgb, var(--border) 22%, transparent) 1px,
-				transparent 70%
-			),
-			linear-gradient(
-				to left,
-				var(--scroll-fade-surface) 0%,
-				color-mix(in srgb, var(--scroll-fade-surface) 82%, transparent) 40%,
-				transparent 100%
-			);
-	}
-	.scroll-wrap[data-scroll-end='true']:dir(rtl) > .scroll-fade-end {
-		background-image:
-			linear-gradient(
-				to right,
-				color-mix(in srgb, var(--border) 70%, transparent) 0 1px,
-				color-mix(in srgb, var(--border) 22%, transparent) 1px,
-				transparent 70%
-			),
-			linear-gradient(
-				to right,
-				var(--scroll-fade-surface) 0%,
-				color-mix(in srgb, var(--scroll-fade-surface) 82%, transparent) 40%,
-				transparent 100%
-			);
 	}
 	table {
 		inline-size: 100%;
@@ -339,7 +279,6 @@
 	.legend li { display: flex; align-items: baseline; gap: 0.375em; overflow-wrap: anywhere; }
 	.key { flex: none; inline-size: 0.8em; block-size: 0.8em; }
 	@media (forced-colors: active) {
-		.scroll-fade { display: none !important; }
 		[data-level], [data-state] { border-color: CanvasText; }
 		[data-state='few'] {
 			--hatch-ink: color-mix(in srgb, CanvasText 45%, Canvas);

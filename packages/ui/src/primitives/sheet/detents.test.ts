@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cssHeight, cssSize, parseSize, resolveHeights, snapIndex, validateDetents, type SheetDetent } from './detents.js';
+import { cssHeight, cssSize, detentKeyNext, parseSize, resolveHeights, snapIndex, validateDetents, type SheetDetent } from './detents.js';
 const detents: readonly SheetDetent[] = [
 	{ id: 'peek', size: '120px', label: 'Peek' },
 	{ id: 'half', size: '50%', label: 'Half' },
@@ -35,5 +35,19 @@ describe('Sheet detent math', () => {
 		expect(snapIndex(heights, 550, -0.5)).toBe(1);
 		expect(snapIndex(heights, 1200, 1)).toBe(2);
 		expect(snapIndex(heights, 0, -1)).toBe(0);
+	});
+	it('maps keyboard navigation keys to clamped next stop indices', () => {
+		expect(detentKeyNext('ArrowUp', 0, 3)).toBe(1);
+		expect(detentKeyNext('ArrowRight', 2, 3)).toBe(2);
+		expect(detentKeyNext('PageUp', 1, 3)).toBe(2);
+		expect(detentKeyNext('ArrowDown', 1, 3)).toBe(0);
+		expect(detentKeyNext('ArrowLeft', 0, 3)).toBe(0);
+		expect(detentKeyNext('PageDown', 2, 3)).toBe(1);
+		expect(detentKeyNext('Home', 2, 3)).toBe(0);
+		expect(detentKeyNext('End', 0, 3)).toBe(2);
+		expect(detentKeyNext('Enter', 2, 3)).toBe(0);
+		expect(detentKeyNext(' ', 1, 3)).toBe(2);
+		expect(detentKeyNext('Escape', 1, 3)).toBeNull();
+		expect(detentKeyNext('ArrowUp', 0, 0)).toBeNull();
 	});
 });

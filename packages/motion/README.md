@@ -27,7 +27,7 @@ The exact interface is in
 `shouldAnimate(tier, input?)` in `@yesid/motion/policy` (also exported from the root) makes
 mount-time motion and input decisions. Omitting `input` preserves the motion-only contract.
 
-- `input: 'pointer'` requires `(any-hover: hover) and (any-pointer: fine)`. All six pointer
+- `input: 'pointer'` requires `(any-hover: hover) and (any-pointer: fine)`. All four pointer
   effects use this gate, so a touchscreen laptop or touch-primary tablet with a mouse gets
   the same hover effects as a desktop.
 - `input: 'touch-only'` requires touch capability and no hover-capable fine pointer.
@@ -35,17 +35,18 @@ mount-time motion and input decisions. Omitting `input` preserves the motion-onl
 - Both input gates return false during SSR or without `matchMedia`, including fresh imports.
   Capabilities are checked on the next mount, not live on pointer attachment.
 
-`boop`, `cursorGlow` and `sectionGlow` are safe-always. `cardParallax`, `magnetic` and
-`wordmarkHover` are motion-gated. `pressBounce` stays safe-always on touch-only devices.
+`boop` and `cursorGlow` are safe-always. `magnetic` and `wordmarkHover` are motion-gated.
+`pressBounce` stays safe-always on touch-only devices.
 
-Boop uses a transform pulse and pressBounce tweens the node. On hybrids,
-CSS supplies press feedback just as on desktops. Keep a CSS press baseline on consumers of
+Boop uses a transform pulse and pressBounce animates the node with the Web Animations API. On
+hybrids, CSS supplies press feedback just as on desktops. Keep a CSS press baseline on consumers of
 pressBounce, normally `tap-press` from the optional `tap-feedback.css` import (or a deliberate
 alternative such as opacity or an active translation).
 
 ## GSAP and route transitions
 
 `./utils/gsap` imports ScrollTrigger and SplitText eagerly, but importing it registers nothing.
+`wordmarkHover` imports only GSAP and SplitText without pulling in ScrollTrigger.
 Call `initScrollTriggerConfig()` before creating a ScrollTrigger and `ensureSplitTextRegistered()`
 before SplitText; both are idempotent.
 `loadDrawSVG`, `loadMorphSVG` and `loadCustomEase` import and register their plugin on first

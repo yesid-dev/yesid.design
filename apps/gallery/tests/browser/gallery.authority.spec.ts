@@ -3,44 +3,8 @@ import { expect, test, type Page } from '@playwright/test';
 import { GALLERY_COVERAGE } from '../../src/lib/gallery/coverage.js';
 import { openGallery } from './gallery.js';
 
-test('Manifesto layers share one background strength across themes and motion settings', async ({ page }) => {
-	for (const colorScheme of ['light', 'dark'] as const) {
-		for (const reducedMotion of ['reduce', 'no-preference'] as const) {
-			await page.emulateMedia({ colorScheme, reducedMotion });
-			await openGallery(page, colorScheme);
-			const demo = page.locator('[data-gallery-family="brand:ManifestoCanvas"]');
-			await demo.scrollIntoViewIfNeeded();
-			const strengths = await demo.evaluate(el => {
-				const strength = Number(getComputedStyle(el).getPropertyValue('--manifesto-background-strength'));
-				const canvas = el.querySelector('canvas')!;
-				const glow = canvas.nextElementSibling!;
-				return { strength, layers: [canvas, glow].map(layer => Number(getComputedStyle(layer).opacity)) };
-			});
-			expect(strengths.strength).toBeGreaterThan(0);
-			expect(strengths.strength).toBeLessThan(1);
-			for (const layer of strengths.layers) expect(layer).toBe(strengths.strength);
-			const rippleRatios = await demo.evaluate(el => {
-				const host = el.querySelector('canvas')!.parentElement!;
-				const alpha = (ring: Element) => {
-					const color = getComputedStyle(ring).borderTopColor;
-					return Number.parseFloat(color.split('/')[1] ?? color.split(',')[3] ?? '1');
-				};
-				const click = () => host.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 40, clientY: 40 }));
-				click();
-				const rings = [...host.querySelectorAll('.manifesto__ripple, .manifesto__ripple-inner')];
-				const quiet = rings.map(alpha);
-				host.style.setProperty('--manifesto-background-strength', '1');
-				const ratios = rings.map((ring, i) => quiet[i] / alpha(ring));
-				host.style.removeProperty('--manifesto-background-strength');
-				return ratios;
-			});
-			if (reducedMotion === 'reduce') expect(rippleRatios).toEqual([]);
-			else {
-				expect(rippleRatios.length).toBeGreaterThan(0);
-				for (const ratio of rippleRatios) expect(ratio).toBeCloseTo(strengths.strength);
-			}
-		}
-	}
+test.beforeEach(({}, testInfo) => {
+	test.skip(testInfo.project.name !== 'desktop', 'root gallery authority suite runs once on desktop');
 });
 
 function expectedFamilyMarkers(): string[] {
@@ -222,4 +186,44 @@ test('directly exercises every complex public primitive family', async ({ page }
 	for (const interaction of INTERACTIONS) {
 		await test.step(interaction.name, () => interaction.run(page));
 	}
+});
+
+test('a long code line scrolls sideways from the keyboard', async ({ page }) => {
+	await openGallery(page);
+	const code = page.locator('[data-gallery-family="brand:CodeBlock"] pre').last();
+	await code.scrollIntoViewIfNeeded();
+	await expect.poll(() => code.evaluate((pre) => pre.scrollWidth > pre.clientWidth)).toBe(true);
+	await code.focus();
+	await page.keyboard.press('ArrowRight');
+	await expect.poll(() => code.evaluate((pre) => pre.scrollLeft)).toBeGreaterThan(0);
+});
+
+test('the listing measure caps a column and fits a narrow viewport', async ({ page }) => {
+	await page.setViewportSize({ width: 1280, height: 800 });
+	await page.goto('/');
+	const measures = page.getByRole('region', { name: 'Measures' }).getByRole('list');
+	const listing = measures.getByRole('listitem').filter({ hasText: '--measure-listing: 46rem' });
+	await expect(listing).toHaveCSS('width', '736px');
+
+	await page.setViewportSize({ width: 320, height: 640 });
+	await expect(listing).toHaveCSS('width', '272px');
+});
+
+test('status dots and status tokens stay visible in forced colours', async ({ page }) => {
+	await page.emulateMedia({ forcedColors: 'active' });
+	await page.goto('/');
+	const dots = page.locator('[data-gallery-family="brand:StatusDot"] [data-slot="status-dot"]');
+	await expect(dots.first()).toBeVisible();
+
+	const text = await page.evaluate(() => getComputedStyle(document.body).color);
+	const backgrounds = await dots.evaluateAll((els) => els.map((el) => getComputedStyle(el).backgroundColor));
+	expect(backgrounds.length).toBeGreaterThan(0);
+	for (const background of backgrounds) expect(background).toBe(text);
+
+	const tokens = await page.evaluate(() =>
+		['early', 'on-time', 'late', 'severe', 'unknown'].map((status) =>
+			getComputedStyle(document.documentElement).getPropertyValue(`--dataviz-status-${status}`).trim(),
+		),
+	);
+	expect(tokens).toEqual(['CanvasText', 'CanvasText', 'CanvasText', 'CanvasText', 'CanvasText']);
 });

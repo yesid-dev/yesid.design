@@ -103,7 +103,7 @@
 			{/if}
 			{#if !notFound}
 				<!-- With a scene the sign carries the number; the alert still announces it. -->
-				<p class="error-status" class:error-status-on-sign={illustration !== 'none'} role="alert">
+				<p class:error-status={illustration === 'none'} class:sr-only={illustration !== 'none'} role="alert">
 					<span class="error-glyph" aria-hidden="true">◆</span>
 					<span class="error-code">{status}</span>
 				</p>
@@ -142,7 +142,7 @@
 				<span> route --status</span>
 				<span class="terminal-command"> {status}</span>
 				<span class="terminal-note"> {statusNote}</span>
-				<TerminalCursor class="error-terminal-cursor" />
+				<TerminalCursor />
 			</p>
 		{/if}
 
@@ -192,9 +192,16 @@
 		text-align: center;
 	}
 
+	.error-copy h1,
+	.error-body,
+	.error-status,
+	.error-detail,
+	.terminal-line {
+		margin: 0;
+	}
+
 	.error-copy h1 {
 		max-width: 32rem;
-		margin: 0;
 		font-family: var(--font-heading);
 		font-size: 1.5rem;
 		font-weight: 700;
@@ -204,29 +211,18 @@
 
 	.error-body {
 		max-width: 28rem;
-		margin: 0;
 		font-size: 1rem;
 		line-height: 1.625;
 		color: var(--secondary-foreground);
 	}
 
 	.error-status {
-		margin: 0;
 		display: inline-flex;
 		align-items: baseline;
 		gap: 0.75rem;
 		font-family: var(--font-mono);
 		font-size: var(--text-title);
 		line-height: 1;
-	}
-
-	.error-status-on-sign {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		overflow: hidden;
-		clip-path: inset(50%);
-		white-space: nowrap;
 	}
 
 	.error-glyph {
@@ -239,7 +235,6 @@
 	}
 
 	.error-detail {
-		margin: 0;
 		font-family: var(--font-mono);
 		font-size: var(--text-caption);
 		word-break: break-word;
@@ -329,7 +324,6 @@
 
 	.terminal-line {
 		max-width: 100%;
-		margin: 0;
 		font-family: var(--font-mono);
 		font-size: 0.75rem;
 		line-height: 1.5;
@@ -343,14 +337,6 @@
 
 	.terminal-note {
 		color: var(--muted-foreground);
-	}
-
-	:global(.error-terminal-cursor.error-terminal-cursor) {
-		background: var(--accent);
-	}
-
-	:global([data-theme='light'] .error-terminal-cursor.error-terminal-cursor) {
-		background: var(--accent-text);
 	}
 
 	@media (min-width: 640px) {

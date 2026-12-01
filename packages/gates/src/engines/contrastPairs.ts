@@ -1,8 +1,5 @@
-// computed WCAG AA contrast gate engine — the luminance/ratio math is
-// byte-equivalent to yesid.dev's contrast-floors.test.ts (Engine B) and
-// transit's tokens-aa.test.ts (which adapted it). The token accessor is
-// transit's dotted-path leaf() — a superset of yesid's flat accessor (it
-// resolves both `foreground` and `dataviz.status.on-time`).
+// Computed WCAG 2.x relative luminance and contrast ratio gate engine, with a
+// dotted-path token accessor (`foreground` or `dataviz.status.on-time`).
 export type Mode = 'dark' | 'light' | 'brand';
 
 /** [label, [fgMode, fgPath], [bgMode, bgPath], floor] */
@@ -60,7 +57,7 @@ export function runContrastPairs(
 	});
 }
 
-/** Identity assertions (e.g. yesid's "terminal IS the site background"). */
+/** Identity assertions between two token paths (e.g. terminal equals background). */
 export type TokenIdentity = [string, [Mode, string], [Mode, string]];
 
 export function runIdentities(

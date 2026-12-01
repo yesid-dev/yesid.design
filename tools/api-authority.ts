@@ -1,7 +1,7 @@
 /// <reference path="./svelte2tsx-mjs.d.ts" />
 
 import { createHash } from 'node:crypto';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import {
 	cpSync,
 	existsSync,
@@ -12,7 +12,7 @@ import {
 	symlinkSync,
 	writeFileSync,
 } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { availableParallelism, tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Extractor, ExtractorConfig, ExtractorLogLevel } from '@microsoft/api-extractor';
@@ -225,34 +225,165 @@ async function emitPackageDeclarations(
 	emitTypeScriptDeclarations(sourcePackage, packageOutput, targets, compilerOptions);
 }
 
-// One program for all of a package's entrypoints: a program per subpath re-parses the DOM lib each time.
-function createDeclarationProgram(entrypoints: readonly string[], tsconfigPath: string): ts.Program {
-	const config = ts.readConfigFile(tsconfigPath, ts.sys.readFile);
-	if (config.error) throw new Error(formatDiagnostics([config.error]));
-	const parsed = ts.parseJsonConfigFileContent(config.config, ts.sys, dirname(tsconfigPath));
-	return ts.createProgram(entrypoints, parsed.options);
+function hasInternalJsDoc(node: ts.Node): boolean {
+	return ts.getJSDocTags(node).some((tag) => tag.tagName.text.toLowerCase() === 'internal');
 }
 
-function exportedSymbols(
-	program: ts.Program,
-	packageName: ApiPackageName,
-	subpath: string,
+function resolveRelativeDeclaration(fromFile: string, specifier: string): string | undefined {
+	if (!specifier.startsWith('.')) return undefined;
+	const base = resolve(dirname(fromFile), specifier);
+	const stripped = base.replace(/\.(?:[cm]?js|ts)$/u, '');
+	const candidates = [
+		`${stripped}.d.ts`,
+		join(base, 'index.d.ts'),
+		base.endsWith('.d.ts') ? base : undefined,
+	];
+	for (const candidate of candidates) {
+		if (candidate && existsSync(candidate)) return candidate;
+	}
+	return undefined;
+}
+
+function collectInternalDtsExports(
 	entrypoint: string,
+	visited = new Set<string>(),
+): Set<string> {
+	const resolved = resolve(entrypoint);
+	if (visited.has(resolved) || !existsSync(resolved)) return new Set();
+	visited.add(resolved);
+	const source = readFileSync(resolved, 'utf8');
+	const file = ts.createSourceFile(resolved, source, ts.ScriptTarget.Latest, true);
+	const internal = new Set<string>();
+	for (const statement of file.statements) {
+		if (ts.isExportDeclaration(statement)) {
+			if (statement.exportClause && ts.isNamedExports(statement.exportClause)) {
+				const statementInternal = hasInternalJsDoc(statement);
+				for (const specifier of statement.exportClause.elements) {
+					if (statementInternal || hasInternalJsDoc(specifier)) {
+						internal.add(specifier.name.text);
+					}
+				}
+			} else if (
+				!statement.exportClause &&
+				statement.moduleSpecifier &&
+				ts.isStringLiteral(statement.moduleSpecifier)
+			) {
+				const target = resolveRelativeDeclaration(resolved, statement.moduleSpecifier.text);
+				if (target) {
+					for (const name of collectInternalDtsExports(target, visited)) internal.add(name);
+				}
+			}
+			continue;
+		}
+		if (!hasInternalJsDoc(statement)) continue;
+		const modifiers = ts.canHaveModifiers(statement) ? ts.getModifiers(statement) : undefined;
+		const isExported = modifiers?.some((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword);
+		if (!isExported) continue;
+		if (ts.isVariableStatement(statement)) {
+			for (const declaration of statement.declarationList.declarations) {
+				if (ts.isIdentifier(declaration.name)) internal.add(declaration.name.text);
+			}
+		} else if (
+			(ts.isFunctionDeclaration(statement) ||
+				ts.isClassDeclaration(statement) ||
+				ts.isInterfaceDeclaration(statement) ||
+				ts.isTypeAliasDeclaration(statement) ||
+				ts.isEnumDeclaration(statement) ||
+				ts.isModuleDeclaration(statement)) &&
+			statement.name &&
+			ts.isIdentifier(statement.name)
+		) {
+			internal.add(statement.name.text);
+		}
+	}
+	return internal;
+}
+
+function extractReportSymbols(
+	report: string,
+	packageName: ApiPackageName,
+	namespaces: readonly (DeclarationNamespace & { entrypoint: string })[],
+	exports: Readonly<Record<string, PackageExport>>,
 ): PublicSymbol[] {
-	const checker = program.getTypeChecker();
-	const source = program.getSourceFile(entrypoint);
-	const moduleSymbol = source && checker.getSymbolAtLocation(source);
-	if (!source || !moduleSymbol) throw new Error(`Cannot inspect declarations for ${packageName} ${subpath}`);
-	return checker.getExportsOfModule(moduleSymbol).map((symbol) => {
-		const aliased = symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
-		const tags = [...symbol.getJsDocTags(checker), ...aliased.getJsDocTags(checker)];
-		return {
-			packageName,
-			subpath,
-			name: symbol.getName(),
-			releaseTag: tags.find((tag) => tag.name === 'internal')?.name,
-		};
-	});
+	const fenceStart = report.indexOf('```ts\n');
+	const fenceEnd = fenceStart === -1 ? -1 : report.lastIndexOf('\n```');
+	if (fenceStart === -1 || fenceEnd <= fenceStart) {
+		throw new Error(`Cannot inspect API Extractor report for ${packageName}`);
+	}
+	const tsSource = report.slice(fenceStart + '```ts\n'.length, fenceEnd);
+	const file = ts.createSourceFile('surface.api.md.ts', tsSource, ts.ScriptTarget.Latest, true);
+	const namespaceNames = new Set(namespaces.map(({ name }) => name));
+	const internalDeclarations = new Set<string>();
+	const namespaceExports = new Map<string, Array<{ localName: string; exportedName: string }>>();
+
+	for (const statement of file.statements) {
+		if (
+			ts.isModuleDeclaration(statement) &&
+			ts.isIdentifier(statement.name) &&
+			namespaceNames.has(statement.name.text) &&
+			statement.body &&
+			ts.isModuleBlock(statement.body)
+		) {
+			const members: Array<{ localName: string; exportedName: string }> = [];
+			for (const inner of statement.body.statements) {
+				if (
+					ts.isExportDeclaration(inner) &&
+					inner.exportClause &&
+					ts.isNamedExports(inner.exportClause)
+				) {
+					for (const specifier of inner.exportClause.elements) {
+						members.push({
+							localName: specifier.propertyName?.text ?? specifier.name.text,
+							exportedName: specifier.name.text,
+						});
+					}
+				}
+			}
+			namespaceExports.set(statement.name.text, members);
+			continue;
+		}
+		const comments = ts.getLeadingCommentRanges(tsSource, statement.pos) ?? [];
+		const isInternal = comments.some((range) =>
+			/^\s*\/\/\s*@internal\b/u.test(tsSource.slice(range.pos, range.end)),
+		);
+		if (!isInternal) continue;
+		if (ts.isVariableStatement(statement)) {
+			for (const declaration of statement.declarationList.declarations) {
+				if (ts.isIdentifier(declaration.name)) internalDeclarations.add(declaration.name.text);
+			}
+		} else if (
+			(ts.isFunctionDeclaration(statement) ||
+				ts.isClassDeclaration(statement) ||
+				ts.isInterfaceDeclaration(statement) ||
+				ts.isTypeAliasDeclaration(statement) ||
+				ts.isEnumDeclaration(statement) ||
+				ts.isModuleDeclaration(statement)) &&
+			statement.name &&
+			ts.isIdentifier(statement.name)
+		) {
+			internalDeclarations.add(statement.name.text);
+		}
+	}
+
+	const symbols: PublicSymbol[] = [];
+	for (const { name: namespace, target, entrypoint } of namespaces) {
+		const members = namespaceExports.get(namespace) ?? [];
+		const internalInDts = collectInternalDtsExports(entrypoint);
+		for (const subpath of publicSubpathsForTarget(exports, target)) {
+			for (const { localName, exportedName } of members) {
+				symbols.push({
+					packageName,
+					subpath,
+					name: exportedName,
+					releaseTag:
+						internalDeclarations.has(localName) || internalInDts.has(exportedName)
+							? 'internal'
+							: undefined,
+				});
+			}
+		}
+	}
+	return symbols;
 }
 
 function extractorReport(
@@ -377,15 +508,8 @@ async function createPackageReport(
 		}
 		return { ...namespace, entrypoint };
 	});
-	const program = createDeclarationProgram(
-		namespaces.map(({ entrypoint }) => entrypoint),
-		join(packageOutput, 'tsconfig.json'),
-	);
-	for (const { name: namespace, target, entrypoint } of namespaces) {
+	for (const { name: namespace, target } of namespaces) {
 		const subpaths = publicSubpathsForTarget(exports, target);
-		for (const subpath of subpaths) {
-			validatePublicSymbols(exportedSymbols(program, config.name, subpath, entrypoint));
-		}
 		const declarationRelative = `./${target
 			.replace(/^\.\//u, '')
 			.replace(/\.ts$/u, '.js')}`;
@@ -397,15 +521,14 @@ async function createPackageReport(
 	declarationSections.push('');
 	const syntheticEntrypoint = join(packageOutput, 'api-surface.d.ts');
 	writeFileSync(syntheticEntrypoint, `${syntheticExports.join('\n')}\n`);
-	declarationSections.push(
-		extractorReport(repositoryRoot, packageOutput, syntheticEntrypoint, 'package'),
-		'',
-	);
+	const extracted = extractorReport(repositoryRoot, packageOutput, syntheticEntrypoint, 'package');
+	validatePublicSymbols(extractReportSymbols(extracted, config.name, namespaces, exports));
+	declarationSections.push(extracted, '');
 
 	const assetSection = ['## Direct public assets', ''];
 	for (const { subpath, target, conditions } of collectDirectAssetTargets(exports)) {
 		assetSection.push(
-			`- \`${subpath}\` — direct asset \`${target}\` (${conditions.map((condition) => `\`${condition}\``).join(', ')}), sha256 \`${sha256(resolve(sourcePackage, target))}\``,
+			`- \`${subpath}\` - direct asset \`${target}\` (${conditions.map((condition) => `\`${condition}\``).join(', ')}), sha256 \`${sha256(resolve(sourcePackage, target))}\``,
 		);
 	}
 	assetSection.push('');
@@ -447,19 +570,84 @@ export async function createApiReport(
 	}
 }
 
+function workerReportPath(workspaceRoot: string, directory: string): string {
+	return join(workspaceRoot, '.worker-reports', `${directory}.api.md`);
+}
+
+function runWorkerBatch(
+	repositoryRoot: string,
+	workspaceRoot: string,
+	packages: readonly ApiPackage[],
+): Promise<void> {
+	return new Promise((resolvePromise, reject) => {
+		const script = fileURLToPath(import.meta.url);
+		const child = spawn(
+			process.execPath,
+			[script, '_extract', repositoryRoot, workspaceRoot, ...packages.map(({ name }) => name)],
+			{ stdio: ['ignore', 'ignore', 'pipe'] },
+		);
+		let stderr = '';
+		child.stderr?.on('data', (chunk: Buffer) => {
+			stderr += chunk.toString('utf8');
+		});
+		child.on('error', reject);
+		child.on('close', (code) => {
+			if (code === 0) resolvePromise();
+			else reject(new Error(stderr.trim() || `API worker exited with status ${code}`));
+		});
+	});
+}
+
+function splitBatches<T>(items: readonly T[], count: number): T[][] {
+	const batches: T[][] = Array.from({ length: Math.min(count, items.length) }, () => []);
+	for (const [index, item] of items.entries()) {
+		batches[index % batches.length]!.push(item);
+	}
+	return batches;
+}
+
 export async function createApiReports(
 	repositoryRootInput: string,
 ): Promise<Record<ApiPackageName, string>> {
 	const repositoryRoot = resolve(repositoryRootInput);
 	const workspaceRoot = createApiWorkspace(repositoryRoot);
 	try {
-		const reports = {} as Record<ApiPackageName, string>;
-		// Bun keeps a finished package's compiler programs resident until a full collection, so
-		// without one each package stacks on the last (api:check reached 2.7 GB on Windows).
+		const generated = new Map<ApiPackageName, string>();
 		const bun = (globalThis as { Bun?: { gc(force: boolean): void } }).Bun;
-		for (const config of API_PACKAGES) {
-			reports[config.name] = await createPackageReport(repositoryRoot, workspaceRoot, config);
-			bun?.gc(true);
+		const uiConfig = API_PACKAGES.find((config) => config.name === '@yesid/ui');
+		const smallPackages = API_PACKAGES.filter((config) => config.name !== '@yesid/ui');
+
+		if (bun && smallPackages.length > 0) {
+			mkdirSync(join(workspaceRoot, '.worker-reports'), { recursive: true });
+			const workers = Math.min(3, Math.max(1, availableParallelism() - 1));
+			const batches = splitBatches(smallPackages, workers);
+			await Promise.all([
+				...batches.map((batch) => runWorkerBatch(repositoryRoot, workspaceRoot, batch)),
+				(async () => {
+					if (!uiConfig) return;
+					generated.set(uiConfig.name, await createPackageReport(repositoryRoot, workspaceRoot, uiConfig));
+					bun.gc(true);
+				})(),
+			]);
+			for (const config of smallPackages) {
+				generated.set(config.name, readFileSync(workerReportPath(workspaceRoot, config.directory), 'utf8'));
+			}
+		} else {
+			const smallReports = await Promise.all(
+				smallPackages.map(async (config) => [
+					config.name,
+					await createPackageReport(repositoryRoot, workspaceRoot, config),
+				] as const),
+			);
+			for (const [name, report] of smallReports) generated.set(name, report);
+			if (uiConfig) {
+				generated.set(uiConfig.name, await createPackageReport(repositoryRoot, workspaceRoot, uiConfig));
+			}
+		}
+
+		const reports = {} as Record<ApiPackageName, string>;
+		for (const { name } of API_PACKAGES) {
+			reports[name] = generated.get(name)!;
 		}
 		return reports;
 	} finally {
@@ -567,6 +755,21 @@ export async function main(args = process.argv.slice(2)): Promise<void> {
 				? 'API report approval: no post-baseline changes'
 				: `API report approval: ${result.changedPackages.join(', ')} authorized by ${result.newFragments.join(', ')}`,
 		);
+		return;
+	}
+	if (command === '_extract') {
+		const [rootArg, workspaceArg, ...packageNames] = rest;
+		if (!rootArg || !workspaceArg || packageNames.length === 0) {
+			throw new Error('Internal _extract requires repository root, workspace root, and package names');
+		}
+		const bun = (globalThis as { Bun?: { gc(force: boolean): void } }).Bun;
+		for (const packageName of packageNames) {
+			const config = API_PACKAGES.find((candidate) => candidate.name === packageName);
+			if (!config) throw new Error(`Unknown released package ${packageName}`);
+			const report = await createPackageReport(rootArg, workspaceArg, config);
+			writeFileSync(workerReportPath(workspaceArg, config.directory), report, 'utf8');
+			bun?.gc(true);
+		}
 		return;
 	}
 	throw new Error('usage: bun tools/api-authority.ts <report|check|approve --base SHA>');
