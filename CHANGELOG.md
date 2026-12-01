@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.71.0-rc.2
+
+<!-- release-fragment: orange-scrollbar-everywhere -->
+- `@yesid/ui` (patch): Strengthen brand orange scrollbars (`--primary`) across root viewports, nested scroll containers, light theme, and `ScrollArea` thumbs while preserving `forced-colors` system scrollbars.
+
 ## 0.71.0-rc.1
 
 <!-- release-fragment: ui-consolidation-and-dashboard-kit -->
