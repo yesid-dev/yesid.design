@@ -116,7 +116,7 @@
 						<button
 							{...props}
 							disabled={!mounted}
-							class="tap-press filter-btn w-full rounded border border-border py-3 min-h-11 text-left transition-colors hover:border-[var(--primary)] hover:text-[var(--primary)] active:border-[var(--primary)] active:text-[var(--primary)]"
+							class="tap-press filter-btn w-full rounded py-3 min-h-11 text-left"
 							class:px-2={density === 'compact'}
 							class:text-sm={density === 'compact'}
 							class:px-3={density === 'spacious'}
@@ -139,7 +139,7 @@
 							<button
 								{...props}
 								disabled={!mounted}
-								class="tap-press filter-btn w-full rounded border border-border py-3 min-h-11 text-left text-[var(--muted-foreground)] transition-colors hover:border-[var(--primary)] hover:text-[var(--primary)] active:border-[var(--primary)] active:text-[var(--primary)]"
+								class="tap-press filter-btn w-full rounded py-3 min-h-11 text-left"
 								class:px-2={density === 'compact'}
 								class:text-sm={density === 'compact'}
 								class:px-3={density === 'spacious'}
@@ -167,6 +167,13 @@
 		border: 1px solid var(--border-subtle);
 		box-shadow: inset 0 1px 0 var(--edge-highlight);
 		color: var(--muted-foreground);
+		transition: border-color var(--duration-fast) var(--ease-default);
+	}
+
+	.filter-btn:not([aria-checked='true']):hover,
+	.filter-btn:not([aria-checked='true']):active {
+		border-color: var(--primary);
+		color: var(--primary);
 	}
 
 	.filter-btn[aria-checked='true'] {
@@ -189,6 +196,7 @@
 	}
 
 	@media (prefers-reduced-motion: reduce) {
+		.filter-btn,
 		.filter-collapse {
 			transition: none;
 		}

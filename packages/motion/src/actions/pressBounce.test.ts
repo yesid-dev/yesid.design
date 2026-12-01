@@ -94,13 +94,16 @@ describe('pressBounce action', () => {
 		);
 	});
 
-	it('on pointerup, cancels previous animation and bounces back to scale 1', () => {
+	it('on pointerup after the press has moved, cancels previous animation and bounces back from current transform', () => {
 		const el = document.createElement('button');
 		const firstCancel = vi.fn();
 		const animateSpy = vi
 			.spyOn(el, 'animate')
 			.mockReturnValueOnce({ cancel: firstCancel } as unknown as Animation)
 			.mockReturnValueOnce({ cancel: vi.fn() } as unknown as Animation);
+		const computedSpy = vi
+			.spyOn(window, 'getComputedStyle')
+			.mockReturnValue({ transform: 'matrix(0.95, 0, 0, 0.95, 0, 0)' } as CSSStyleDeclaration);
 		pressBounce(el);
 
 		el.dispatchEvent(new Event('pointerdown'));
@@ -108,27 +111,64 @@ describe('pressBounce action', () => {
 
 		expect(firstCancel).toHaveBeenCalledTimes(1);
 		expect(animateSpy).toHaveBeenLastCalledWith(
-			[{ transform: 'scale(0.94)' }, { transform: 'scale(1)' }],
+			[{ transform: 'matrix(0.95, 0, 0, 0.95, 0, 0)' }, { transform: 'scale(1)' }],
 			{
 				duration: duration.fast,
 				easing: ease.bounce,
 			},
 		);
+		computedSpy.mockRestore();
 	});
 
-	it('on pointercancel, runs the release bounce animation (same as pointerup)', () => {
+	it('on pointerup before the press moves off scale(1), cancels without snapping to 0.94', () => {
+		const el = document.createElement('button');
+		const firstCancel = vi.fn();
+		const animateSpy = vi
+			.spyOn(el, 'animate')
+			.mockReturnValue({ cancel: firstCancel } as unknown as Animation);
+		const computedSpy = vi
+			.spyOn(window, 'getComputedStyle')
+			.mockReturnValue({ transform: 'matrix(1, 0, 0, 1, 0, 0)' } as CSSStyleDeclaration);
+		pressBounce(el);
+
+		el.dispatchEvent(new Event('pointerdown'));
+		el.dispatchEvent(new Event('pointerup'));
+
+		expect(firstCancel).toHaveBeenCalledTimes(1);
+		expect(animateSpy).toHaveBeenCalledTimes(1);
+		computedSpy.mockRestore();
+	});
+
+	it('on pointercancel during an active press, runs the release bounce animation (same as pointerup)', () => {
+		const el = document.createElement('button');
+		const animateSpy = vi
+			.spyOn(el, 'animate')
+			.mockReturnValue({ cancel: vi.fn() } as unknown as Animation);
+		const computedSpy = vi
+			.spyOn(window, 'getComputedStyle')
+			.mockReturnValue({ transform: 'matrix(0.94, 0, 0, 0.94, 0, 0)' } as CSSStyleDeclaration);
+		pressBounce(el);
+
+		el.dispatchEvent(new Event('pointerdown'));
+		el.dispatchEvent(new Event('pointercancel'));
+
+		expect(animateSpy).toHaveBeenLastCalledWith(
+			[{ transform: 'matrix(0.94, 0, 0, 0.94, 0, 0)' }, { transform: 'scale(1)' }],
+			{
+				duration: duration.fast,
+				easing: ease.bounce,
+			},
+		);
+		computedSpy.mockRestore();
+	});
+
+	it('on pointercancel without an active press, does not animate', () => {
 		const el = document.createElement('button');
 		const animateSpy = vi.spyOn(el, 'animate').mockReturnValue({ cancel: vi.fn() } as unknown as Animation);
 		pressBounce(el);
 
 		el.dispatchEvent(new Event('pointercancel'));
 
-		expect(animateSpy).toHaveBeenCalledWith(
-			[{ transform: 'scale(0.94)' }, { transform: 'scale(1)' }],
-			{
-				duration: duration.fast,
-				easing: ease.bounce,
-			},
-		);
+		expect(animateSpy).not.toHaveBeenCalled();
 	});
 });

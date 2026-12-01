@@ -17,6 +17,14 @@ import { duration, ease } from '../tokens';
 
 type ActionReturn = { destroy(): void };
 
+const IDENTITY_TRANSFORM = 'matrix(1, 0, 0, 1, 0, 0)';
+
+function readActiveTransform(node: HTMLElement): string | null {
+	const value = getComputedStyle(node).transform;
+	if (!value || value === 'none' || value === IDENTITY_TRANSFORM) return null;
+	return value;
+}
+
 export function pressBounce(node: HTMLElement): ActionReturn {
 	if (!shouldAnimate('safe-always', 'touch-only') || typeof node.animate !== 'function') {
 		return { destroy() {} };
@@ -39,7 +47,8 @@ export function pressBounce(node: HTMLElement): ActionReturn {
 	};
 
 	const onDown = () => {
-		runAnimation([{ transform: 'scale(1)' }, { transform: 'scale(0.94)' }], {
+		const from = activeAnimation ? (readActiveTransform(node) ?? 'scale(1)') : 'scale(1)';
+		runAnimation([{ transform: from }, { transform: 'scale(0.94)' }], {
 			duration: duration.instant,
 			easing: ease.out,
 			fill: 'forwards',
@@ -47,7 +56,10 @@ export function pressBounce(node: HTMLElement): ActionReturn {
 	};
 
 	const onUp = () => {
-		runAnimation([{ transform: 'scale(0.94)' }, { transform: 'scale(1)' }], {
+		const from = activeAnimation ? readActiveTransform(node) : null;
+		cancelActive();
+		if (!from) return;
+		runAnimation([{ transform: from }, { transform: 'scale(1)' }], {
 			duration: duration.fast,
 			easing: ease.bounce,
 		});
