@@ -5,9 +5,27 @@
 		content: string;
 		trigger: NonNullable<TooltipPrimitive.TriggerProps['child']>;
 		'aria-describedby'?: string;
+		/** Preferred placement side around the trigger. Flips automatically to stay clear of edges and the trigger. Defaults to `'top'`. */
+		side?: 'top' | 'right' | 'bottom' | 'left';
+		align?: 'start' | 'center' | 'end';
+		/** Clearance in pixels between trigger and tooltip. Defaults to `10`. */
+		sideOffset?: number;
+		/** Viewport collision padding in pixels. Defaults to `12`. */
+		collisionPadding?: number;
+		/** Flip and shift automatically when near viewport edges. Defaults to `true`. */
+		avoidCollisions?: boolean;
 	};
 
-	let { content, trigger, 'aria-describedby': describedBy }: TooltipProps = $props();
+	let {
+		content,
+		trigger,
+		'aria-describedby': describedBy,
+		side = 'top',
+		align = 'center',
+		sideOffset = 10,
+		collisionPadding = 12,
+		avoidCollisions = true,
+	}: TooltipProps = $props();
 	let open = $state(false);
 	let scrollport = $state<HTMLElement | null>(null);
 	let focusOwner: Element | null = null;
@@ -106,8 +124,12 @@
 				bind:ref={scrollport}
 				role="tooltip"
 				data-slot="tooltip-content"
-				sideOffset={4}
-				collisionPadding={8}
+				{side}
+				{align}
+				{sideOffset}
+				{collisionPadding}
+				{avoidCollisions}
+				sticky="partial"
 				onEscapeKeydown={dismiss}
 				style="max-block-size: var(--bits-tooltip-content-available-height)"
 				class="z-(--z-overlay) max-w-[min(var(--container-xs),calc(100dvw-8*var(--spacing)))] overflow-y-auto wrap-anywhere rounded-md border border-border bg-popover px-3 py-2 text-small text-popover-foreground"

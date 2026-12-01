@@ -6,14 +6,17 @@
 	import type { Snippet } from 'svelte';
 	import type { Popover as PopoverPrimitive } from 'bits-ui';
 
-	export interface PopoverProps {
+	export interface PopoverProps extends Omit<PopoverPrimitive.ContentProps, 'children'> {
 		open?: boolean;
 		onOpenChange?: (open: boolean) => void;
+		ref?: HTMLElement | null;
 		trigger: NonNullable<PopoverPrimitive.TriggerProps['child']>;
 		children: Snippet;
 		side?: 'top' | 'right' | 'bottom' | 'left';
 		align?: 'start' | 'center' | 'end';
 		sideOffset?: number;
+		collisionPadding?: number;
+		avoidCollisions?: boolean;
 		label?: string;
 		class?: string;
 	}
@@ -26,13 +29,17 @@
 	let {
 		open = $bindable(false),
 		onOpenChange,
+		ref = $bindable<HTMLElement | null>(null),
 		trigger,
 		children,
 		side = 'bottom',
 		align = 'center',
-		sideOffset = 6,
+		sideOffset = 10,
+		collisionPadding = 12,
+		avoidCollisions = true,
 		label,
 		class: className,
+		...restProps
 	}: PopoverProps = $props();
 </script>
 
@@ -44,10 +51,14 @@
 	</BitsPopover.Trigger>
 	<BitsPopover.Portal>
 		<BitsPopover.Content
+			{...restProps}
+			bind:ref
 			{side}
 			{align}
 			{sideOffset}
-			collisionPadding={8}
+			{collisionPadding}
+			{avoidCollisions}
+			sticky="partial"
 			aria-label={label}
 			data-slot="popover-content"
 			class={cn(

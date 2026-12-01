@@ -251,6 +251,7 @@
 						<div
 							class="group/cite grid min-w-0 gap-6 wrap-break-word"
 							data-slot="cite-sheet-body"
+							data-cite-window=""
 						>
 							<div class="grid min-w-0 gap-4" data-slot="cite-page">
 								{@render citation()}

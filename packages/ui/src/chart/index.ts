@@ -34,3 +34,12 @@ export {
 } from './SeverityHourGrid.svelte';
 export type { SeverityHourGridProps, SeverityLevel } from './SeverityHourGrid.svelte';
 export type { ChartPlot, ChartPoint } from './geometry.js';
+export {
+	placeFloatingSurface,
+	type FloatingAnchor,
+	type FloatingPlacementInput,
+	type FloatingPlacementResult,
+	type FloatingPointAnchor,
+	type FloatingRect,
+	type FloatingSide,
+} from '../internal/floating-placement.js';

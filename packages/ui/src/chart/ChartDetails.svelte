@@ -52,6 +52,11 @@
 	import { tick } from 'svelte';
 	import { Portal } from 'bits-ui';
 	import { cn } from '../cn/index.js';
+	import {
+		placeFloatingSurface,
+		type FloatingRect,
+		type FloatingSide,
+	} from '../internal/floating-placement.js';
 	import ChartTooltip from './ChartTooltip.svelte';
 
 	let {
@@ -71,24 +76,29 @@
 	const id = $props.id();
 	const popoverId = `${id}-details`;
 	const headingId = `${popoverId}-heading`;
-	const GAP = 8;
+	const GAP = 12;
 	const EDGE = 8;
 
 	let active = $state(-1);
 	let keyboard = $state(false);
 	let xPct = $state(50);
 	let yPct = $state(50);
+	let activeAnchorRect = $state<FloatingRect | null>(null);
 	const reading = $derived(readings[active]);
 
 	// Pinned touch-tap breakdown surface state.
 	let pinnedReading = $state<ChartDetailReading | null>(null);
-	let pinnedAnchorX = $state(0);
-	let pinnedAnchorY = $state(0);
+	let pinnedAnchorRect = $state<FloatingRect | null>(null);
 	let pinnedLeft = $state(0);
 	let pinnedTop = $state(0);
+	let pinnedSide = $state<FloatingSide>('top');
+	let pinnedAvoidsAnchor = $state(true);
 	let pinnedPlaced = $state(false);
 	let pinnedSurface = $state<HTMLDivElement | null>(null);
-	let pinnedTrigger: HTMLElement | null = null;
+	let pinnedTrigger = $state<HTMLElement | null>(null);
+	const pinnedPortalTarget = $derived(
+		pinnedTrigger?.closest<HTMLElement>('[role="dialog"]') ?? undefined,
+	);
 
 	// Track touch/pen tap gestures across pointerdown -> pointerup -> compat mouse -> click.
 	type PointerSource = 'mouse' | 'touch' | 'pen';
@@ -183,12 +193,14 @@
 
 	function hideTooltip(): void {
 		active = -1;
+		activeAnchorRect = null;
 		if (closeOpenTooltip === hideTooltip) closeOpenTooltip = null;
 	}
 
 	function closePinned(restoreFocus = true): void {
 		const trigger = pinnedTrigger;
 		pinnedReading = null;
+		pinnedAnchorRect = null;
 		pinnedPlaced = false;
 		pinnedTrigger = null;
 		if (restoreFocus && trigger && trigger.isConnected) {
@@ -255,6 +267,10 @@
 		const datum = mark.getBoundingClientRect();
 		xPct = ((datum.left + datum.width / 2 - box.left) / Math.max(1, box.width)) * 100;
 		yPct = ((datum.top + datum.height / 2 - box.top) / Math.max(1, box.height)) * 100;
+		activeAnchorRect =
+			datum.width > 0 || datum.height > 0
+				? { x: datum.left, y: datum.top, width: datum.width, height: datum.height }
+				: null;
 		active = index;
 	}
 
@@ -314,8 +330,10 @@
 		closeOpenTooltip?.();
 		hideTooltip();
 		pinnedTrigger = root;
-		pinnedAnchorX = rect.left + rect.width / 2;
-		pinnedAnchorY = rect.top + rect.height / 2;
+		pinnedAnchorRect =
+			rect.width > 0 || rect.height > 0
+				? { x: rect.left, y: rect.top, width: rect.width, height: rect.height }
+				: { x: rect.left, y: rect.top, width: 0, height: 0 };
 		pinnedReading = nextReading;
 	}
 
@@ -339,22 +357,50 @@
 	});
 
 	$effect(() => {
-		if (!pinnedReading || !pinnedSurface) {
+		if (!pinnedReading || !pinnedSurface || !pinnedAnchorRect) {
 			pinnedPlaced = false;
 			return;
 		}
 		const box = pinnedSurface.getBoundingClientRect();
+		const appliedLeft = Number.parseFloat(pinnedSurface.style.left) || 0;
+		const appliedTop = Number.parseFloat(pinnedSurface.style.top) || 0;
+		// Portaling into a transformed modal dialog shifts the fixed containing block off (0, 0).
+		const originX = pinnedPortalTarget ? box.left - appliedLeft : 0;
+		const originY = pinnedPortalTarget ? box.top - appliedTop : 0;
 		const vw = typeof window !== 'undefined' ? window.innerWidth : box.right;
 		const vh = typeof window !== 'undefined' ? window.innerHeight : box.bottom;
-		const maxLeft = Math.max(EDGE, vw - EDGE - box.width);
-		const maxTop = Math.max(EDGE, vh - EDGE - box.height);
-		let nextLeft = pinnedAnchorX - box.width / 2;
-		let nextTop = pinnedAnchorY - box.height - GAP;
-		if (nextTop < EDGE && pinnedAnchorY + GAP + box.height <= vh - EDGE) {
-			nextTop = pinnedAnchorY + GAP;
-		}
-		pinnedLeft = Math.min(Math.max(nextLeft, EDGE), maxLeft);
-		pinnedTop = Math.min(Math.max(nextTop, EDGE), maxTop);
+		const portalBox = pinnedPortalTarget?.getBoundingClientRect();
+		const portalStyle = pinnedPortalTarget ? getComputedStyle(pinnedPortalTarget) : null;
+		const portalClips = Boolean(
+			portalBox &&
+				portalBox.width > 0 &&
+				portalBox.height > 0 &&
+				portalStyle &&
+				(portalStyle.overflow !== 'visible' ||
+					portalStyle.overflowX !== 'visible' ||
+					portalStyle.overflowY !== 'visible'),
+		);
+		const bounds =
+			portalClips && portalBox
+				? {
+						x: Math.max(0, portalBox.left),
+						y: Math.max(0, portalBox.top),
+						width: Math.min(vw, portalBox.right) - Math.max(0, portalBox.left),
+						height: Math.min(vh, portalBox.bottom) - Math.max(0, portalBox.top),
+					}
+				: { x: 0, y: 0, width: vw, height: vh };
+		const placement = placeFloatingSurface({
+			anchor: pinnedAnchorRect,
+			surface: { width: box.width, height: box.height },
+			bounds,
+			preferredSide: 'top',
+			gap: GAP,
+			edgePadding: EDGE,
+		});
+		pinnedLeft = placement.x - originX;
+		pinnedTop = placement.y - originY;
+		pinnedSide = placement.side;
+		pinnedAvoidsAnchor = placement.avoidsAnchor;
 		pinnedPlaced = true;
 	});
 
@@ -475,6 +521,7 @@
 		open={Boolean(reading) && pinnedReading === null && !suspended}
 		{xPct}
 		{yPct}
+		anchorRect={activeAnchorRect}
 		heading={reading?.heading}
 		rows={reading ? reading.rows : []}
 		role="group"
@@ -504,7 +551,7 @@
 	</ChartTooltip>
 
 	{#if pinnedReading}
-		<Portal>
+		<Portal to={pinnedPortalTarget}>
 			<div
 				bind:this={pinnedSurface}
 				id={popoverId}
@@ -512,6 +559,8 @@
 				class:chart-details-popover--placed={pinnedPlaced}
 				data-slot="chart-details-popover"
 				data-placed={pinnedPlaced}
+				data-side={pinnedSide}
+				data-avoids-anchor={pinnedAvoidsAnchor ? 'true' : 'false'}
 				data-ripple-exempt
 				role="region"
 				aria-labelledby={headingId}

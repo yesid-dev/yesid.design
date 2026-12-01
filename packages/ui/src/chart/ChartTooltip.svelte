@@ -1,6 +1,7 @@
 <script lang="ts" module>
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
+	import type { FloatingRect, FloatingSide } from '../internal/floating-placement.js';
 
 	export interface ChartTooltipRow {
 		colorVar?: string;
@@ -8,7 +9,7 @@
 		value: string;
 	}
 
-	export type ChartTooltipSide = 'top' | 'bottom' | 'left' | 'right';
+	export type ChartTooltipSide = FloatingSide;
 
 	export interface ChartTooltipProps extends Omit<HTMLAttributes<HTMLDivElement>, 'children'> {
 		/** Whether the floating tooltip is visible. */
@@ -17,6 +18,14 @@
 		xPct: number;
 		/** Vertical anchor coordinate as a percentage (0 to 100) of the wrapper height. */
 		yPct: number;
+		/** Optional viewport-space bounding box of the hovered datum (bar, cell, marker) so the tooltip clears the whole mark. */
+		anchorRect?: FloatingRect | null;
+		/** Clearance radius in CSS pixels around `(xPct, yPct)` when `anchorRect` is not provided. Defaults to `10`. */
+		anchorRadius?: number;
+		/** Minimum gap in CSS pixels between the datum and tooltip edge. Defaults to `12`. */
+		gap?: number;
+		/** Optional viewport-space obstacle rectangles to avoid. */
+		obstacles?: readonly FloatingRect[];
 		/** Optional monospace heading shown above the rows. */
 		heading?: string;
 		/** Ordered key/value rows displayed inside the tooltip. */
@@ -33,11 +42,16 @@
 <script lang="ts">
 	import { Portal } from 'bits-ui';
 	import { cn } from '../cn/index.js';
+	import { placeFloatingSurface } from '../internal/floating-placement.js';
 
 	let {
 		open,
 		xPct,
 		yPct,
+		anchorRect = null,
+		anchorRadius = 10,
+		gap = 12,
+		obstacles = [],
 		heading,
 		rows,
 		side = 'top',
@@ -47,34 +61,30 @@
 		...rest
 	}: ChartTooltipProps = $props();
 
-	const GAP = 8;
 	const EDGE = 8;
 
 	let resolvedSide = $state<ChartTooltipSide>('top');
 	let fixedLeft = $state(0);
 	let fixedTop = $state(0);
+	let avoidsAnchor = $state(true);
 	let placed = $state(false);
 
 	let wrapEl = $state<HTMLDivElement | null>(null);
 	let tipEl = $state<HTMLDivElement | null>(null);
 
-	const TRANSFORMS: Record<ChartTooltipSide, string> = {
-		top: `translate(-50%, calc(-100% - ${GAP}px))`,
-		bottom: `translate(-50%, ${GAP}px)`,
-		left: `translate(calc(-100% - ${GAP}px), -50%)`,
-		right: `translate(${GAP}px, -50%)`,
-	};
-
-	const transform = $derived(TRANSFORMS[resolvedSide]);
-
 	$effect(() => {
 		if (!open) {
 			resolvedSide = side;
+			avoidsAnchor = true;
 			placed = false;
 			return;
 		}
 		void xPct;
 		void yPct;
+		void anchorRect;
+		void anchorRadius;
+		void gap;
+		void obstacles;
 		void rows;
 		void heading;
 
@@ -94,63 +104,50 @@
 
 		const vw = typeof window !== 'undefined' ? window.innerWidth : wb.right;
 		const vh = typeof window !== 'undefined' ? window.innerHeight : wb.bottom;
+		const anchor = anchorRect ?? {
+			x: wb.left + (xPct / 100) * wb.width,
+			y: wb.top + (yPct / 100) * wb.height,
+			radius: anchorRadius,
+		};
+		const surface = { width: tb.width, height: tb.height };
+		const viewportBounds: FloatingRect = { x: 0, y: 0, width: vw, height: vh };
 
-		const anchorX = wb.left + (xPct / 100) * wb.width;
-		const anchorY = wb.top + (yPct / 100) * wb.height;
-
-		let next = side;
-		if (
-			side === 'top' &&
-			anchorY - tb.height - GAP < EDGE &&
-			anchorY + tb.height + GAP <= vh - EDGE
-		) {
-			next = 'bottom';
-		} else if (
-			side === 'bottom' &&
-			anchorY + tb.height + GAP > vh - EDGE &&
-			anchorY - tb.height - GAP >= EDGE
-		) {
-			next = 'top';
-		} else if (
-			side === 'left' &&
-			anchorX - tb.width - GAP < EDGE &&
-			anchorX + tb.width + GAP <= vw - EDGE
-		) {
-			next = 'right';
-		} else if (
-			side === 'right' &&
-			anchorX + tb.width + GAP > vw - EDGE &&
-			anchorX - tb.width - GAP >= EDGE
-		) {
-			next = 'left';
-		}
-		resolvedSide = next;
-
-		let left = anchorX;
-		let top = anchorY;
-		// Keep the tip inside its card when the card is wide enough, else inside the viewport.
+		// Prefer staying within the enclosing card horizontally when a non-overlapping placement fits there.
 		const card = wrap.closest('[data-slot="card"]')?.getBoundingClientRect();
-		const fitsCard = card && card.width - 2 * EDGE >= tb.width;
-		const start = Math.max(0, fitsCard ? card.left : 0);
-		const end = Math.min(vw, fitsCard ? card.right : vw);
+		let placement =
+			card && card.width - 2 * EDGE >= tb.width
+				? placeFloatingSurface({
+						anchor,
+						surface,
+						bounds: {
+							x: Math.max(0, card.left),
+							y: 0,
+							width: Math.min(vw, card.right) - Math.max(0, card.left),
+							height: vh,
+						},
+						preferredSide: side,
+						gap,
+						edgePadding: EDGE,
+						obstacles,
+					})
+				: null;
 
-		if (next === 'top' || next === 'bottom') {
-			const half = tb.width / 2;
-			const minLeft = start + EDGE + half;
-			const maxLeft = end - EDGE - half;
-			left = maxLeft >= minLeft ? Math.min(Math.max(left, minLeft), maxLeft) : vw / 2;
-		} else {
-			const minLeft = next === 'right' ? EDGE - GAP : EDGE + tb.width + GAP;
-			const maxLeft = next === 'right' ? vw - EDGE - tb.width - GAP : vw - EDGE + GAP;
-			left = maxLeft >= minLeft ? Math.min(Math.max(left, minLeft), maxLeft) : left;
-			const halfH = tb.height / 2;
-			const minTop = EDGE + halfH;
-			const maxTop = vh - EDGE - halfH;
-			top = maxTop >= minTop ? Math.min(Math.max(top, minTop), maxTop) : vh / 2;
+		if (!placement || !placement.avoidsAnchor) {
+			placement = placeFloatingSurface({
+				anchor,
+				surface,
+				bounds: viewportBounds,
+				preferredSide: side,
+				gap,
+				edgePadding: EDGE,
+				obstacles,
+			});
 		}
 
-		fixedLeft = left;
-		fixedTop = top;
+		resolvedSide = placement.side;
+		fixedLeft = placement.x;
+		fixedTop = placement.y;
+		avoidsAnchor = placement.avoidsAnchor;
 		placed = true;
 	});
 </script>
@@ -172,12 +169,12 @@
 		class="chart-tooltip"
 		data-slot="chart-tooltip"
 		data-side={resolvedSide}
+		data-avoids-anchor={avoidsAnchor ? 'true' : 'false'}
 		data-ripple-exempt
 		class:chart-tooltip--open={open && placed}
 		aria-hidden={!open}
 		style:left={`${fixedLeft}px`}
 		style:top={`${fixedTop}px`}
-		style:transform={transform}
 	>
 		{#if heading}
 			<p class="chart-tooltip__heading">{heading}</p>

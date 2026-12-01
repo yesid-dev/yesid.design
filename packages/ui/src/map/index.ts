@@ -20,3 +20,12 @@ export {
 	type MapRect,
 	type MapViewport,
 } from './placement.js';
+export {
+	placeFloatingSurface,
+	type FloatingAnchor,
+	type FloatingPlacementInput,
+	type FloatingPlacementResult,
+	type FloatingPointAnchor,
+	type FloatingRect,
+	type FloatingSide,
+} from '../internal/floating-placement.js';

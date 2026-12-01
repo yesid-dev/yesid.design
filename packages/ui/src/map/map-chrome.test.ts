@@ -310,4 +310,35 @@ describe('MapHoverCard', () => {
 		await fireEvent.click(view.getByRole('button', { name: 'Inspect' }));
 		expect(onInspect).toHaveBeenCalledTimes(1);
 	});
+
+	it('places smartly around an anchor point without covering it or obstacles', () => {
+		vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+			left: 0,
+			top: 0,
+			right: 220,
+			bottom: 120,
+			width: 220,
+			height: 120,
+			x: 0,
+			y: 0,
+			toJSON: () => ({}),
+		} as DOMRect);
+
+		const view = render(MapHoverCard, {
+			props: {
+				title: 'North Station',
+				anchor: { x: 400, y: 60, radius: 12 },
+				bounds: { x: 0, y: 0, width: 800, height: 600 },
+				preferredSide: 'top',
+				gap: 14,
+			},
+		});
+
+		const card = view.container.querySelector<HTMLElement>('[data-slot="map-hover-card"]')!;
+		expect(card.dataset.placed).toBe('anchor');
+		expect(card.dataset.side).toBe('bottom');
+		expect(card.dataset.avoidsAnchor).toBe('true');
+		// Anchor bottom is 60 + 12 = 72; gap is 14 -> card top is 86px.
+		expect(card.style.transform).toContain('translate3d(290px, 86px, 0)');
+	});
 });

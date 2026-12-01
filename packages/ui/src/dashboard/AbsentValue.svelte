@@ -27,8 +27,10 @@
 </script>
 
 <script lang="ts">
+	import { Portal } from 'bits-ui';
 	import { cn } from '../cn/index.js';
 	import { StateNotice } from '../feedback/index.js';
+	import { placeFloatingSurface, type FloatingSide } from '../internal/floating-placement.js';
 
 	let {
 		label,
@@ -43,6 +45,12 @@
 	const explanationId = $props.id();
 	let open = $state(false);
 	let rootEl = $state<HTMLSpanElement | null>(null);
+	let triggerEl = $state<HTMLButtonElement | null>(null);
+	let noteEl = $state<HTMLSpanElement | null>(null);
+	let noteLeft = $state(0);
+	let noteTop = $state(0);
+	let noteSide = $state<FloatingSide>('bottom');
+	let notePlaced = $state(false);
 
 	const ariaLabel = $derived(explanation ? `${label}, ${explanation}` : label);
 	const interactive = $derived(variant === 'compact' && disclosure && Boolean(explanation));
@@ -54,21 +62,60 @@
 	function handleWindowKeydown(event: KeyboardEvent): void {
 		if (open && event.key === 'Escape') {
 			open = false;
+			triggerEl?.focus({ preventScroll: true });
 		}
 	}
 
 	function handleWindowPointerDown(event: PointerEvent): void {
-		if (!open || !rootEl) return;
-		if (!(event.target instanceof Node) || !rootEl.contains(event.target)) {
+		if (!open) return;
+		const target = event.target;
+		if (
+			!(target instanceof Node) ||
+			(!rootEl?.contains(target) && !noteEl?.contains(target))
+		) {
 			open = false;
 		}
 	}
+
+	function handleWindowScrollOrResize(): void {
+		if (open) open = false;
+	}
+
+	$effect(() => {
+		if (!open || !triggerEl || !noteEl) {
+			notePlaced = false;
+			return;
+		}
+		const anchorRect = triggerEl.getBoundingClientRect();
+		const noteRect = noteEl.getBoundingClientRect();
+		const vw = typeof window !== 'undefined' ? window.innerWidth : anchorRect.right;
+		const vh = typeof window !== 'undefined' ? window.innerHeight : anchorRect.bottom;
+		const placement = placeFloatingSurface({
+			anchor: {
+				x: anchorRect.left,
+				y: anchorRect.top,
+				width: anchorRect.width,
+				height: anchorRect.height,
+			},
+			surface: { width: noteRect.width, height: noteRect.height },
+			bounds: { x: 0, y: 0, width: vw, height: vh },
+			preferredSide: 'bottom',
+			gap: 10,
+			edgePadding: 12,
+		});
+		noteLeft = placement.x;
+		noteTop = placement.y;
+		noteSide = placement.side;
+		notePlaced = true;
+	});
 </script>
 
 <svelte:window
 	onkeydown={handleWindowKeydown}
 	onpointerdown={handleWindowPointerDown}
+	onresize={handleWindowScrollOrResize}
 />
+<svelte:document onscrollcapture={handleWindowScrollOrResize} />
 
 {#if variant === 'compact'}
 	<span
@@ -83,6 +130,7 @@
 	>
 		{#if interactive && explanation}
 			<button
+				bind:this={triggerEl}
 				type="button"
 				class="absent-value-trigger"
 				aria-expanded={open}
@@ -93,15 +141,22 @@
 			>
 				{label}
 			</button>
-			<span
-				id={explanationId}
-				role="note"
-				class="absent-value-note"
-				data-slot="absent-value-note"
-				hidden={!open}
-			>
-				{explanation}
-			</span>
+			<Portal>
+				<span
+					bind:this={noteEl}
+					id={explanationId}
+					role="note"
+					class="absent-value-note"
+					class:absent-value-note--placed={open && notePlaced}
+					data-slot="absent-value-note"
+					data-side={noteSide}
+					hidden={!open}
+					style:left={`${noteLeft}px`}
+					style:top={`${noteTop}px`}
+				>
+					{explanation}
+				</span>
+			</Portal>
 		{:else}
 			<span>{label}</span>
 		{/if}
@@ -160,9 +215,7 @@
 		outline-offset: 2px;
 	}
 	.absent-value-note {
-		position: absolute;
-		inset-block-start: calc(100% + 0.375rem);
-		inset-inline-start: 0;
+		position: fixed;
 		z-index: var(--z-overlay);
 		inline-size: max-content;
 		max-inline-size: min(24rem, calc(100vw - 2rem));
@@ -178,8 +231,18 @@
 		white-space: normal;
 		overflow-wrap: break-word;
 		word-break: normal;
+		opacity: 0;
+		transition: opacity var(--duration-instant) var(--ease-out);
+	}
+	.absent-value-note--placed {
+		opacity: 1;
 	}
 	.absent-value-note[hidden] {
 		display: none;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.absent-value-note {
+			transition: none;
+		}
 	}
 </style>

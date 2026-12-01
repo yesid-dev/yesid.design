@@ -54,7 +54,9 @@ describe('LoadingSpinner', () => {
 });
 
 describe('AbsentValue and MaybeValue', () => {
-	it('toggles accessible explanation note on compact AbsentValue and closes on Escape', async () => {
+	it('toggles accessible explanation note on compact AbsentValue, flips above near bottom edge, and closes on Escape', async () => {
+		Object.defineProperty(window, 'innerWidth', { configurable: true, value: 400 });
+		Object.defineProperty(window, 'innerHeight', { configurable: true, value: 300 });
 		const view = render(AbsentValue, {
 			props: {
 				label: 'LBL_NONE',
@@ -64,14 +66,39 @@ describe('AbsentValue and MaybeValue', () => {
 			},
 		});
 		const trigger = view.getByRole('button', { name: 'LBL_NONE, LBL_REASON' });
-		const note = view.container.querySelector<HTMLElement>('[data-slot="absent-value-note"]')!;
+		const note = document.querySelector<HTMLElement>('[data-slot="absent-value-note"]')!;
 		expect(trigger.getAttribute('aria-expanded')).toBe('false');
 		expect(note.hidden).toBe(true);
+
+		vi.spyOn(trigger, 'getBoundingClientRect').mockReturnValue({
+			left: 160,
+			top: 250,
+			right: 220,
+			bottom: 294,
+			width: 60,
+			height: 44,
+			x: 160,
+			y: 250,
+			toJSON: () => ({}),
+		} as DOMRect);
+		vi.spyOn(note, 'getBoundingClientRect').mockReturnValue({
+			left: 0,
+			top: 0,
+			right: 180,
+			bottom: 60,
+			width: 180,
+			height: 60,
+			x: 0,
+			y: 0,
+			toJSON: () => ({}),
+		} as DOMRect);
 
 		await fireEvent.click(trigger);
 		expect(trigger.getAttribute('aria-expanded')).toBe('true');
 		expect(note.hidden).toBe(false);
 		expect(note.textContent?.trim()).toBe('LBL_REASON');
+		expect(note.dataset.side).toBe('top');
+		expect(Number.parseFloat(note.style.top) + 60).toBeLessThanOrEqual(240);
 
 		await fireEvent.keyDown(window, { key: 'Escape' });
 		expect(trigger.getAttribute('aria-expanded')).toBe('false');

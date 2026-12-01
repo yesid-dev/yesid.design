@@ -1217,7 +1217,14 @@ declare namespace Chart {
         SeverityHourGridProps,
         SeverityLevel,
         ChartPlot,
-        ChartPoint
+        ChartPoint,
+        placeFloatingSurface,
+        FloatingAnchor,
+        FloatingPlacementInput,
+        FloatingPlacementResult,
+        FloatingPointAnchor,
+        FloatingRect,
+        FloatingSide
     }
 }
 
@@ -1413,12 +1420,16 @@ type ChartTooltip = ReturnType<typeof ChartTooltip>;
 
 // @public (undocumented)
 interface ChartTooltipProps extends Omit<HTMLAttributes<HTMLDivElement>, 'children'> {
+    anchorRadius?: number;
+    anchorRect?: FloatingRect | null;
     // (undocumented)
     children: Snippet;
     // (undocumented)
     class?: string;
+    gap?: number;
     heading?: string;
     id: string;
+    obstacles?: readonly FloatingRect[];
     open: boolean;
     rows: readonly ChartTooltipRow[];
     side?: ChartTooltipSide;
@@ -1437,7 +1448,7 @@ interface ChartTooltipRow {
 }
 
 // @public (undocumented)
-type ChartTooltipSide = 'top' | 'bottom' | 'left' | 'right';
+type ChartTooltipSide = FloatingSide;
 
 // @public (undocumented)
 const CheckboxRow: Component<CheckboxRowProps, {}, "checked">;
@@ -2408,6 +2419,58 @@ interface FilterSummaryProps {
 }
 
 // @public (undocumented)
+type FloatingAnchor = FloatingPointAnchor | FloatingRect;
+
+// @public (undocumented)
+interface FloatingPlacementInput {
+    readonly anchor: FloatingAnchor;
+    readonly bounds: FloatingRect;
+    readonly edgePadding?: number;
+    readonly gap?: number;
+    readonly obstacles?: readonly FloatingRect[];
+    readonly preferredSide?: FloatingSide;
+    readonly surface: {
+        readonly width: number;
+        readonly height: number;
+    };
+}
+
+// @public (undocumented)
+interface FloatingPlacementResult {
+    readonly avoidsAnchor: boolean;
+    // (undocumented)
+    readonly side: FloatingSide;
+    // (undocumented)
+    readonly x: number;
+    // (undocumented)
+    readonly y: number;
+}
+
+// @public (undocumented)
+interface FloatingPointAnchor {
+    readonly radius?: number;
+    // (undocumented)
+    readonly x: number;
+    // (undocumented)
+    readonly y: number;
+}
+
+// @public (undocumented)
+interface FloatingRect {
+    // (undocumented)
+    readonly height: number;
+    // (undocumented)
+    readonly width: number;
+    // (undocumented)
+    readonly x: number;
+    // (undocumented)
+    readonly y: number;
+}
+
+// @public
+type FloatingSide = 'top' | 'bottom' | 'left' | 'right';
+
+// @public (undocumented)
 const FooterGroup: Component<FooterGroupProps, {}, "ref">;
 
 // @public (undocumented)
@@ -2951,7 +3014,14 @@ declare namespace Map_2 {
         MapLabelLayout,
         MapLabelPlacement,
         MapRect,
-        MapViewport
+        MapViewport,
+        placeFloatingSurface,
+        FloatingAnchor,
+        FloatingPlacementInput,
+        FloatingPlacementResult,
+        FloatingPointAnchor,
+        FloatingRect,
+        FloatingSide
     }
 }
 
@@ -3060,7 +3130,9 @@ type MapHoverCard = ReturnType<typeof MapHoverCard>;
 // @public (undocumented)
 interface MapHoverCardProps extends Omit<HTMLAttributes<HTMLElement>, 'children' | 'title'> {
     actions?: readonly MapHoverAction[];
+    anchor?: FloatingAnchor | null;
     badge?: string;
+    bounds?: FloatingRect | null;
     category?: string;
     children?: Snippet;
     // (undocumented)
@@ -3068,13 +3140,16 @@ interface MapHoverCardProps extends Omit<HTMLAttributes<HTMLElement>, 'children'
     closeLabel?: string;
     facts?: readonly MapHoverFact[];
     footer?: Snippet;
+    gap?: number;
     headingLevel?: 2 | 3 | 4;
+    obstacles?: readonly FloatingRect[];
     onDismiss?: () => void;
     pinned?: boolean;
     position?: {
         readonly x: number;
         readonly y: number;
     } | null;
+    preferredSide?: FloatingSide;
     subtitle?: string;
     title: string;
 }
@@ -3497,28 +3572,37 @@ interface Persisted<T extends LocaleFree> {
 const persisted: <T extends LocaleFree>(key: string, initial: T) => Persisted<Widen<T>>;
 
 // @public
+function placeFloatingSurface(input: FloatingPlacementInput): FloatingPlacementResult;
+
+// @public
 function placeMapLabels(input: MapLabelLayout): MapLabelPlacement[];
 
 // @public (undocumented)
-const Popover: Component<PopoverProps, {}, "open">;
+const Popover: Component<PopoverProps, {}, "ref" | "open">;
 
 // @public (undocumented)
 type Popover = ReturnType<typeof Popover>;
 
 // @public (undocumented)
-interface PopoverProps {
+interface PopoverProps extends Omit<Popover_2.ContentProps, 'children'> {
     // (undocumented)
     align?: 'start' | 'center' | 'end';
+    // (undocumented)
+    avoidCollisions?: boolean;
     // (undocumented)
     children: Snippet;
     // (undocumented)
     class?: string;
+    // (undocumented)
+    collisionPadding?: number;
     // (undocumented)
     label?: string;
     // (undocumented)
     onOpenChange?: (open: boolean) => void;
     // (undocumented)
     open?: boolean;
+    // (undocumented)
+    ref?: HTMLElement | null;
     // (undocumented)
     side?: 'top' | 'right' | 'bottom' | 'left';
     // (undocumented)
@@ -3703,7 +3787,14 @@ declare namespace PrimitivesTooltip {
         Tooltip,
         TooltipProps,
         Popover,
-        PopoverProps
+        PopoverProps,
+        placeFloatingSurface,
+        FloatingAnchor,
+        FloatingPlacementInput,
+        FloatingPlacementResult,
+        FloatingPointAnchor,
+        FloatingRect,
+        FloatingSide
     }
 }
 
@@ -5554,6 +5645,11 @@ type TooltipProps = {
     content: string;
     trigger: NonNullable<Tooltip_2.TriggerProps['child']>;
     'aria-describedby'?: string;
+    side?: 'top' | 'right' | 'bottom' | 'left';
+    align?: 'start' | 'center' | 'end';
+    sideOffset?: number;
+    collisionPadding?: number;
+    avoidCollisions?: boolean;
 };
 
 // @public (undocumented)

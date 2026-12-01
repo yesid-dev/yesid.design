@@ -138,10 +138,54 @@ describe('ChartTooltip', () => {
 		});
 
 		expect(tip.dataset.side).toBe('bottom');
+		expect(tip.dataset.avoidsAnchor).toBe('true');
 		expect(tip.classList.contains('chart-tooltip--open')).toBe(true);
 		const leftPx = Number.parseFloat(tip.style.left);
-		// Half tooltip width is 80, EDGE is 8, vw is 320 -> max clamped center is 320 - 8 - 80 = 232.
-		expect(leftPx).toBe(232);
+		const topPx = Number.parseFloat(tip.style.top);
+		// Exact top-left placement: vw 320 - EDGE 8 - width 160 = 152, clear below anchor (y=20 + radius 10 + gap 12 = 42).
+		expect(leftPx).toBe(152);
+		expect(topPx).toBe(42);
+	});
+
+	it('moves to a clear side instead of overlaying the datum when top and bottom are tight', async () => {
+		Object.defineProperty(window, 'innerWidth', { configurable: true, value: 600 });
+		Object.defineProperty(window, 'innerHeight', { configurable: true, value: 140 });
+
+		const view = render(ChartTooltip, {
+			props: {
+				id: 'tip-side',
+				open: false,
+				xPct: 30,
+				yPct: 50,
+				side: 'top',
+				anchorRect: { x: 180, y: 50, width: 24, height: 40 },
+				heading: 'Tight band',
+				rows: [{ label: 'Value', value: '55' }],
+				children: createRawSnippet(() => ({ render: () => '<div>Plot</div>' })),
+			},
+		});
+
+		const wrap = view.container.querySelector<HTMLElement>('[data-slot="chart-tooltip-wrap"]')!;
+		const tip = document.getElementById('tip-side')!;
+		mockRect(wrap, { left: 0, top: 0, width: 600, height: 140 });
+		mockRect(tip, { left: 0, top: 0, width: 150, height: 80 });
+
+		await view.rerender({
+			id: 'tip-side',
+			open: true,
+			xPct: 30,
+			yPct: 50,
+			side: 'top',
+			anchorRect: { x: 180, y: 50, width: 24, height: 40 },
+			heading: 'Tight band',
+			rows: [{ label: 'Value', value: '55' }],
+			children: createRawSnippet(() => ({ render: () => '<div>Plot</div>' })),
+		});
+
+		expect(tip.dataset.side).toBe('right');
+		expect(tip.dataset.avoidsAnchor).toBe('true');
+		// Anchor right edge is 180 + 24 = 204; gap is 12 -> left must be 216 (zero overlap with anchor).
+		expect(Number.parseFloat(tip.style.left)).toBe(216);
 	});
 });
 

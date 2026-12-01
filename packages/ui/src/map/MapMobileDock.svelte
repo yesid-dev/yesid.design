@@ -211,7 +211,7 @@
 			{detents}
 			bind:detent
 			{handleLabel}
-			class="max-h-dvh overflow-hidden p-4 data-[detent=peek]:py-2"
+			class="max-h-dvh overflow-hidden p-4 data-[detent=peek]:py-2 data-[detent=full]:z-[calc(var(--z-nav)+1)]"
 			data-slot="map-mobile-sheet"
 			data-map-sheet-mode={sheetMode}
 			data-ripple-exempt

@@ -1,6 +1,7 @@
 <script lang="ts" module>
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
+	import type { FloatingAnchor, FloatingRect, FloatingSide } from '../internal/floating-placement.js';
 
 	export interface MapHoverFact {
 		label: string;
@@ -42,8 +43,22 @@
 		onDismiss?: () => void;
 		/** Footer action links or buttons rendered when `pinned` is true. */
 		actions?: readonly MapHoverAction[];
-		/** Optional floating cursor coordinates positioned via `translate3d(x, y, 0)`. */
+		/** Optional explicit top-left coordinates positioned via `translate3d(x, y, 0)`. */
 		position?: { readonly x: number; readonly y: number } | null;
+		/**
+		 * Smart point or bounding-box anchor in container coordinates. When supplied, the card
+		 * measures itself and picks a non-overlapping side via `placeFloatingSurface` so it never
+		 * covers the hovered marker or feature.
+		 */
+		anchor?: FloatingAnchor | null;
+		/** Container bounds for `anchor` placement. Defaults to the card's offset parent box. */
+		bounds?: FloatingRect | null;
+		/** Preferred side relative to `anchor`. Defaults to `'top'`. */
+		preferredSide?: FloatingSide;
+		/** Minimum pixel clearance from `anchor`. Defaults to `14`. */
+		gap?: number;
+		/** Optional obstacle rectangles (such as map controls or legend) to avoid during `anchor` placement. */
+		obstacles?: readonly FloatingRect[];
 		/** Optional extra content rendered below the facts. */
 		children?: Snippet;
 		/** Optional custom footer content rendered when `pinned` is true. */
@@ -55,6 +70,8 @@
 <script lang="ts">
 	import XIcon from '@lucide/svelte/icons/x';
 	import { cn } from '../cn/index.js';
+	import { placeFloatingSurface } from '../internal/floating-placement.js';
+	import { observeSize } from '../internal/observe-size.js';
 	import { Badge } from '../primitives/badge/index.js';
 	import { Button } from '../primitives/button/index.js';
 	import { Card } from '../primitives/card/index.js';
@@ -72,6 +89,11 @@
 		onDismiss,
 		actions = [],
 		position = null,
+		anchor = null,
+		bounds = null,
+		preferredSide = 'top',
+		gap = 14,
+		obstacles = [],
 		children,
 		footer,
 		class: className,
@@ -83,18 +105,73 @@
 	const headingTag = $derived(`h${headingLevel}` as 'h2' | 'h3' | 'h4');
 	const showDismiss = $derived(pinned && Boolean(onDismiss) && Boolean(closeLabel));
 	const showFooter = $derived(pinned && (actions.length > 0 || Boolean(footer)));
+
+	let measuredSize = $state({ width: 0, height: 0 });
+	let parentBounds = $state<FloatingRect | null>(null);
+
+	function measureCard(node: HTMLElement): { destroy: () => void } {
+		const update = () => {
+			const rect = node.getBoundingClientRect();
+			const width = rect.width || node.offsetWidth;
+			const height = rect.height || node.offsetHeight;
+			if (width !== measuredSize.width || height !== measuredSize.height) {
+				measuredSize = { width, height };
+			}
+			const host = node.offsetParent as HTMLElement | null;
+			if (host) {
+				const hostWidth = host.clientWidth || host.getBoundingClientRect().width;
+				const hostHeight = host.clientHeight || host.getBoundingClientRect().height;
+				if (
+					!parentBounds ||
+					parentBounds.width !== hostWidth ||
+					parentBounds.height !== hostHeight
+				) {
+					parentBounds = { x: 0, y: 0, width: hostWidth, height: hostHeight };
+				}
+			}
+		};
+		update();
+		const stop = observeSize(node, update);
+		return { destroy: stop };
+	}
+
+	const smartPlacement = $derived.by(() => {
+		if (!anchor) return null;
+		const effectiveBounds =
+			bounds ??
+			parentBounds ??
+			(typeof window !== 'undefined'
+				? { x: 0, y: 0, width: window.innerWidth, height: window.innerHeight }
+				: { x: 0, y: 0, width: 800, height: 600 });
+		return placeFloatingSurface({
+			anchor,
+			surface: measuredSize,
+			bounds: effectiveBounds,
+			preferredSide,
+			gap,
+			obstacles,
+		});
+	});
+
+	const placedMode = $derived(smartPlacement ? 'anchor' : position ? 'cursor' : undefined);
+	const resolvedCoords = $derived(
+		smartPlacement ? { x: smartPlacement.x, y: smartPlacement.y } : position,
+	);
 	const positionStyle = $derived(
-		position ? `transform: translate3d(${position.x}px, ${position.y}px, 0);` : '',
+		resolvedCoords ? `transform: translate3d(${resolvedCoords.x}px, ${resolvedCoords.y}px, 0);` : '',
 	);
 	const mergedStyle = $derived([positionStyle, style].filter(Boolean).join(' ') || undefined);
 </script>
 
 <article
 	{...rest}
+	use:measureCard
 	class={cn('map-hover-card', className)}
 	data-slot="map-hover-card"
 	data-pinned={pinned ? 'true' : undefined}
-	data-placed={position ? 'cursor' : undefined}
+	data-placed={placedMode}
+	data-side={smartPlacement?.side}
+	data-avoids-anchor={smartPlacement ? (smartPlacement.avoidsAnchor ? 'true' : 'false') : undefined}
 	aria-labelledby={titleId}
 	style={mergedStyle}
 >
@@ -212,7 +289,8 @@
 		pointer-events: auto;
 	}
 
-	.map-hover-card[data-placed='cursor'] {
+	.map-hover-card[data-placed='cursor'],
+	.map-hover-card[data-placed='anchor'] {
 		position: absolute;
 		z-index: var(--z-overlay);
 		inset-block-start: 0;
@@ -376,7 +454,8 @@
 	}
 
 	@media (prefers-reduced-motion: reduce) {
-		.map-hover-card[data-placed='cursor'] {
+		.map-hover-card[data-placed='cursor'],
+		.map-hover-card[data-placed='anchor'] {
 			will-change: auto;
 		}
 	}
