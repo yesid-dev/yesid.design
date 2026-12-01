@@ -87,7 +87,7 @@
 		type="button"
 		variant="outline"
 		size="icon-tap"
-		class="map-camera-button min-h-11 min-w-11"
+		class="map-camera-button map-camera-icon-button"
 		data-slot="map-zoom-in"
 		aria-label={zoomInLabel}
 		title={zoomInLabel}
@@ -100,7 +100,7 @@
 		type="button"
 		variant="outline"
 		size="icon-tap"
-		class="map-camera-button min-h-11 min-w-11"
+		class="map-camera-button map-camera-icon-button"
 		data-slot="map-zoom-out"
 		aria-label={zoomOutLabel}
 		title={zoomOutLabel}
@@ -114,7 +114,7 @@
 		variant="outline"
 		size={showResetLabel ? 'sm' : 'icon-tap'}
 		wrap={showResetLabel}
-		class={cn('map-camera-button min-h-11', !showResetLabel && 'min-w-11')}
+		class={cn('map-camera-button', !showResetLabel && 'map-camera-icon-button')}
 		data-slot="map-reset-view"
 		aria-label={resetViewLabel}
 		title={resetViewLabel}
@@ -136,7 +136,7 @@
 				type="button"
 				variant="outline"
 				size="icon-tap"
-				class="map-camera-button map-camera-compass-button min-h-11 min-w-11"
+				class="map-camera-button map-camera-icon-button map-camera-compass-button"
 				data-slot="map-compass-reset"
 				aria-label={compassLabel}
 				title={compassLabel}
@@ -180,6 +180,11 @@
 		background: var(--card);
 		color: var(--foreground);
 		box-shadow: var(--shadow-card);
+	}
+
+	.map-camera-controls :global(.map-camera-icon-button) {
+		inline-size: var(--size-tap-min);
+		block-size: var(--size-tap-min);
 	}
 
 	.map-camera-controls :global(.map-camera-button:hover:not(:disabled)) {

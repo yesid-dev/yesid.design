@@ -68,7 +68,7 @@
 	}
 </script>
 
-<div class="toc-pill-container lg:hidden" data-testid="toc-pill">
+<div class="toc-pill-container flex justify-center lg:hidden" data-testid="toc-pill">
 	<button
 		type="button"
 		bind:this={pillBtn}
@@ -174,8 +174,6 @@
 		inset-inline: 0;
 		bottom: calc(20px + env(safe-area-inset-bottom, 0px));
 		z-index: var(--z-sheet);
-		display: flex;
-		justify-content: center;
 		pointer-events: none;
 	}
 

@@ -25,24 +25,16 @@ async function open(page: Page) {
 	await page.evaluate(() => document.fonts.ready);
 }
 
-/** Scrolls to a target share of the top-edge reveal range. */
+/** Scrolls to a target share of the footer-top reveal range. */
 async function revealTo(page: Page, progress: number) {
-	await floor(page).evaluate(async (element, share) => {
+	await floor(page).evaluate((element, share) => {
 		const vh = document.documentElement.clientHeight;
-		const floorRect = element.getBoundingClientRect();
-		const stage = element.querySelector('[data-slot="construction-ground-stage"]')!;
-		const fullHeight = stage.getBoundingClientRect().height;
-		const groundTopDoc = floorRect.top + window.scrollY;
-		const fullScrollBottom = document.documentElement.scrollHeight + Math.max(0, fullHeight - floorRect.height);
-		const remaining = fullScrollBottom - groundTopDoc - vh * 0.05;
+		const footerTopDoc = element.getBoundingClientRect().bottom + window.scrollY;
+		const remaining = document.documentElement.scrollHeight - footerTopDoc - vh * 0.05;
 		const range = Math.min(vh * 0.25, Math.max(48, remaining));
-		const startY = groundTopDoc - vh * 0.95;
-		const target = Math.max(0, Math.ceil(startY + range * share));
-		window.scrollTo(0, Math.min(document.documentElement.scrollHeight - vh, target));
-		await new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())));
-		if (window.scrollY < target) {
-			window.scrollTo(0, Math.min(document.documentElement.scrollHeight - vh, target));
-		}
+		const startY = footerTopDoc - vh * 0.95;
+		const maxScroll = document.documentElement.scrollHeight - vh;
+		window.scrollTo(0, Math.max(0, Math.min(maxScroll, Math.ceil(startY + range * share))));
 	}, progress);
 	await frames(page);
 }
@@ -113,7 +105,7 @@ for (const size of SIZES) {
 
 			const now = await layout(page);
 			expect(now.progress).toBeCloseTo(progress, 1);
-			expect(now.floor.height).toBeCloseTo(ground * now.progress, 0);
+			expect(now.floor.height).toBeCloseTo(ground, 0);
 			const y = Math.floor(now.beam.top);
 			const band = Math.floor(now.floor.top) - y;
 			// The unclipped beam would paint here, above the ground.
@@ -274,11 +266,11 @@ test('fixtures read the reveal from --ground-progress', async ({ page }) => {
 			};
 		});
 
-	for (const target of [0.1, 0.2, 0.25, 0.4]) {
+	for (const target of [0.1, 0.2, 0.5]) {
 		await revealTo(page, target);
 		const state = await read();
 		expect(state.progress).toBeCloseTo(target, 1);
-		// The lamp rises over 0% to 20%; the beam comes on from 10% to 30%.
+		// The lamp rises over the first fifth; the beam comes on from 10% to 30%.
 		expect(state.lamp).toBeCloseTo(1 - Math.min(1, state.progress / 0.2), 2);
 		expect(state.beam).toBeCloseTo(Math.max(0, Math.min(1, (state.progress - 0.1) / 0.2)), 2);
 	}
