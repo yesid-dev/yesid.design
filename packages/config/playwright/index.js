@@ -31,6 +31,34 @@ export function yesidProjects(baseURL) {
  * from the contrast rule only.
  */
 export async function expectAccessible(page, { include, exclude = [] } = {}) {
+	// Settle active finite color/opacity CSS transitions (e.g. a 150ms polarity flip after a click)
+	// before measuring steady-state contrast. Infinite @keyframes animations are excluded, and a
+	// host-side timer prevents stalling if a caller has paused page.clock.
+	const settled = page
+		.evaluate(() => {
+			if (typeof CSSTransition === 'undefined') return;
+			const contrastProps = new Set(['color', 'background-color', 'opacity']);
+			const transitions = document
+				.getAnimations()
+				.filter(
+					(animation) =>
+						animation instanceof CSSTransition &&
+						animation.playState === 'running' &&
+						contrastProps.has(animation.transitionProperty),
+				);
+			if (transitions.length === 0) return;
+			return Promise.all(transitions.map((animation) => animation.finished.catch(() => {}))).then(() => undefined);
+		})
+		.catch(() => {});
+	let settleTimer;
+	await Promise.race([
+		settled,
+		new Promise((resolve) => {
+			settleTimer = setTimeout(resolve, 500);
+		}),
+	]);
+	clearTimeout(settleTimer);
+
 	const scoped = () => {
 		const builder = new AxeBuilder({ page });
 		if (include) builder.include(include);
