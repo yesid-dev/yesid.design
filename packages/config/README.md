@@ -57,4 +57,4 @@ Each product commits its own `turbo.json`. ESLint, Prettier, Vitest and deploy s
 `@yesid/config/playwright` exports `yesidProjects(baseURL)`, the standard projects, and three checks:
 `expectAccessible(page)` runs axe, `expectTapTargets(page)` measures tap targets and
 `expectNoHorizontalOverflow(page)` catches sideways scrolling. See
-[Test accessibility with the standard projects](https://github.com/yesid-dev/yesid.design/blob/v0.71.0-rc.3/docs/BUILD-A-YESID-PRODUCT.md#7-test-accessibility-with-the-standard-projects).
+[Test accessibility with the standard projects](https://github.com/yesid-dev/yesid.design/blob/v0.71.0/docs/BUILD-A-YESID-PRODUCT.md#7-test-accessibility-with-the-standard-projects).
