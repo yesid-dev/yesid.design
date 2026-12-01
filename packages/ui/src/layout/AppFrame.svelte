@@ -24,6 +24,7 @@
 
 <script lang="ts">
 	import { setContext } from 'svelte';
+	import { observeSize } from '../internal/observe-size.js';
 	import SurfaceRail from './SurfaceRail.svelte';
 	import { FRAME_RAIL_MIN_REM, frameRailLayout } from './frame-rail-layout.js';
 
@@ -51,12 +52,12 @@
 			pairedRails = width >= FRAME_RAIL_MIN_REM * rem;
 		};
 		// The observer's first callback measures after layout, before the first paint.
-		const observer = new ResizeObserver(measure);
-		observer.observe(marker);
-		observer.observe(frame);
+		const stopMarker = observeSize(marker, measure);
+		const stopFrame = observeSize(frame, measure);
 		view.addEventListener('resize', measure);
 		return { destroy() {
-			observer.disconnect();
+			stopMarker();
+			stopFrame();
 			view.removeEventListener('resize', measure);
 		} };
 	}
@@ -68,12 +69,12 @@
 			chromeHeight = Math.ceil(chrome.getBoundingClientRect().height);
 			tallChrome = chromeHeight > document.documentElement.clientHeight * 0.75;
 		};
-		const observer = new ResizeObserver(measure);
-		observer.observe(headerRow);
-		observer.observe(chrome);
+		const stopHeader = observeSize(headerRow, measure);
+		const stopChrome = observeSize(chrome, measure);
 		window.addEventListener('resize', measure);
 		return { destroy() {
-			observer.disconnect();
+			stopHeader();
+			stopChrome();
 			window.removeEventListener('resize', measure);
 		} };
 	}
@@ -85,11 +86,12 @@
 		// Observing its content box also catches a scrollbar appearing or disappearing.
 		const measure = () => {
 			const left = main.clientLeft;
-			mainGutters = { left, right: main.offsetWidth - main.clientWidth - left };
+			const right = main.offsetWidth - main.clientWidth - left;
+			if (mainGutters.left !== left || mainGutters.right !== right) {
+				mainGutters = { left, right };
+			}
 		};
-		const observer = new ResizeObserver(measure);
-		observer.observe(main);
-		return () => observer.disconnect();
+		return observeSize(main, measure);
 	});
 
 	$effect(() => {

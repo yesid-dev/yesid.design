@@ -1,9 +1,9 @@
 <script lang="ts" module>
 	import { cn, twMergeConfig, type WithElementRef } from '../../cn/index.js';
 	import type { HTMLAnchorAttributes, HTMLAttributes } from 'svelte/elements';
-	import { type VariantProps, tv } from 'tailwind-variants';
+	import { tv } from 'tailwind-variants';
 
-	// tv() runs its own tailwind-merge before cn() — pass { twMergeConfig } so the
+	// tv() runs its own tailwind-merge before cn() - pass { twMergeConfig } so the
 	// brand @theme vocabulary resolves. Badges frequently carry a dataviz status
 	// color via a consumer className (e.g. text-dataviz-status-late); without the
 	// shared config tw-merge would misread those names as font-sizes and could
@@ -14,7 +14,7 @@
 	//   tag-active = primary/15 bg + primary/30 border + primary text (brand emphasis)
 	//   number     = solid primary pill (interactive count badge)
 	// Doctrine: --primary here is an interactive/affordance mark, never a data mark.
-	export const badgeVariants = tv(
+	const badgeVariants = tv(
 		{
 			base: 'gap-1 rounded-4xl border border-transparent font-mono font-medium transition-all [&>svg]:size-3! focus-visible:border-ring focus-visible:ring-ring/50 group/badge inline-flex w-fit shrink-0 items-center justify-center overflow-hidden whitespace-nowrap transition-colors focus-visible:ring-[3px] [&>svg]:pointer-events-none',
 			variants: {
@@ -49,8 +49,8 @@
 		{ twMergeConfig },
 	);
 
-	export type BadgeVariant = VariantProps<typeof badgeVariants>['variant'];
-	export type BadgeSize = VariantProps<typeof badgeVariants>['size'];
+	export type BadgeVariant = 'default' | 'destructive' | 'outline' | 'tag' | 'tag-active' | 'number';
+	export type BadgeSize = 'default' | 'xs' | 'sm';
 
 	type BadgeOwnProps = {
 		variant?: BadgeVariant;

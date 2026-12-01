@@ -14,6 +14,7 @@ import {
 import { brandHexViolations, buildBrandHexPattern } from '../engines/brandHex.js';
 import { datavizViolations } from '../engines/datavizDoctrine.js';
 import { tvOnlyInUiViolations } from '../engines/tvOnlyInUi.js';
+import { collectTextFiles } from '../engines/walk.js';
 import { ratio } from '../engines/contrastPairs.js';
 import { blankComments } from '../engines/comments.js';
 import { FROZEN_BRAND_HEXES, FROZEN_FORBIDDEN } from './fixtures/neutral-policy.js';
@@ -211,7 +212,7 @@ describe('datavizDoctrine engine', () => {
 	});
 });
 
-describe('tvOnlyInUi engine (minted)', () => {
+describe('tvOnlyInUi engine', () => {
 	it('flags value imports outside uiRoots, allows ui/ and type-only imports', () => {
 		const res = tvOnlyInUiViolations({
 			root,
@@ -220,6 +221,103 @@ describe('tvOnlyInUi engine (minted)', () => {
 		expect(res.fileCount).toBeGreaterThan(0);
 		expect(res.violations).toHaveLength(1);
 		expect(res.violations[0]).toContain('Feature.svelte');
+	});
+});
+
+describe('pre-scanned snapshot execution', () => {
+	it('matches filesystem walk results across styleRegressions, brandHex and tvOnlyInUi', () => {
+		const allowlist = new Set([join(root, 'lib/styles/tokens.css')]);
+		const uiRoots = [join(root, 'lib/components/ui')];
+		const snapshot = collectTextFiles(root, {
+			extensions: ['.svelte', '.ts', '.css', '.probe'],
+		});
+
+		expect(
+			styleRegressionViolations({
+				root,
+				forbidden: FROZEN_FORBIDDEN,
+				consolidation: true,
+				snapshot,
+			}),
+		).toEqual(
+			styleRegressionViolations({
+				root,
+				forbidden: FROZEN_FORBIDDEN,
+				consolidation: true,
+			}),
+		);
+
+		expect(
+			uiConsolidationViolations({
+				root,
+				snapshot,
+			}),
+		).toEqual(
+			uiConsolidationViolations({
+				root,
+			}),
+		);
+
+		expect(
+			brandHexViolations({
+				root,
+				hexes: FROZEN_BRAND_HEXES,
+				allowlist,
+				snapshot,
+			}),
+		).toEqual(
+			brandHexViolations({
+				root,
+				hexes: FROZEN_BRAND_HEXES,
+				allowlist,
+			}),
+		);
+
+		expect(
+			tvOnlyInUiViolations({
+				root,
+				uiRoots,
+				snapshot,
+			}),
+		).toEqual(
+			tvOnlyInUiViolations({
+				root,
+				uiRoots,
+			}),
+		);
+	});
+
+	it('reads file contents from the supplied snapshot without walking disk', () => {
+		const virtualRoot = join(root, 'does-not-exist-on-disk');
+		const snapshot = new Map<string, string>([
+			[join(virtualRoot, 'Card.svelte'), '<div class="bg-legacy" style="color: #123ABC"></div>\n'],
+			[join(virtualRoot, 'Page.svelte'), "<script>import { tv } from 'tailwind-variants';</script>\n"],
+			[join(virtualRoot, 'Ignored.test.ts'), "import { tv } from 'tailwind-variants'; const c = '#123ABC';\n"],
+			[join(root, 'Outside.svelte'), '<div class="bg-legacy"></div>\n'],
+		]);
+
+		const style = styleRegressionViolations({
+			root: virtualRoot,
+			forbidden: FROZEN_FORBIDDEN,
+			snapshot,
+		});
+		expect(style[0]?.hits).toEqual(['src/Card.svelte']);
+
+		const hex = brandHexViolations({
+			root: virtualRoot,
+			hexes: FROZEN_BRAND_HEXES,
+			snapshot,
+		});
+		expect(hex.fileCount).toBe(2);
+		expect(hex.violations).toEqual(['Card.svelte:1: <div class="bg-legacy" style="color: #123ABC"></div>']);
+
+		const tv = tvOnlyInUiViolations({
+			root: virtualRoot,
+			uiRoots: [join(virtualRoot, 'ui')],
+			snapshot,
+		});
+		expect(tv.fileCount).toBe(2);
+		expect(tv.violations).toEqual(["Page.svelte: import { tv } from 'tailwind-variants'"]);
 	});
 });
 

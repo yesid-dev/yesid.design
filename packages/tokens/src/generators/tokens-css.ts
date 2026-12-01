@@ -10,7 +10,7 @@ const HEADER = `/* GENERATED FROM packages/tokens/tokens.json - DO NOT EDIT */
  * Paired tokens: CSS architectural cross-references (not raw DTCG values).
  * These map shadcn-compatible aliases to primary semantic tokens via var().
  * A theme group may override any of these by declaring the same token name
- * explicitly (e.g. light accent-foreground #111111) — explicit wins, the
+ * explicitly (e.g. light accent-foreground #111111); explicit wins, and the
  * paired alias is skipped for that theme.
  */
 const PAIRED_DEFS: ReadonlyArray<{ name: string; line: string }> = [
@@ -38,7 +38,7 @@ const CSS_NAME_ALIASES: Readonly<Record<string, string>> = {
   'size-stripH': 'strip-h',
 };
 
-/** Walk a subtree and yield CSS-name → token pairs. Skips $-prefixed metadata. */
+/** Walk a subtree and yield CSS-name -> token pairs. Skips $-prefixed metadata. */
 function flatten(tree: TokenTree, prefix = ''): FlatToken[] {
   const out: FlatToken[] = [];
   for (const [k, v] of Object.entries(tree)) {
@@ -131,7 +131,8 @@ function emitDensity(tree: TokenTree): string {
 
 export function generateTokensCss(tree: TokenTree): string {
   // :root holds brand + non-themed tokens (radius, duration, ease, z, opacity,
-  // container, font, text, space, shadow, surface aliases, color.brand).
+  // container, font, text, space, non-themed shadows/borders, surface aliases, color.brand).
+  // Dark tokens also target :root so dark is the default without duplicating a dark @media block.
   const rootItems: FlatToken[] = [];
   const darkItems: FlatToken[] = [];
   const lightItems: FlatToken[] = [];
@@ -146,19 +147,40 @@ export function generateTokensCss(tree: TokenTree): string {
         else if (subKey === 'light') lightItems.push(...flat);
       }
     } else {
-      const flat = flatten(topValue as TokenTree, topKey);
-      rootItems.push(...flat);
+      const group = topValue as TokenTree;
+      const lightGroup = group.light;
+      const darkGroup = group.dark;
+      const lightFlat = lightGroup && !isLeaf(lightGroup) ? flatten(lightGroup, topKey) : [];
+      const darkFlat = darkGroup && !isLeaf(darkGroup) ? flatten(darkGroup, topKey) : [];
+      const themedNames = new Set([...lightFlat, ...darkFlat].map((item) => item.cssName));
+      const explicitDarkNames = new Set(darkFlat.map((item) => item.cssName));
+
+      const baseGroup: TokenTree = {};
+      for (const [k, v] of Object.entries(group)) {
+        if ((k === 'light' || k === 'dark') && !isLeaf(v)) continue;
+        baseGroup[k] = v;
+      }
+
+      for (const item of flatten(baseGroup, topKey)) {
+        if (themedNames.has(item.cssName)) {
+          if (!explicitDarkNames.has(item.cssName)) {
+            darkItems.push(item);
+          }
+        } else {
+          rootItems.push(item);
+        }
+      }
+      darkItems.push(...darkFlat);
+      lightItems.push(...lightFlat);
     }
   }
 
-  const darkBlock = emitBlock('[data-theme="dark"], .theme-dark', 'dark', darkItems, pairedBlock(darkItems, '  '));
+  const darkBlock = emitBlock(':root, [data-theme="dark"], .theme-dark', 'dark', darkItems, pairedBlock(darkItems, '  '));
   const lightBlock = emitBlock('[data-theme="light"], .theme-light', 'light', lightItems, pairedBlock(lightItems, '  '));
 
-  // prefers-color-scheme fallbacks mirror the attribute-selector theme blocks.
-  // These fire only when no data-theme attribute exists (belt-and-braces; the
-  // app.html inline script always sets one).
-  const darkMedia = emitMedia('dark', ':root:not([data-theme="light"])', darkItems);
-  const lightMedia = emitMedia('light', ':root:not([data-theme="dark"])', lightItems);
+  // System-light fallback applies when no explicit dark theme is set on :root.
+  // Dark needs no media duplicate because :root is dark by default.
+  const lightMedia = emitMedia('light', ':root:not([data-theme="dark"]):not(.theme-dark)', lightItems);
   const breakpointMedia = emitBreakpointMedia(tree);
   const densityBlocks = emitDensity(tree);
 
@@ -168,7 +190,6 @@ export function generateTokensCss(tree: TokenTree): string {
     emitBlock(':root', null, rootItems) + '\n' +
     darkBlock + '\n' +
     lightBlock + '\n' +
-    darkMedia + '\n' +
     lightMedia +
     (densityBlocks ? '\n' + densityBlocks : '')
   );

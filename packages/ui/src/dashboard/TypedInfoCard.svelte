@@ -46,7 +46,7 @@
 	import SigmaIcon from '@lucide/svelte/icons/sigma';
 	import TriangleAlertIcon from '@lucide/svelte/icons/triangle-alert';
 	import WorkflowIcon from '@lucide/svelte/icons/workflow';
-	import { CodeBlock } from '../brand/index.js';
+	import CodeBlock from '../brand/CodeBlock.svelte';
 	import { cn } from '../cn/index.js';
 
 	let {
@@ -156,7 +156,7 @@
 		--info-accent: var(--signal-lunar);
 	}
 	.typed-info-card[data-kind='formula'] {
-		--info-accent: color-mix(in srgb, var(--dataviz-status-early) 90%, var(--foreground) 10%);
+		--info-accent: var(--signal-proceed);
 	}
 	.typed-info-card[data-kind='exclusion'] {
 		--info-accent: var(--destructive);

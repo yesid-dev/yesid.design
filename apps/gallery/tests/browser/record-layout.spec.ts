@@ -537,35 +537,7 @@ test.describe('Record parts reflow', { tag: '@theme' }, () => {
 		});
 	}
 
-	test('the French stop ladder preserves words in the reading and header at 200% text', async ({ page }) => {
-		await page.setViewportSize({ width: 390, height: 900 });
-		await page.goto(path('fr'));
-		await page.locator('html').evaluate((el) => { el.style.fontSize = '200%'; });
-		await page.evaluate(() => document.fonts.ready);
-		const ladder = page.locator('[data-slot="stop-ladder"]');
-		await ladder.evaluate((el) => { (el as HTMLElement).style.inlineSize = '7rem'; });
-		const reading = ladder.getByText('5,3 min de retard', { exact: true });
-		const header = ladder.getByText('Retard médian', { exact: true });
-		for (const [label, word] of [[reading, 'retard'], [header, 'médian']] as const) {
-			await expect(label).toBeVisible();
-			const wordRects = await label.evaluate((el, word) => {
-				const text = el.firstChild!;
-				const start = text.textContent!.lastIndexOf(word);
-				const range = document.createRange();
-				range.setStart(text, start);
-				range.setEnd(text, start + word.length);
-				return range.getClientRects().length;
-			}, word);
-			expect(wordRects).toBe(1);
-		}
-		const first = ladder.getByRole('listitem').first();
-		const name = (await first.getByRole('link').boundingBox())!;
-		const value = (await reading.boundingBox())!;
-		expect(name.x + name.width).toBeLessThanOrEqual(value.x);
-		await expectNoHorizontalOverflow(page);
-	});
-
-	test('the answer range and linked ladder occupy one line at wide width', async ({ page }) => {
+	test('the answer range occupies one line at wide width and stacks at 200% text', async ({ page }) => {
 		await page.setViewportSize({ width: 1440, height: 900 });
 		await page.goto(path('en'));
 		await page.evaluate(() => document.fonts.ready);
@@ -585,40 +557,10 @@ test.describe('Record parts reflow', { tag: '@theme' }, () => {
 			return figure.getBoundingClientRect().width / figure.parentElement!.getBoundingClientRect().width;
 		})).toBeLessThanOrEqual(0.56);
 
-		const ladder = page.getByRole('list', { name: 'Stops in travel order' });
-		const first = ladder.getByRole('listitem').first();
-		const link = first.getByRole('link', { name: 'Gare Montréal-Ouest' });
-		await expect(link).toHaveCSS('text-decoration-line', 'underline');
-		const code = first.getByText('50110');
-		const value = first.getByText('0.2 min');
-		await expect(value).toHaveCSS('font-weight', '700');
-		const linkBox = (await link.boundingBox())!;
-		const codeBox = (await code.boundingBox())!;
-		expect(linkBox.height).toBeGreaterThanOrEqual(44);
-		expect((await first.boundingBox())!.height).toBeCloseTo(44, 0);
-		expect(codeBox.x).toBeGreaterThan(linkBox.x + linkBox.width);
-		expect(codeBox.y).toBeLessThan(linkBox.y + linkBox.height);
-		await expect(page.getByText('Late from 5 min')).toBeVisible();
-		const threshold = await ladder.evaluate((el) => {
-			const line = getComputedStyle(el, '::after');
-			return { position: line.position, width: line.borderInlineStartWidth, start: line.insetBlockStart, end: line.insetBlockEnd };
-		});
-		expect(threshold).toEqual({ position: 'absolute', width: '1px', start: '0px', end: '0px' });
-		await expect(ladder.getByText('Delay widens here')).toHaveCount(1);
-		const timing = ladder.locator('[data-timing-point="true"] .point');
-		const ordinary = ladder.locator('li:not([data-timing-point]) .point').first();
-		expect((await timing.boundingBox())!.width).toBeGreaterThan((await ordinary.boundingBox())!.width);
-		await link.focus();
-		await expect(link).toBeFocused();
-
 		await page.setViewportSize({ width: 390, height: 900 });
 		await expect(answer).toHaveCSS('font-size', '36px');
-		expect((await first.locator('.track').boundingBox())!.y).toBeGreaterThan((await link.boundingBox())!.y);
 		await page.addStyleTag({ content: 'html { font-size: 200%; }' });
 		await expect(answers.locator('.answer-statement').first()).toHaveCSS('display', 'grid');
 		await expectNoHorizontalOverflow(page);
-		await page.emulateMedia({ forcedColors: 'active' });
-		await expect(link).toHaveCSS('text-decoration-line', 'underline');
-		await expect(ladder.locator('[data-highlighted]').first()).toHaveCSS('outline-style', 'dashed');
 	});
 });

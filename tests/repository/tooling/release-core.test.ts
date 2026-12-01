@@ -10,7 +10,6 @@ import { afterEach, describe, expect, it } from 'vitest';
 import {
 	checkPreparedRelease,
 	RELEASE_PACKAGES,
-	lockWorkspaceVersion,
 	parseChangeFragment,
 	parseChangeFragments,
 	parseExactSemVer,

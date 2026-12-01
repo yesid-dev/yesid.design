@@ -109,7 +109,7 @@
 <script lang="ts">
 	import { cn } from '../cn/index.js';
 	import { Separator } from '../primitives/separator/index.js';
-	import { productFamilyContext, provideProductFamily } from './product-family.js';
+	import { inheritProductFamily } from './product-family.js';
 
 	let {
 		family,
@@ -126,11 +126,9 @@
 		...restProps
 	}: ReadingFrameProps = $props();
 
-	const parentFamily = productFamilyContext();
-	const resolvedFamily = $derived(family ?? parentFamily?.());
-	provideProductFamily(() => resolvedFamily);
+	const resolvedFamily = inheritProductFamily(() => family);
 	const resolvedContentsRule = $derived(
-		contentsRule ?? (resolvedFamily === 'marketing' ? 'hand-drawn' : 'line'),
+		contentsRule ?? (resolvedFamily() === 'marketing' ? 'hand-drawn' : 'line'),
 	);
 
 	const uid = $props.id();

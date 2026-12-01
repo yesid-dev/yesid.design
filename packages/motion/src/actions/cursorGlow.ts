@@ -1,22 +1,19 @@
-// use:cursorGlow — pointer-following radial glow on cards.
+// use:cursorGlow: pointer-following radial glow on cards.
 //
 // WHY: Static hover glows feel flat. Tracking the cursor creates a spotlight effect
-// that makes cards feel interactive and spatial — like light reacting to your hand.
+// that makes cards feel interactive and spatial, like light reacting to your hand.
 //
 // The action creates and manages its overlay DOM element, so consumers do not
 // need a manual <div> with a radial gradient.
 //
-// Pattern: same as tilt.ts — event listeners, cleanup in destroy().
 // Requires a hover-capable fine pointer. SAFE-ALWAYS under reduced motion.
 //
 // Usage: <div use:cursorGlow={{ intensity: 0.06 }}>
-//   That's it — overlay is auto-injected.
+//   Overlay is auto-injected.
 
 import { shouldAnimate } from '../policy.js';
 
 export interface CursorGlowParams {
-	/** Glow radius in px (informational — used by CSS, not JS). Default: 200 */
-	radius?: number;
 	/** Glow intensity 0-1. Default: 0.06 */
 	intensity?: number;
 	/** Skip auto-inject overlay (for manual overlay usage). Default: false */
@@ -25,13 +22,14 @@ export interface CursorGlowParams {
 
 export function cursorGlow(node: HTMLElement, params: CursorGlowParams = {}) {
 	// SAFE-ALWAYS tier: the glow is an opacity-only gradient that
-	// follows the pointer — nothing translates or scales.
+	// follows the pointer; nothing translates or scales.
 	if (!shouldAnimate('safe-always', 'pointer')) {
 		return { update() {}, destroy() {} };
 	}
 
 	const intensity = params.intensity ?? 0.06;
 	let overlay: HTMLDivElement | null = null;
+	let cachedRect: DOMRect | null = null;
 
 	// Auto-inject overlay unless opted out
 	if (!params.noOverlay) {
@@ -56,23 +54,37 @@ export function cursorGlow(node: HTMLElement, params: CursorGlowParams = {}) {
 		node.appendChild(overlay);
 	}
 
+	function invalidateRect() {
+		cachedRect = null;
+	}
+
+	function onPointerEnter() {
+		cachedRect = node.getBoundingClientRect();
+	}
+
 	function onPointerMove(e: PointerEvent) {
-		const rect = node.getBoundingClientRect();
-		const x = e.clientX - rect.left;
-		const y = e.clientY - rect.top;
+		if (!cachedRect) {
+			cachedRect = node.getBoundingClientRect();
+		}
+		const x = e.clientX - cachedRect.left;
+		const y = e.clientY - cachedRect.top;
 		node.style.setProperty('--glow-x', `${x}px`);
 		node.style.setProperty('--glow-y', `${y}px`);
 		if (overlay) overlay.style.opacity = '1';
 	}
 
 	function onPointerLeave() {
+		cachedRect = null;
 		node.style.removeProperty('--glow-x');
 		node.style.removeProperty('--glow-y');
 		if (overlay) overlay.style.opacity = '0';
 	}
 
+	node.addEventListener('pointerenter', onPointerEnter);
 	node.addEventListener('pointermove', onPointerMove);
 	node.addEventListener('pointerleave', onPointerLeave);
+	window.addEventListener('scroll', invalidateRect, { capture: true, passive: true });
+	window.addEventListener('resize', invalidateRect, { passive: true });
 
 	return {
 		update(newParams: CursorGlowParams) {
@@ -82,8 +94,12 @@ export function cursorGlow(node: HTMLElement, params: CursorGlowParams = {}) {
 			}
 		},
 		destroy() {
+			node.removeEventListener('pointerenter', onPointerEnter);
 			node.removeEventListener('pointermove', onPointerMove);
 			node.removeEventListener('pointerleave', onPointerLeave);
+			window.removeEventListener('scroll', invalidateRect, true);
+			window.removeEventListener('resize', invalidateRect);
+			cachedRect = null;
 			node.style.removeProperty('--glow-x');
 			node.style.removeProperty('--glow-y');
 			if (overlay) {

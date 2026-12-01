@@ -2,6 +2,10 @@ import { expect, test } from '@playwright/test';
 
 import { openGallery } from './gallery.js';
 
+test.beforeEach(({}, testInfo) => {
+	test.skip(testInfo.project.name !== 'desktop', 'font preloads and theme store sync are viewport-independent');
+});
+
 test('runs the fixed Chromium and self-hosted Gallery fonts', async ({ browser, page }) => {
 	expect(browser.browserType().name()).toBe('chromium');
 

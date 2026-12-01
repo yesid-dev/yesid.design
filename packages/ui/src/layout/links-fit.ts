@@ -5,6 +5,8 @@
 // While the open menu folds the links away (`.nav-collapsed`, max-width 0) and while they grow back,
 // the pill is not at its real width, so measuring waits for that transition to end.
 
+import { observeSize } from '../internal/observe-size.js';
+
 /** The smallest gap kept between the pill and each side of the header. */
 const MIN_GAP = 4;
 const OVERFLOW = 'data-links-overflow';
@@ -19,22 +21,46 @@ export interface LinksFitParams {
 }
 
 function takeOut(element: HTMLElement, out: boolean): void {
-	element.style.position = out ? 'absolute' : '';
-	element.style.visibility = out ? 'hidden' : '';
-	element.style.pointerEvents = out ? 'none' : '';
+	const position = out ? 'absolute' : '';
+	const visibility = out ? 'hidden' : '';
+	const pointerEvents = out ? 'none' : '';
+	if (element.style.position !== position) element.style.position = position;
+	if (element.style.visibility !== visibility) element.style.visibility = visibility;
+	if (element.style.pointerEvents !== pointerEvents) element.style.pointerEvents = pointerEvents;
+}
+
+function measureWidth(element: HTMLElement): number {
+	return element.getBoundingClientRect().width || element.offsetWidth;
 }
 
 export function linksFit(pill: HTMLElement, params: LinksFitParams) {
 	let paused = params.paused;
 	let destroyed = false;
+	let lastNonLinksWidth = 0;
 	const document = pill.ownerDocument;
 	const root = pill.closest<HTMLElement>('[data-slot="site-header"]') ?? pill.parentElement!;
 	const parts = () => [...pill.querySelectorAll<HTMLElement>('.nav-links-part')];
 	const items = () => [...pill.querySelectorAll<HTMLElement>('.nav-links > [data-priority]')];
+	const stops = new Map<Element, () => void>();
+
+	function syncWatched(): void {
+		const next = new Set<Element>([root, ...pill.querySelectorAll<HTMLElement>(WATCHED)]);
+		for (const [element, stop] of stops) {
+			if (!next.has(element)) {
+				stop();
+				stops.delete(element);
+			}
+		}
+		for (const element of next) {
+			if (!stops.has(element)) {
+				stops.set(element, observeSize(element, measure));
+			}
+		}
+	}
 
 	function contentWidth(): number {
 		const style = getComputedStyle(root);
-		return root.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+		return root.clientWidth - (parseFloat(style.paddingLeft) || 0) - (parseFloat(style.paddingRight) || 0);
 	}
 
 	// True while a folding part is collapsed or still animating its max-width back.
@@ -48,37 +74,86 @@ export function linksFit(pill: HTMLElement, params: LinksFitParams) {
 
 	function measure(): void {
 		if (destroyed || paused || folding()) return;
-		for (const child of pill.querySelectorAll<HTMLElement>(WATCHED)) observer.observe(child);
-		// Start from every link the width tiers show, then drop whole tiers until the pill fits.
-		pill.removeAttribute(OVERFLOW);
-		for (const part of parts()) takeOut(part, false);
-		for (const item of items()) {
-			takeOut(item, false);
-			item.removeAttribute(DROPPED);
-		}
-		const width = contentWidth();
-		const fits = () => pill.getBoundingClientRect().width <= width - 2 * MIN_GAP;
-		if (fits()) return;
-		// Links the width tiers hide (display: none) have no width and stay as they are.
-		let shown = items().filter((item) => item.offsetWidth > 0);
-		for (const priority of ['3', '2']) {
-			const tier = shown.filter((item) => item.dataset.priority === priority);
-			if (!tier.length) continue;
-			for (const item of tier) {
-				takeOut(item, true);
-				item.setAttribute(DROPPED, '');
+		syncWatched();
+
+		// Batch all DOM reads before any writes so resize observation never triggers read-write-read reflows.
+		const maxWidth = contentWidth() - 2 * MIN_GAP;
+		const allParts = parts();
+		const allItems = items();
+		const row = pill.querySelector<HTMLElement>('.nav-links');
+		const gap = row ? parseFloat(getComputedStyle(row).columnGap) || 0 : 0;
+		const pillWidth = pill.getBoundingClientRect().width;
+		const wasOverflow = pill.hasAttribute(OVERFLOW);
+
+		// Links hidden by static container-query tiers (`display: none`) have zero width.
+		// Links previously taken out via `position: absolute` keep their real layout width.
+		const widths = new Map<HTMLElement, number>();
+		const visible: HTMLElement[] = [];
+		const currentlyInRow: HTMLElement[] = [];
+		for (const item of allItems) {
+			const width = measureWidth(item);
+			if (width <= 0) continue;
+			widths.set(item, width);
+			visible.push(item);
+			if (!wasOverflow && !item.hasAttribute(DROPPED)) {
+				currentlyInRow.push(item);
 			}
-			shown = shown.filter((item) => !tier.includes(item));
-			if (!shown.length || fits()) break;
 		}
-		if (shown.length && fits()) return;
-		pill.setAttribute(OVERFLOW, '');
-		for (const part of parts()) takeOut(part, true);
+
+		const rowWidthOf = (subset: readonly HTMLElement[]): number => {
+			if (!subset.length) return 0;
+			let total = 0;
+			for (const item of subset) total += widths.get(item)!;
+			return total + (subset.length - 1) * gap;
+		};
+
+		let baseWithDivider: number;
+		if (!wasOverflow) {
+			baseWithDivider = pillWidth - rowWidthOf(currentlyInRow);
+			lastNonLinksWidth = baseWithDivider;
+		} else {
+			let dividerWidth = 0;
+			for (const part of allParts) {
+				if (part === row) continue;
+				const style = getComputedStyle(part);
+				if (style.display === 'none') continue;
+				dividerWidth += measureWidth(part) + (parseFloat(style.marginLeft) || 0) + (parseFloat(style.marginRight) || 0);
+			}
+			baseWithDivider = dividerWidth > 0 ? pillWidth + dividerWidth : Math.max(pillWidth, lastNonLinksWidth);
+		}
+
+		let kept = visible;
+		const dropped = new Set<HTMLElement>();
+		if (baseWithDivider + rowWidthOf(kept) > maxWidth) {
+			for (const priority of ['3', '2']) {
+				const tier = kept.filter((item) => item.dataset.priority === priority);
+				if (!tier.length) continue;
+				for (const item of tier) dropped.add(item);
+				kept = kept.filter((item) => item.dataset.priority !== priority);
+				if (!kept.length || baseWithDivider + rowWidthOf(kept) <= maxWidth) break;
+			}
+		}
+
+		const overflow = visible.length > 0
+			? (!kept.length || baseWithDivider + rowWidthOf(kept) > maxWidth)
+			: baseWithDivider > maxWidth;
+
+		// Single write pass applying only changed attributes and inline styles.
+		if (overflow !== wasOverflow) {
+			pill.toggleAttribute(OVERFLOW, overflow);
+		}
+		for (const part of allParts) takeOut(part, overflow);
+		for (const item of allItems) {
+			const shouldDrop = dropped.has(item);
+			takeOut(item, shouldDrop);
+			if (item.hasAttribute(DROPPED) !== shouldDrop) {
+				item.toggleAttribute(DROPPED, shouldDrop);
+			}
+		}
 	}
 
 	// The first notification for the header measures once the pill is laid out.
-	const observer = new ResizeObserver(measure);
-	observer.observe(root);
+	syncWatched();
 	void document.fonts?.ready.then(measure);
 
 	// The links grow back after the menu closes; measure the expanded pill once they have.
@@ -101,7 +176,8 @@ export function linksFit(pill: HTMLElement, params: LinksFitParams) {
 		},
 		destroy() {
 			destroyed = true;
-			observer.disconnect();
+			for (const stop of stops.values()) stop();
+			stops.clear();
 			cancelAnimationFrame(frame);
 			pill.removeEventListener('transitionend', settled);
 			pill.removeEventListener('transitioncancel', settled);

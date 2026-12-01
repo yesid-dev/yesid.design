@@ -1,1 +1,1 @@
-export { default as Root, default as Card } from './card.svelte';
+export { default as Root, default as Card, type CardProps } from './card.svelte';

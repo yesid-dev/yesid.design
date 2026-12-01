@@ -35,8 +35,6 @@
 </script>
 
 <script lang="ts">
-	import { onMount } from 'svelte';
-	import { shouldAnimate } from '@yesid/motion/policy';
 	import StatusDot from './StatusDot.svelte';
 	import { cn } from '../cn/index.js';
 	import { Separator } from '../primitives/separator/index.js';
@@ -54,9 +52,6 @@
 		class: className,
 		...rest
 	}: TerminalPanelProps = $props();
-
-	let motionAllowed = $state(false);
-	onMount(() => { motionAllowed = shouldAnimate('motion-gated'); });
 </script>
 
 <div
@@ -67,7 +62,7 @@
 	<div class="terminal-titlebar">
 		<div class="terminal-titlebar-main">
 			{#if signal}
-				<StatusDot color={signal.color} label={signal.label} pulse={signal.live === true && motionAllowed} />
+				<StatusDot color={signal.color} label={signal.label} />
 			{/if}
 			<span class="terminal-title">{title}</span>
 			{#if tag}

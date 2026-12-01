@@ -1,6 +1,6 @@
 import { cleanup, render } from '@testing-library/svelte';
 import { afterEach, describe, expect, it } from 'vitest';
-import Button, { buttonVariants } from './button.svelte';
+import Button from './button.svelte';
 
 afterEach(() => cleanup());
 
@@ -20,9 +20,11 @@ describe('Button element contract', () => {
 	it.each(['default', 'conversion'] as const)(
 		'%s call-to-action sizes lift 1px on hover without a halo (owner ruling, 15 November 2026)', (variant) => {
 			for (const size of ['cta-sm', 'cta', 'cta-lg'] as const) {
-				const classes = buttonVariants({ variant, size }).split(/\s+/);
+				const { container, unmount } = render(Button, { props: { variant, size } });
+				const classes = (container.firstElementChild?.className ?? '').split(/\s+/);
 				expect(classes).toContain('hover:-translate-y-px');
 				expect(classes.filter((name) => /^(?:[\w-]+:)*hover:.*(?:shadow|drop-shadow|glow)/.test(name))).toEqual([]);
+				unmount();
 			}
 		},
 	);

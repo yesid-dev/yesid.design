@@ -1,30 +1,11 @@
 <script lang="ts" module>
-	import { tv, type VariantProps } from 'tailwind-variants';
-	import { twMergeConfig } from '../../cn/index.js';
+	export type SheetSide = 'right' | 'bottom' | 'center';
 
-	const shortMotion = 'transition-none ease-(--ease-out) data-[state=closed]:duration-(--duration-fast) data-[state=open]:duration-(--duration-normal) data-[state=open]:fade-in-0 data-[state=closed]:fade-out-0';
-
-	export const sheetVariants = tv(
-		{
-			base: 'bg-popover text-popover-foreground shadow-sheet fixed flex flex-col gap-4 transition ease-in-out data-[state=closed]:duration-300 data-[state=open]:duration-500 motion-safe:data-[state=open]:animate-in motion-safe:data-[state=closed]:animate-out motion-reduce:transition-none',
-			variants: {
-				side: {
-					right:
-						'data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right inset-y-0 right-0 h-full w-3/4 max-w-sm border-l border-border',
-					bottom:
-						'data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom inset-x-0 bottom-0 max-h-[90svh] w-full rounded-t-xl border-t border-border',
-					center: `sheet-center inset-0 m-auto h-fit max-h-[min(80dvh,44rem)] w-[min(var(--sheet-center-width,40rem),calc(100vw-2rem))] overflow-hidden rounded-lg border border-border bg-card text-card-foreground shadow-[0_4px_12px_rgb(0_0_0_/_0.15)] data-[state=closed]:slide-out-to-bottom-[8px] data-[state=open]:slide-in-from-bottom-[8px] ${shortMotion}`,
-				},
-			},
-			defaultVariants: {
-				// Bottom drawer is the mobile-first default.
-				side: 'bottom',
-			},
-		},
-		{ twMergeConfig: { extend: { theme: { ...twMergeConfig.extend.theme, shadow: ['sheet'] } } } },
-	);
-
-	export type SheetSide = VariantProps<typeof sheetVariants>['side'];
+	const sheetSideClass: Record<SheetSide, string> = {
+		right: 'sheet-right',
+		bottom: 'sheet-bottom',
+		center: 'sheet-center',
+	};
 </script>
 
 <script lang="ts">
@@ -32,7 +13,7 @@
 	import XIcon from '@lucide/svelte/icons/x';
 	import type { Snippet } from 'svelte';
 	import SheetOverlay from './sheet-overlay.svelte';
-	import { cssHeight, validateDetents, type SheetDetent } from './detents.js';
+	import { cssHeight, detentKeyNext, validateDetents, type SheetDetent } from './detents.js';
 	import { sheetDrag } from './drag.js';
 	import {
 		cn,
@@ -51,7 +32,7 @@
 		| {
 			detents?: undefined;
 			handleLabel?: never;
-			side?: SheetSide | { base: NonNullable<SheetSide>; md: NonNullable<SheetSide> };
+			side?: SheetSide | { base: SheetSide; md: SheetSide };
 		}
 	) & (
 		| { showCloseButton?: boolean; closeLabel: string }
@@ -79,9 +60,8 @@
 	const active = $derived(detents?.[index]);
 	const responsiveSide = $derived(typeof side === 'object' ? side : undefined);
 	const contentClasses = $derived(cn(
-		side && typeof side === 'object'
-			? 'fixed flex flex-col gap-4 transition-none motion-safe:data-[state=open]:animate-in motion-safe:data-[state=closed]:animate-out motion-reduce:transition-none'
-			: sheetVariants({ side }),
+		'fixed flex flex-col gap-4 transition-none motion-safe:data-[state=open]:animate-in motion-safe:data-[state=closed]:animate-out motion-reduce:transition-none',
+		typeof side === 'string' && sheetSideClass[side],
 		'z-[calc(var(--z-index-sheet)+1)]',
 		showCloseButton && '[&_[data-slot=sheet-header]]:pr-12',
 		detents && 'max-h-dvh gap-0 overflow-hidden',
@@ -101,15 +81,8 @@
 	}
 	function handleKey(e: KeyboardEvent) {
 		if (!detents) return;
-		let next: number;
-		switch (e.key) {
-			case 'ArrowUp': case 'ArrowRight': case 'PageUp': next = Math.min(index + 1, detents.length - 1); break;
-			case 'ArrowDown': case 'ArrowLeft': case 'PageDown': next = Math.max(index - 1, 0); break;
-			case 'Home': next = 0; break;
-			case 'End': next = detents.length - 1; break;
-			case 'Enter': case ' ': next = (index + 1) % detents.length; break;
-			default: return;
-		}
+		const next = detentKeyNext(e.key, index, detents.length);
+		if (next === null) return;
 		e.preventDefault();
 		change(next);
 	}

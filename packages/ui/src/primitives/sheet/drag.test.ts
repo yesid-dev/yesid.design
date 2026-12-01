@@ -176,3 +176,38 @@ it('commits arbitrary height on slow release and snaps to detent on fast flick w
 		if (innerHeight) Object.defineProperty(window, 'innerHeight', innerHeight);
 	}
 });
+
+it('attaches window pointer listeners only during an active pointer interaction and cleans up on end or destroy', () => {
+	const add = vi.spyOn(window, 'addEventListener');
+	const remove = vi.spyOn(window, 'removeEventListener');
+	try {
+		const { handle } = mount();
+		expect(add.mock.calls.filter(([type]) => type.startsWith('pointer'))).toHaveLength(0);
+
+		// A short tap attaches on pointerdown and detaches on pointerup even below the drag threshold.
+		handle.dispatchEvent(pointer('pointerdown', 600, 0));
+		expect(add.mock.calls.filter(([type]) => type.startsWith('pointer')).map(([type]) => type)).toEqual([
+			'pointermove',
+			'pointerup',
+			'pointercancel',
+		]);
+		window.dispatchEvent(pointer('pointerup', 601, 50));
+		expect(remove.mock.calls.filter(([type]) => type.startsWith('pointer')).map(([type]) => type)).toEqual([
+			'pointermove',
+			'pointerup',
+			'pointercancel',
+		]);
+
+		// Destroying mid-drag detaches the active window listeners.
+		add.mockClear();
+		remove.mockClear();
+		handle.dispatchEvent(pointer('pointerdown', 600, 100));
+		expect(add.mock.calls.filter(([type]) => type.startsWith('pointer'))).toHaveLength(3);
+		teardown?.();
+		teardown = undefined;
+		expect(remove.mock.calls.filter(([type]) => type.startsWith('pointer'))).toHaveLength(3);
+	} finally {
+		add.mockRestore();
+		remove.mockRestore();
+	}
+});

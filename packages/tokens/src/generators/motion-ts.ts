@@ -1,7 +1,7 @@
 import type { TokenTree } from '../types.ts';
 import { isPrimitive } from '../parse.ts';
 
-const HEADER = `// GENERATED FROM packages/tokens/tokens.json — DO NOT EDIT
+const HEADER = `// GENERATED FROM packages/tokens/tokens.json - DO NOT EDIT
 // Mirror of motion tokens for JS consumers (GSAP, Svelte actions) that need
 // these values at compute time without paying for getComputedStyle().
 // Repository artifact tests keep this in sync with the package-owned CSS.

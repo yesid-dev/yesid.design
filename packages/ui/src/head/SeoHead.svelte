@@ -44,7 +44,7 @@
 
 <script lang="ts">
 	import { serializeJsonLd } from '@yesid/seo-kit/jsonld';
-	import tokens from '@yesid/tokens/tokens.json';
+	import { DARK_BACKGROUND } from '@yesid/tokens/surface';
 
 	let {
 		title,
@@ -60,7 +60,7 @@
 		noIndex = false,
 		twitter = {},
 		author,
-		themeColor = tokens.color.dark.background.$value,
+		themeColor = DARK_BACKGROUND,
 		jsonLd = [],
 	}: SeoHeadProps = $props();
 	const descriptionText = $derived(typeof description === 'string' ? description : description.description);

@@ -171,7 +171,7 @@ describe('motion/utils/globalRipple', () => {
 
 	it('returns a no-op disposer during SSR', () => {
 		const originalWindow = globalThis.window;
-		// @ts-expect-error — simulating SSR
+		// @ts-expect-error simulating SSR
 		delete globalThis.window;
 
 		try {

@@ -12,6 +12,27 @@
 		canClear?: boolean;
 	}
 
+	const pluralRulesCache = new Map<string, Intl.PluralRules>();
+	const numberFormatCache = new Map<string, Intl.NumberFormat>();
+
+	function getPluralRules(locale: string): Intl.PluralRules {
+		let rules = pluralRulesCache.get(locale);
+		if (!rules) {
+			rules = new Intl.PluralRules(locale);
+			pluralRulesCache.set(locale, rules);
+		}
+		return rules;
+	}
+
+	function getNumberFormat(locale: string): Intl.NumberFormat {
+		let format = numberFormatCache.get(locale);
+		if (!format) {
+			format = new Intl.NumberFormat(locale);
+			numberFormatCache.set(locale, format);
+		}
+		return format;
+	}
+
 	/**
 	 * The count in words, as FilterSummary shows it: `countLabel`'s singular or plural template for
 	 * `locale`'s plural rule, with `{count}` formatted by `Intl.NumberFormat(locale)`. Pass it to
@@ -22,10 +43,10 @@
 		countLabel: { singular: string; plural: string },
 		locale: string,
 	): string {
-		const singular = new Intl.PluralRules(locale).select(count) === 'one';
+		const singular = getPluralRules(locale).select(count) === 'one';
 		return (singular ? countLabel.singular : countLabel.plural).replace(
 			'{count}',
-			new Intl.NumberFormat(locale).format(count),
+			getNumberFormat(locale).format(count),
 		);
 	}
 </script>

@@ -3,10 +3,18 @@ import { FRAME_RAIL_MIN_REM } from '../layout/frame-rail-layout.js';
 import { footerBalanceBootSource } from './footer-balance-source.js';
 import { hasBulkSectionsInHtml } from './section-eligibility.js';
 
+function minifyBootScript(source: string): string {
+	return source
+		.split('\n')
+		.map((line) => line.trim())
+		.filter((line) => line && !line.startsWith('//'))
+		.join(' ');
+}
+
 /** Runs before first paint to apply theme, AppFrame rail layout and section geometry.
  * `boot.json` holds this text's CSP hash; edit both together.
  */
-export const themeBootScript = `(() => {
+export const themeBootScript = minifyBootScript(`(() => {
 	const root = document.documentElement;
 	let theme = null;
 	try { theme = localStorage.getItem('theme'); } catch {}
@@ -15,9 +23,11 @@ export const themeBootScript = `(() => {
 		const rem = parseFloat(getComputedStyle(root).fontSize);
 		if (rem > 0) root.dataset.appFrameRails = innerWidth >= ${FRAME_RAIL_MIN_REM} * rem ? 'paired' : 'compact';
 	};
-	${footerBalanceBootSource}
 	let discoverFooters = () => {};
-	try { discoverFooters = bootFooterBalance(root); } catch {}
+	if (document.currentScript?.hasAttribute('data-balanced-footers')) {
+		${footerBalanceBootSource}
+		try { discoverFooters = bootFooterBalance(root); } catch {}
+	}
 	// The boot script runs before the head stylesheets. Measure in the first rendering frame.
 	requestAnimationFrame(() => {
 		measureAppFrameRails();
@@ -26,7 +36,6 @@ export const themeBootScript = `(() => {
 	addEventListener('resize', () => {
 		if (document.querySelector('[data-slot="app-frame"]:not([data-rail-layout])')) measureAppFrameRails();
 	});
-	root.dataset.sectionsBoot = '';
 	const cards = '.section-card:not([data-section-ready])';
 	const controls = '[data-sections-control]:not([data-sections-ready])';
 	const serverAvailable = document.currentScript?.hasAttribute('data-sections-available');
@@ -144,34 +153,40 @@ export const themeBootScript = `(() => {
 			finishIfReady();
 		} catch { recover(); }
 	};
-	try {
-		root.toggleAttribute('data-sections-available', !!serverAvailable);
-		addEventListener('error', onError, true);
-		addEventListener('unhandledrejection', recover);
-		document.addEventListener('readystatechange', refresh);
-		document.addEventListener('${SECTIONS_READY_EVENT}', refresh);
-		timer = setTimeout(recover, 5000);
-		addEventListener('storage', event => {
-			if (event.key !== '${SECTIONS_CHOICE_KEY}' && event.key !== null) return;
-			readChoice();
-			if (!finished) refresh();
-		});
+	readChoice();
+	addEventListener('storage', event => {
+		if (event.key !== '${SECTIONS_CHOICE_KEY}' && event.key !== null) return;
 		readChoice();
-		const relevant = node => node.nodeType === 1 && (node.matches('.section-card, [data-sections-control]') || node.querySelector('.section-card, [data-sections-control]'));
-		observer = new MutationObserver(records => {
-			try {
-				if (document.readyState === 'loading' || records.some(record => record.type === 'attributes' || [...record.addedNodes, ...record.removedNodes].some(relevant))) refresh();
-			} catch { recover(); }
-		});
-		observer.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-section-ready', 'data-sections-ready'] });
-		refresh();
-	} catch { recover(); }
+		if (!finished) refresh();
+	});
+	root.toggleAttribute('data-sections-available', !!serverAvailable);
+	const hasSectionCard = !!document.querySelector(cards + ', ' + controls);
+	if (serverAvailable || hasSectionCard) {
+		try {
+			addEventListener('error', onError, true);
+			addEventListener('unhandledrejection', recover);
+			document.addEventListener('readystatechange', refresh);
+			document.addEventListener('${SECTIONS_READY_EVENT}', refresh);
+			timer = setTimeout(recover, 5000);
+			const relevant = node => node.nodeType === 1 && (node.matches('.section-card, [data-sections-control]') || node.querySelector('.section-card, [data-sections-control]'));
+			observer = new MutationObserver(records => {
+				try {
+					if (document.readyState === 'loading' || records.some(record => record.type === 'attributes' || [...record.addedNodes, ...record.removedNodes].some(relevant))) refresh();
+				} catch { recover(); }
+			});
+			observer.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-section-ready', 'data-sections-ready'] });
+			refresh();
+		} catch { recover(); }
+	} else {
+		finished = true;
+	}
 	addEventListener('pagereveal', event => event.viewTransition?.ready.catch(() => {}));
-})();`;
+})();`);
 
 /** Replaces `%yesid.themeBoot%` in app.html with the boot script; call it from `transformPageChunk`. */
 export function injectThemeBoot(html: string): string {
 	// SSR eligibility lets the first card use its final geometry even while later HTML is parsing.
 	const eligibility = hasBulkSectionsInHtml(html) ? ' data-sections-available' : '';
-	return html.replace('%yesid.themeBoot%', () => `<script${eligibility}>${themeBootScript}</script>`);
+	const balancedFooters = html.includes('data-balanced-blocks') ? ' data-balanced-footers' : '';
+	return html.replace('%yesid.themeBoot%', () => `<script${eligibility}${balancedFooters}>${themeBootScript}</script>`);
 }

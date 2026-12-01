@@ -1,12 +1,9 @@
 <script lang="ts" module>
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
+	import type { ChartTooltipRow } from './ChartTooltip.svelte';
 
-	export interface ChartDetailRow {
-		label: string;
-		value: string;
-		colorVar?: string;
-	}
+	export type ChartDetailRow = ChartTooltipRow;
 
 	export interface ChartDetailAction {
 		href: string;
@@ -238,13 +235,14 @@
 	}
 
 	function anchorElement(root: HTMLElement, index: number): Element {
-		return (
-			Array.from(root.querySelectorAll(`[data-chart-datum="${index}"]`)).find(
-				(node) => node.getClientRects().length > 0,
-			) ??
-			root.querySelectorAll(targets)[index] ??
-			root
-		);
+		const selector = `[data-chart-datum="${index}"]`;
+		const first = root.querySelector(selector);
+		if (first && first.getClientRects().length > 0) return first;
+		const matches = root.querySelectorAll(selector);
+		for (let i = 1; i < matches.length; i++) {
+			if (matches[i]!.getClientRects().length > 0) return matches[i]!;
+		}
+		return root.querySelectorAll(targets)[index] ?? root;
 	}
 
 	function showTooltip(root: HTMLElement, index: number, scroll = false): void {
@@ -448,6 +446,21 @@
 	});
 
 	$effect(() => {
+		if (active < 0) return;
+
+		function onKeyDown(event: KeyboardEvent): void {
+			if (event.key === 'Escape') hideTooltip();
+		}
+
+		window.addEventListener('keydown', onKeyDown);
+		document.addEventListener('scroll', handleDocumentScroll, true);
+		return () => {
+			window.removeEventListener('keydown', onKeyDown);
+			document.removeEventListener('scroll', handleDocumentScroll, true);
+		};
+	});
+
+	$effect(() => {
 		if (!pinnedReading || !pinnedPlaced || !pinnedSurface) return;
 		const element = pinnedSurface;
 		let canceled = false;
@@ -591,16 +604,6 @@
 		{@render breakdown(heading, heading ? headingId : undefined, meta, rows, action)}
 	</div>
 {/if}
-
-<svelte:window
-	onkeydown={(event) => {
-		if (event.key === 'Escape') {
-			hideTooltip();
-			if (pinnedReading) closePinned(true);
-		}
-	}}
-/>
-<svelte:document onscrollcapture={handleDocumentScroll} />
 
 <style>
 	.chart-details {

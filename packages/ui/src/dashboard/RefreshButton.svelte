@@ -30,8 +30,6 @@
 		onRefresh?: () => void | Promise<void>;
 		/** Invoked when the user dismisses the status bubble via Escape or outside pointer press. */
 		onDismissStatus?: () => void;
-		/** Locks the icon-only button to `--size-tap-min` square dimensions. */
-		fixedTapTarget?: boolean;
 		disabled?: boolean;
 		/** Optional visible content rendered beside the icon (for example a freshness stamp). */
 		children?: Snippet;
@@ -42,7 +40,7 @@
 <script lang="ts">
 	import RefreshCwIcon from '@lucide/svelte/icons/refresh-cw';
 	import { cn } from '../cn/index.js';
-	import { Button } from '../primitives/button/index.js';
+	import Button from '../primitives/button/button.svelte';
 
 	let {
 		labels,
@@ -52,7 +50,6 @@
 		showStatusBubble = true,
 		onRefresh,
 		onDismissStatus,
-		fixedTapTarget = false,
 		disabled = false,
 		children,
 		class: className,
@@ -91,22 +88,28 @@
 		}
 	}
 
-	function handleWindowKeydown(event: KeyboardEvent): void {
-		if (event.key === 'Escape') dismissStatus();
-	}
+	$effect(() => {
+		if (!visibleStatus) return;
 
-	function handleWindowPointerDown(event: PointerEvent): void {
-		if (!visibleStatus || !controlEl) return;
-		if (!(event.target instanceof Node) || !controlEl.contains(event.target)) {
-			dismissStatus();
+		function handleKeydown(event: KeyboardEvent): void {
+			if (event.key === 'Escape') dismissStatus();
 		}
-	}
-</script>
 
-<svelte:window
-	onkeydowncapture={handleWindowKeydown}
-	onpointerdowncapture={handleWindowPointerDown}
-/>
+		function handlePointerDown(event: PointerEvent): void {
+			if (!controlEl) return;
+			if (!(event.target instanceof Node) || !controlEl.contains(event.target)) {
+				dismissStatus();
+			}
+		}
+
+		window.addEventListener('keydown', handleKeydown, true);
+		window.addEventListener('pointerdown', handlePointerDown, true);
+		return () => {
+			window.removeEventListener('keydown', handleKeydown, true);
+			window.removeEventListener('pointerdown', handlePointerDown, true);
+		};
+	});
+</script>
 
 <div
 	bind:this={controlEl}
@@ -118,9 +121,6 @@
 		variant="ghost"
 		size={children ? 'sm' : 'icon-tap'}
 		class={children ? 'min-h-11 max-w-full gap-1.5 px-1.5' : undefined}
-		style={fixedTapTarget && !children
-			? 'width: var(--size-tap-min); height: var(--size-tap-min);'
-			: undefined}
 		aria-label={children ? undefined : currentLabel}
 		aria-busy={isRefreshing ? 'true' : undefined}
 		title={currentLabel}
@@ -173,17 +173,12 @@
 	}
 	@media (prefers-reduced-motion: no-preference) {
 		.refresh-icon--spin {
-			animation: dashboard-refresh-spin 0.8s linear infinite;
+			animation: spin 0.8s linear infinite;
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.refresh-icon--spin {
 			animation: none;
-		}
-	}
-	@keyframes dashboard-refresh-spin {
-		to {
-			transform: rotate(360deg);
 		}
 	}
 	.refresh-status-bubble {

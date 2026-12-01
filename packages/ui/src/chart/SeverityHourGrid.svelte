@@ -26,6 +26,7 @@
 </script>
 
 <script lang="ts">
+	import './severity-scale.css';
 	import { cn } from '../cn/index.js';
 	import { observeSize } from '../internal/observe-size.js';
 	import ChartDetails from './ChartDetails.svelte';
@@ -81,84 +82,9 @@
 </div>
 
 <style>
-	/* Maps HourGrid's neutral heatmap slots onto the ordered five-step severity scale.
-	   Matches severity-scale.css so the component works both standalone and with theme overrides. */
-	.severity-hour-grid {
-		--dataviz-heatmap-neutral-0: var(--chart-severity-0, var(--dataviz-heatmap-0));
-		--dataviz-heatmap-neutral-1: var(--chart-severity-1, var(--dataviz-heatmap-1));
-		--dataviz-heatmap-neutral-2: var(--chart-severity-2, var(--dataviz-heatmap-2));
-		--dataviz-heatmap-neutral-3: var(--chart-severity-3, var(--dataviz-heatmap-3));
-		--dataviz-heatmap-neutral-4: var(--chart-severity-4, var(--dataviz-heatmap-4));
-		--dataviz-heatmap-neutral-ink-0: var(
-			--chart-severity-ink-0,
-			var(--chart-severity-ink, var(--foreground))
-		);
-		--dataviz-heatmap-neutral-ink-1: var(
-			--chart-severity-ink-1,
-			var(--chart-severity-ink, var(--foreground))
-		);
-		--dataviz-heatmap-neutral-ink-2: var(
-			--chart-severity-ink-2,
-			var(--chart-severity-ink, var(--accent-foreground))
-		);
-		--dataviz-heatmap-neutral-ink-3: var(
-			--chart-severity-ink-3,
-			var(--chart-severity-ink, var(--accent-foreground))
-		);
-		--dataviz-heatmap-neutral-ink-4: var(
-			--chart-severity-ink-4,
-			var(--chart-severity-ink, var(--reflective))
-		);
-	}
-
-	.severity-hour-grid :global([data-slot='hour-grid'] [data-level]) {
-		border-color: var(--chart-severity-grid-edge, var(--border));
-	}
-
-	.severity-hour-grid :global([data-slot='hour-grid'] ul[role='list'] [data-level]) {
-		min-block-size: 1rem;
-	}
-
-	.severity-ramp {
-		--severity-stops:
-			var(--chart-severity-0, var(--dataviz-heatmap-0)),
-			var(--chart-severity-1, var(--dataviz-heatmap-1)),
-			var(--chart-severity-2, var(--dataviz-heatmap-2)),
-			var(--chart-severity-3, var(--dataviz-heatmap-3)),
-			var(--chart-severity-4, var(--dataviz-heatmap-4));
-		block-size: 0.375rem;
-		border-radius: var(--radius-sm);
-		background-image: linear-gradient(90deg, var(--severity-stops));
-	}
-
-	@supports (background-image: linear-gradient(90deg in oklab, transparent, currentColor)) {
-		.severity-ramp {
-			background-image: linear-gradient(90deg in oklab, var(--severity-stops));
-		}
-	}
-
 	.severity-scroll-cue {
 		margin-block: 0.5rem 0;
 		font-size: var(--text-small);
 		color: var(--muted-foreground);
-	}
-
-	@media (forced-colors: active) {
-		.severity-hour-grid {
-			--dataviz-heatmap-neutral-0: CanvasText;
-			--dataviz-heatmap-neutral-1: CanvasText;
-			--dataviz-heatmap-neutral-2: CanvasText;
-			--dataviz-heatmap-neutral-3: CanvasText;
-			--dataviz-heatmap-neutral-4: CanvasText;
-			--dataviz-heatmap-neutral-ink-0: Canvas;
-			--dataviz-heatmap-neutral-ink-1: Canvas;
-			--dataviz-heatmap-neutral-ink-2: Canvas;
-			--dataviz-heatmap-neutral-ink-3: Canvas;
-			--dataviz-heatmap-neutral-ink-4: Canvas;
-		}
-
-		.severity-ramp {
-			display: none;
-		}
 	}
 </style>

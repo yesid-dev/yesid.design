@@ -44,8 +44,8 @@
 			id: 'depot',
 			name: 'West Depot',
 			onTime: null,
-			direction: '—',
-			distance: '—',
+			direction: '-',
+			distance: '-',
 			reports: 0,
 			emptyNote: 'No reports in this period.',
 		},
@@ -172,7 +172,7 @@
 <svelte:head><title>Phone rows and scroll edges · yesid.design</title></svelte:head>
 
 {#snippet stationName(row: StationRow)}<a href="#phone-rows">{row.name}</a>{/snippet}
-{#snippet stationOnTime(row: StationRow)}{row.onTime === null ? '—' : `${row.onTime}%`}{/snippet}
+{#snippet stationOnTime(row: StationRow)}{row.onTime === null ? '-' : `${row.onTime}%`}{/snippet}
 {#snippet stationDirection(row: StationRow)}
 	{#if row.emptyNote}
 		{row.emptyNote}
@@ -291,7 +291,7 @@
 			label="Recent 14-day reporting grid"
 			columns={days}
 			rows={localizedGridRows}
-			scale={{ label: 'Late count', steps: ['0–4', '5–9', '10–14', '15–19', '20+'] }}
+			scale={{ label: 'Late count', steps: ['0-4', '5-9', '10-14', '15-19', '20+'] }}
 			stateLabels={{ few: 'Few', none: 'None', unmeasured: 'Unmeasured' }}
 			initialScroll="end"
 		/>

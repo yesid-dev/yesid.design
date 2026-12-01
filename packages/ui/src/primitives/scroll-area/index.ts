@@ -1,5 +1,5 @@
 import Scrollbar from './scroll-area-scrollbar.svelte';
-import Root from './scroll-area.svelte';
+import Root, { type ScrollAreaProps } from './scroll-area.svelte';
 
 export {
 	Root,
@@ -7,4 +7,5 @@ export {
 	//
 	Root as ScrollArea,
 	Scrollbar as ScrollAreaScrollbar,
+	type ScrollAreaProps,
 };

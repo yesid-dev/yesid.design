@@ -1,15 +1,15 @@
-// tv()-only-in-ui gate — MINTED HERE (2026-07-02). No such test existed in
-// yesid.dev @ 2bdb611d or in transit; both repos held it as a review-enforced
-// convention (tv() imports appear only under src/lib/components/ui/*: yesid —
-// badge, button, tabs-list, toggle; transit — 7 files, all under ui/). This
-// gate codifies the observed convention; it makes NO byte-equivalence claim.
-//
-// Rule: a VALUE import from 'tailwind-variants' (i.e. anything that can call
-// tv()) is only legal inside the configured uiRoot(s). Type-only imports
-// (`import type { VariantProps } ...`) are allowed anywhere.
+// tv()-only-in-ui gate engine: value imports from 'tailwind-variants' are permitted
+// only inside configured uiRoots. Type-only imports (`import type { ... }`) are
+// allowed anywhere.
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { isPathWithin, relativePathFromRoot, walkFiltered } from './walk.js';
+import {
+	entriesFromSnapshot,
+	isPathWithin,
+	relativePathFromRoot,
+	walkFiltered,
+	type FileSnapshot,
+} from './walk.js';
 import { blankComments } from './comments.js';
 
 export interface TvOnlyInUiConfig {
@@ -18,6 +18,8 @@ export interface TvOnlyInUiConfig {
 	/** Roots (absolute) under which tailwind-variants value imports are legal. */
 	uiRoots: readonly string[];
 	extensions?: readonly string[];
+	/** Optional pre-scanned text snapshot to reuse across engines instead of walking `root`. */
+	snapshot?: FileSnapshot;
 }
 
 // Matches any import statement from 'tailwind-variants' that is NOT type-only.
@@ -34,13 +36,14 @@ export function tvOnlyInUiViolations(config: TvOnlyInUiConfig): TvGateResult {
 	const extensions = config.extensions ?? ['.svelte', '.ts'];
 	const rootAbs = resolve(config.root);
 	const uiRoots = config.uiRoots.map((r) => resolve(r));
-	const files = walkFiltered(rootAbs, {
-		extensions,
-		exclude: (p) => /\.(test|spec)\.ts$/.test(p) || uiRoots.some((ui) => isPathWithin(ui, p)),
-	});
+	const exclude = (p: string) =>
+		/\.(test|spec)\.ts$/.test(p) || uiRoots.some((ui) => isPathWithin(ui, p));
+	const fileEntries: Array<[string, string | null]> = config.snapshot
+		? entriesFromSnapshot(rootAbs, config.snapshot, { extensions, exclude })
+		: walkFiltered(rootAbs, { extensions, exclude }).map((file) => [file, null]);
 	const violations: string[] = [];
-	for (const file of files) {
-		const scanned = blankComments(readFileSync(file, 'utf-8'));
+	for (const [file, cachedSource] of fileEntries) {
+		const scanned = blankComments(cachedSource ?? readFileSync(file, 'utf-8'));
 		const matches = scanned.match(TV_VALUE_IMPORT);
 		if (!matches) continue;
 		for (const m of matches) {
@@ -49,5 +52,5 @@ export function tvOnlyInUiViolations(config: TvOnlyInUiConfig): TvGateResult {
 			);
 		}
 	}
-	return { fileCount: files.length, violations };
+	return { fileCount: fileEntries.length, violations };
 }

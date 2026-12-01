@@ -1,6 +1,10 @@
 import { expect, test } from '@playwright/test';
 import { expectAccessible, expectNoHorizontalOverflow } from '@yesid/config/playwright';
 
+test.beforeEach(({}, testInfo) => {
+	test.skip(testInfo.project.name !== 'desktop', 'tests set explicit phone and desktop viewports');
+});
+
 test('localized record data stays readable at 200% text and preserves missing observations', async ({ page }) => {
 	await page.setViewportSize({ width: 320, height: 900 });
 	await page.goto('/record-parts');

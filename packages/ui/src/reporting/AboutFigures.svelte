@@ -51,8 +51,8 @@
 
 <script lang="ts">
 	import { cn } from '../cn/index.js';
-	import { DashboardGrid } from '../layout/index.js';
-	import { Skeleton } from '../primitives/skeleton/index.js';
+	import DashboardGrid from '../layout/DashboardGrid.svelte';
+	import Skeleton from '../primitives/skeleton/skeleton.svelte';
 	import ReportCard from './ReportCard.svelte';
 
 	let {
@@ -72,9 +72,6 @@
 			({ text, link, links, waitingLines }) =>
 				Boolean(text || link || links?.length || waitingLines),
 		),
-	);
-	const hasLinks = $derived(
-		interactive || visibleFields.some(({ link, links }) => Boolean(link || links?.length)),
 	);
 	const minTile = $derived(layout === 'rail' ? '100%' : 'max(17rem, 30%)');
 	const gridStyle = $derived(
@@ -99,7 +96,7 @@
 		class={layout === 'rail' ? 'sm:px-4' : undefined}
 		{compactPrint}
 		{edge}
-		interactive={hasLinks}
+		{interactive}
 	>
 		<DashboardGrid gutter={false} {minTile} style={gridStyle}>
 			{#each visibleFields as field (field.key)}

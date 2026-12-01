@@ -1,4 +1,4 @@
-// pressBounce — Svelte action for tactile tap-press feedback on touch devices.
+// pressBounce: Svelte action for tactile tap-press feedback on touch devices.
 // Layer 2 of the two-layer tactile-feedback system.
 //
 // Gated by:
@@ -12,32 +12,44 @@
 // Layer 1 is the optional @yesid/motion/tap-feedback.css public import and
 // remains copyable from packages/motion/tap-feedback.css.
 
-import { gsap } from '../utils/gsap';
 import { shouldAnimate } from '../policy.js';
-import { durationSec } from '../tokens';
+import { duration, ease } from '../tokens';
 
 type ActionReturn = { destroy(): void };
 
 export function pressBounce(node: HTMLElement): ActionReturn {
-	if (!shouldAnimate('safe-always', 'touch-only')) {
+	if (!shouldAnimate('safe-always', 'touch-only') || typeof node.animate !== 'function') {
 		return { destroy() {} };
 	}
 
+	let activeAnimation: Animation | null = null;
+
+	const cancelActive = () => {
+		if (!activeAnimation) return;
+		activeAnimation.cancel();
+		activeAnimation = null;
+	};
+
+	const runAnimation = (keyframes: Keyframe[], options: KeyframeAnimationOptions) => {
+		cancelActive();
+		const animation = node.animate(keyframes, options);
+		// Canceling an active WAAPI animation rejects its `finished` promise with AbortError.
+		animation.finished?.catch(() => {});
+		activeAnimation = animation;
+	};
+
 	const onDown = () => {
-		gsap.killTweensOf(node);
-		gsap.to(node, {
-			scale: 0.94,
-			duration: durationSec('instant'),
-			ease: 'power2.out',
+		runAnimation([{ transform: 'scale(1)' }, { transform: 'scale(0.94)' }], {
+			duration: duration.instant,
+			easing: ease.out,
+			fill: 'forwards',
 		});
 	};
 
 	const onUp = () => {
-		gsap.killTweensOf(node);
-		gsap.to(node, {
-			scale: 1,
-			duration: durationSec('fast'),
-			ease: 'back.out(2)', // bounce overshoot
+		runAnimation([{ transform: 'scale(0.94)' }, { transform: 'scale(1)' }], {
+			duration: duration.fast,
+			easing: ease.bounce,
 		});
 	};
 
@@ -50,7 +62,7 @@ export function pressBounce(node: HTMLElement): ActionReturn {
 			node.removeEventListener('pointerdown', onDown);
 			node.removeEventListener('pointerup', onUp);
 			node.removeEventListener('pointercancel', onUp);
-			gsap.killTweensOf(node);
+			cancelActive();
 		},
 	};
 }

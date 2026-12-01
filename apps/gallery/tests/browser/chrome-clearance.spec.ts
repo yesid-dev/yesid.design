@@ -1,16 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openRoute, overlaps } from './gallery.js';
 
-type Box = { x: number; y: number; width: number; height: number };
-const overlaps = (a: Box, b: Box) =>
-	a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+test.beforeEach(({}, testInfo) => {
+	test.skip(testInfo.project.name !== 'desktop', 'tests set their own viewports and themes');
+});
 
 async function open(page: Page, theme = 'dark', width = 390): Promise<void> {
-	await page.setViewportSize({ width, height: 844 });
-	await page.addInitScript((value) => localStorage.setItem('theme', value), theme);
-	await page.goto('/chrome-clearance');
-	await expect(page.locator('html')).toHaveAttribute('data-gallery-ready', 'true');
+	await openRoute(page, '/chrome-clearance', { theme, width, height: 844 });
 	await expect(page.locator('html')).toHaveClass(/chrome-clearance/);
-	await page.evaluate(() => document.fonts.ready);
 }
 
 const tocPill = (page: Page) => page.locator('[data-testid="toc-pill"] .toc-pill');

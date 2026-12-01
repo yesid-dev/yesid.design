@@ -38,7 +38,7 @@
 	}
 </script>
 
-<svelte:head><title>yesid.design — data table fonts</title></svelte:head>
+<svelte:head><title>yesid.design - data table fonts</title></svelte:head>
 
 {#snippet lineCell(row: Row)}{row.line}{/snippet}
 {#snippet codeCell(row: Row)}{row.code}{/snippet}

@@ -2,14 +2,12 @@
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import {
-		BlueprintShell,
 		FilterGroup,
 		FilterSection,
 		FilterSummary,
 		SearchInput,
 		filterCountText,
 	} from '@yesid/ui/brand';
-	import { BlueprintBridge, BlueprintSignal } from '@yesid/ui/blueprints';
 	import { ListingFrame } from '@yesid/ui/layout';
 	import { blueprintScrub } from '@yesid/motion/utils/blueprintScrub';
 
@@ -55,16 +53,8 @@
 </script>
 
 <svelte:head>
-	<title>yesid.design — listing frame</title>
+	<title>yesid.design - listing frame</title>
 </svelte:head>
-
-{#snippet hero()}
-	<BlueprintBridge class="size-full" />
-{/snippet}
-
-{#snippet details()}
-	<BlueprintSignal class="edge-detail" style="top:0;right:8%;width:10%;height:58%;" />
-{/snippet}
 
 {#snippet totals()}
 	<dl aria-label="Totaux du catalogue" class="grid grid-cols-2 gap-4 text-small">
@@ -80,7 +70,18 @@
 {/snippet}
 
 {#snippet blueprint()}
-	<BlueprintShell {hero} {details} labels={['GRID 02', 'AXIS 17', 'REV 04']} />
+	<div class="blueprint-bg" aria-hidden="true">
+		<div class="hero-svg">
+			<svg class="size-full" viewBox="0 0 200 100" fill="none" stroke="currentColor" stroke-width="1.5">
+				<path d="M 10 80 L 100 20 L 190 80" />
+			</svg>
+		</div>
+		<div class="edge-details">
+			<svg class="edge-detail" style="position:absolute;top:0;right:8%;width:10%;height:58%;" viewBox="0 0 40 80" fill="none" stroke="currentColor" stroke-width="1.5">
+				<path d="M 20 5 L 20 75" />
+			</svg>
+		</div>
+	</div>
 {/snippet}
 
 <div class="contents" lang={spanish ? 'es' : 'fr'}>

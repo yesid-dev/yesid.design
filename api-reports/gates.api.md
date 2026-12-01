@@ -33,6 +33,7 @@ interface BrandHexConfig {
     extensions?: readonly string[];
     hexes: readonly string[];
     root: string;
+    snapshot?: FileSnapshot;
 }
 
 // @public (undocumented)
@@ -49,6 +50,17 @@ function buildBrandHexPattern(hexes: readonly string[]): RegExp;
 
 // @public (undocumented)
 function buildFillPatterns(affordanceTokens: readonly string[]): RegExp[];
+
+// @public
+function collectTextFiles(dir: string, options: CollectTextFilesOptions): Map<string, string>;
+
+// @public (undocumented)
+interface CollectTextFilesOptions {
+    // (undocumented)
+    exclude?: (absPath: string) => boolean;
+    // (undocumented)
+    extensions: readonly string[];
+}
 
 // @public (undocumented)
 interface ConsolidationCheckConfig {
@@ -97,6 +109,9 @@ const DEFAULT_AFFORDANCE_TOKENS: readonly ["primary", "success", "destructive", 
 // @public
 const DEFAULT_ALLOW_MARKERS: readonly ["dataviz-allow: interactive"];
 
+// @public
+type FileSnapshot = ReadonlyMap<string, string>;
+
 // @public (undocumented)
 interface ForbiddenHit {
     hits: string[];
@@ -118,6 +133,9 @@ declare namespace Index {
     export {
         walk,
         walkFiltered,
+        collectTextFiles,
+        FileSnapshot,
+        CollectTextFilesOptions,
         blankComments,
         numbered,
         styleRegressionViolations,
@@ -232,6 +250,7 @@ interface StyleRegressionConfig {
     // (undocumented)
     forbidden: readonly ForbiddenPattern[];
     root: string;
+    snapshot?: FileSnapshot;
 }
 
 // @public
@@ -252,6 +271,7 @@ interface TvOnlyInUiConfig {
     // (undocumented)
     extensions?: readonly string[];
     root: string;
+    snapshot?: FileSnapshot;
     uiRoots: readonly string[];
 }
 
@@ -265,6 +285,7 @@ const UI_CONSOLIDATION_FORBIDDEN: readonly ForbiddenPattern[];
 interface UiConsolidationConfig extends ConsolidationCheckConfig {
     extensions?: readonly string[];
     root: string;
+    snapshot?: FileSnapshot;
 }
 
 // @public

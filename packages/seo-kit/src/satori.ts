@@ -1,4 +1,4 @@
-import satori from 'satori';
+import type satori from 'satori';
 
 export type SatoriTree = Parameters<typeof satori>[0];
 export type SatoriRenderOptions = Parameters<typeof satori>[1];
@@ -11,6 +11,7 @@ export async function renderSatoriPng<Bytes extends Uint8Array = Uint8Array>(
 	options: SatoriRenderOptions,
 	rasterize: SvgRasterizer<Bytes>,
 ): Promise<Bytes> {
-	const svg = await satori(tree as SatoriTree, options);
+	const { default: renderSvg } = await import('satori');
+	const svg = await renderSvg(tree as SatoriTree, options);
 	return await rasterize(svg);
 }

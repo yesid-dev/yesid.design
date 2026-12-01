@@ -1,13 +1,13 @@
-// GSAP registration. ScrollTrigger and SplitText load eagerly (wordmarkHover runs
-// `new SplitText(...)` synchronously at mount); every other plugin loads lazily
-// through its load*() function, so apps that never call one don't bundle it.
+// GSAP registration. ScrollTrigger and SplitText load eagerly through this
+// module; actions that only need SplitText import it directly so ScrollTrigger
+// is not pulled in unnecessarily. Every other plugin loads lazily through its
+// load*() function, so apps that never call one don't bundle it.
 
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { SplitText } from 'gsap/SplitText';
+import { ensureSplitTextRegistered, SplitText } from './splitText.js';
 
 let configured = false;
-const loadedPlugins = new Set<string>();
 
 /**
  * Register ScrollTrigger and ignore viewport height changes under 25% (the mobile
@@ -21,12 +21,7 @@ export function initScrollTriggerConfig(): void {
 	configured = true;
 }
 
-/** Register SplitText synchronously, for actions that split text at mount. Idempotent. */
-export function ensureSplitTextRegistered(): void {
-	if (loadedPlugins.has('SplitText')) return;
-	gsap.registerPlugin(SplitText);
-	loadedPlugins.add('SplitText');
-}
+export { ensureSplitTextRegistered };
 
 const pendingPlugins = new Map<string, Promise<void>>();
 

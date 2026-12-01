@@ -21,7 +21,7 @@ describe('isTouchDevice', () => {
 
 	it('returns false when window is undefined', () => {
 		const originalWindow = globalThis.window;
-		// @ts-expect-error — simulating SSR
+		// @ts-expect-error simulating SSR
 		delete globalThis.window;
 		expect(isTouchDevice()).toBe(false);
 		globalThis.window = originalWindow;
@@ -56,7 +56,7 @@ describe('isViewportAtMost', () => {
 
 	it('returns false when window is undefined (SSR)', () => {
 		const originalWindow = globalThis.window;
-		// @ts-expect-error — simulating SSR
+		// @ts-expect-error simulating SSR
 		delete globalThis.window;
 		expect(isViewportAtMost(767)).toBe(false);
 		globalThis.window = originalWindow;

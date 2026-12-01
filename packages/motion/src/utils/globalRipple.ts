@@ -1,9 +1,9 @@
-// Site-wide click ripple — spawns a two-ring expanding ripple at the pointer
+// Site-wide click ripple - spawns a two-ring expanding ripple at the pointer
 // position on every pointerdown. The optional public stylesheet owns the
 // corresponding outer and inner ring classes.
 //
-// Outer ring  — 200px max, brand-primary border, 1.2s expansion
-// Inner ring  — 100px max, accent      border, 0.8s expansion
+// Outer ring  - 200px max, brand-primary border, 1.2s expansion
+// Inner ring  - 100px max, accent      border, 0.8s expansion
 //
 // Mobile: pointerdown fires on touch, so taps trigger it too. The
 // elements are position: fixed (relative to viewport) so they stay

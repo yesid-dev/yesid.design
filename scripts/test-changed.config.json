@@ -28,6 +28,164 @@
         "accessibility.spec.ts"
       ],
       "prefix": "apps/gallery/src/routes/density/"
+    },
+    {
+      "specs": [
+        "announcement-banner.spec.ts",
+        "accessibility.spec.ts"
+      ],
+      "prefix": "apps/gallery/src/routes/announcement-banner/"
+    },
+    {
+      "specs": [
+        "article-body.spec.ts",
+        "accessibility.spec.ts"
+      ],
+      "prefix": "apps/gallery/src/routes/article-body/"
+    },
+    {
+      "specs": [
+        "button-focus.spec.ts",
+        "decorative-motion.spec.ts",
+        "accessibility.spec.ts"
+      ],
+      "prefix": "apps/gallery/src/routes/button-focus/"
+    },
+    {
+      "specs": [
+        "chrome-clearance.spec.ts",
+        "accessibility.spec.ts"
+      ],
+      "prefix": "apps/gallery/src/routes/chrome-clearance/"
+    },
+    {
+      "specs": [
+        "combobox.spec.ts",
+        "accessibility.spec.ts"
+      ],
+      "prefix": "apps/gallery/src/routes/combobox/"
+    },
+    {
+      "specs": [
+        "d1-record.spec.ts",
+        "accessibility.spec.ts"
+      ],
+      "prefix": "apps/gallery/src/routes/d1-record/"
+    },
+    {
+      "specs": [
+        "data-table-fonts.spec.ts",
+        "accessibility.spec.ts"
+      ],
+      "prefix": "apps/gallery/src/routes/data-table-fonts/"
+    },
+    {
+      "specs": [
+        "day-strip-tiles.spec.ts",
+        "accessibility.spec.ts"
+      ],
+      "prefix": "apps/gallery/src/routes/day-strip-tiles/"
+    },
+    {
+      "specs": [
+        "filter-group.spec.ts",
+        "accessibility.spec.ts"
+      ],
+      "prefix": "apps/gallery/src/routes/filter-group/"
+    },
+    {
+      "specs": [
+        "header-seams.spec.ts",
+        "accessibility.spec.ts"
+      ],
+      "prefix": "apps/gallery/src/routes/header-seams/"
+    },
+    {
+      "specs": [
+        "labelled-field.spec.ts",
+        "accessibility.spec.ts"
+      ],
+      "prefix": "apps/gallery/src/routes/labelled-field/"
+    },
+    {
+      "specs": [
+        "listing-rail.spec.ts",
+        "accessibility.spec.ts"
+      ],
+      "prefix": "apps/gallery/src/routes/listing-rail/"
+    },
+    {
+      "specs": [
+        "loading-states.spec.ts",
+        "decorative-motion.spec.ts",
+        "accessibility.spec.ts"
+      ],
+      "prefix": "apps/gallery/src/routes/loading-states/"
+    },
+    {
+      "specs": [
+        "page-sections.spec.ts",
+        "accessibility.spec.ts"
+      ],
+      "prefix": "apps/gallery/src/routes/page-sections/"
+    },
+    {
+      "specs": [
+        "phone-rows-and-scroll-edges.spec.ts",
+        "accessibility.spec.ts"
+      ],
+      "prefix": "apps/gallery/src/routes/phone-rows-and-scroll-edges/"
+    },
+    {
+      "specs": [
+        "product-brand.spec.ts",
+        "decorative-motion.spec.ts",
+        "accessibility.spec.ts"
+      ],
+      "prefix": "apps/gallery/src/routes/product-brand/"
+    },
+    {
+      "specs": [
+        "rail-answer-fit.spec.ts",
+        "accessibility.spec.ts"
+      ],
+      "prefix": "apps/gallery/src/routes/rail-answer-fit/"
+    },
+    {
+      "specs": [
+        "reading-frame.spec.ts",
+        "accessibility.spec.ts"
+      ],
+      "prefix": "apps/gallery/src/routes/reading-frame/"
+    },
+    {
+      "specs": [
+        "reading-frame-fill.spec.ts",
+        "accessibility.spec.ts"
+      ],
+      "prefix": "apps/gallery/src/routes/reading-frame-fill/"
+    },
+    {
+      "specs": [
+        "reading-record.spec.ts",
+        "accessibility.spec.ts"
+      ],
+      "prefix": "apps/gallery/src/routes/reading-record/"
+    },
+    {
+      "specs": [
+        "reading-surfaces.spec.ts",
+        "section-heading-title.spec.ts",
+        "accessibility.spec.ts"
+      ],
+      "prefix": "apps/gallery/src/routes/reading-surfaces/"
+    },
+    {
+      "specs": [
+        "text-links.spec.ts",
+        "accessibility.spec.ts"
+      ],
+      "prefix": "apps/gallery/src/routes/text-links/"
     }
   ],
   "browserGroups": [
@@ -77,13 +235,6 @@
         "src/rune-modules.test.ts"
       ],
       "prefix": "packages/ui/src/",
-      "workspace": "packages/ui"
-    },
-    {
-      "tests": [
-        "src/primitives/primitive-cleanup.test.ts"
-      ],
-      "prefix": "docs/evidence/",
       "workspace": "packages/ui"
     }
   ],

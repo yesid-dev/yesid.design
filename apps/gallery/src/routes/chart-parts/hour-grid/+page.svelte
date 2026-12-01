@@ -31,8 +31,8 @@
 	<Card edge="neutral" textSize="inherit" class="p-3" data-testid="hour-grid-partial-legend">
 		<h2>Grid with partially supplied legend labels</h2>
 		<HourGrid label="Hours with legend labels" columns={columns.slice(0, 2)}
-			rows={[{ id: 'mon', label: 'Mon', cells: [rows[2]!.cells[0]!, { text: '—', level: null, state: 'none', name: 'No service' }] }]}
-			scale={{ label: '', steps: ['', '1–4', '  ', '5+'] }}
+			rows={[{ id: 'mon', label: 'Mon', cells: [rows[2]!.cells[0]!, { text: '-', level: null, state: 'none', name: 'No service' }] }]}
+			scale={{ label: '', steps: ['', '1-4', '  ', '5+'] }}
 			stateLabels={{ ...emptyStateLabels, none: 'No service' }} />
 	</Card>
 </div>

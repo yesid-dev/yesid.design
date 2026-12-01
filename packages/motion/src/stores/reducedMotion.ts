@@ -1,5 +1,5 @@
 // Reads the OS-level "prefers-reduced-motion" setting and exposes it as a reactive
-// Svelte store. Every animation action checks this before doing anything — motion is
+// Svelte store. Every animation action checks this before doing anything: motion is
 // opt-out, not opt-in, so the default is false (animations enabled).
 //
 // WHY a store + a sync helper:
@@ -11,7 +11,7 @@ import { readable } from 'svelte/store';
 const QUERY = '(prefers-reduced-motion: reduce)';
 
 function getInitialValue(): boolean {
-	// window is not available during SSR — default to false (allow animation).
+	// window is not available during SSR; default to false (allow animation).
 	if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
 	return window.matchMedia(QUERY).matches;
 }

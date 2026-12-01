@@ -31,7 +31,7 @@
 	];
 </script>
 
-<svelte:head><title>Record components — yesid.design</title></svelte:head>
+<svelte:head><title>Record components - yesid.design</title></svelte:head>
 
 {#snippet date(row: Row)}{row.day}{/snippet}
 {#snippet hours(row: Row)}{row.label}{/snippet}

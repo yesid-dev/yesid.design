@@ -4,7 +4,7 @@
 -->
 <script lang="ts" module>
 	import type { HTMLInputAttributes } from 'svelte/elements';
-	export interface SearchInputProps extends Omit<HTMLInputAttributes, 'value'> {
+	export interface SearchInputProps extends Omit<HTMLInputAttributes, 'value' | 'children' | 'class'> {
 		ref?: HTMLInputElement | null;
 		visibleLabel?: boolean;
 		description?: string;
@@ -21,13 +21,13 @@
 		/** Defaults to `testId`, else `listing-search`. */
 		name?: string;
 		testId?: string;
+		class?: string;
 	}
 </script>
 
 <script lang="ts">
 	import SearchIcon from '@lucide/svelte/icons/search';
-	import XIcon from '@lucide/svelte/icons/x';
-	import { cn } from '../cn/index.js';
+	import Input, { type InputProps } from '../primitives/input/input.svelte';
 
 	const uid = $props.id();
 	let {
@@ -39,7 +39,6 @@
 		id = uid,
 		class: className,
 		'aria-describedby': describedBy,
-		'aria-invalid': ariaInvalid,
 		label,
 		placeholder,
 		clearable = false,
@@ -49,61 +48,39 @@
 		testId,
 		name = testId ?? 'listing-search',
 		disabled = false,
+		type = 'text',
 		...restProps
 	}: SearchInputProps = $props();
 
-	const showClear = $derived(clearable && !disabled && !restProps.readonly && value.length > 0 && Boolean(clearLabel));
-	const isInvalid = $derived(invalid || ariaInvalid === true || ariaInvalid === 'true');
-
-	function handleClear() {
-		value = '';
-		onClear?.();
-		ref?.focus();
-	}
+	const computedDescribedBy = $derived(
+		[describedBy, description ? `${id}-description` : undefined].filter(Boolean).join(' ') || undefined,
+	);
+	const forwardedProps = $derived<Omit<InputProps, 'ref' | 'value'>>({
+		...restProps,
+		id,
+		disabled,
+		type,
+		name,
+		placeholder,
+		textSize,
+		clearable,
+		clearLabel,
+		onClear,
+		invalid,
+		'aria-describedby': computedDescribedBy,
+		'aria-label': visibleLabel ? undefined : label,
+		leadingIcon: searchIcon,
+		class: className,
+		...(testId !== undefined ? { 'data-testid': testId } : {}),
+	});
 </script>
 
-{#snippet searchField()}
-<div class="relative" data-slot="listing-search-field">
-	<input
-		{...restProps}
-		bind:this={ref}
-		{id}
-		{disabled}
-		type={restProps.type ?? 'text'}
-		aria-describedby={[describedBy, description ? `${id}-description` : undefined].filter(Boolean).join(' ') || undefined}
-		aria-invalid={isInvalid ? true : undefined}
-		{name}
-		aria-label={visibleLabel ? undefined : label}
-		{placeholder}
-		bind:value
-		class={cn(
-			'w-full min-h-[var(--size-tap-min)] rounded-lg border border-[var(--input)] bg-[var(--card)] px-4 py-2.5 pl-10 text-[var(--foreground)] placeholder:text-[var(--muted-foreground)] transition-colors disabled:cursor-not-allowed disabled:opacity-50',
-			textSize === 'body' ? 'font-sans text-body' : 'font-mono text-sm',
-			showClear && 'pr-11',
-			isInvalid && 'border-[var(--destructive)]',
-			className,
-		)}
-		data-testid={testId}
-	/>
-	<SearchIcon
-		class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted-foreground)]"
-		size={16}
-		strokeWidth={1.75}
-		aria-hidden="true"
-	/>
-	{#if showClear}
-		<button
-			type="button"
-			class="absolute right-0 top-1/2 inline-flex size-[var(--size-tap-min)] -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-[var(--muted-foreground)] transition-colors hover:text-[var(--foreground)] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--ring)]"
-			aria-label={clearLabel}
-			data-slot="search-input-clear"
-			onclick={handleClear}
-		>
-			<XIcon size={16} strokeWidth={2} aria-hidden="true" />
-		</button>
-	{/if}
-</div>
+{#snippet searchIcon()}
+	<SearchIcon size={16} strokeWidth={1.75} aria-hidden="true" />
+{/snippet}
 
+{#snippet searchField()}
+	<Input {...forwardedProps} bind:ref bind:value />
 {/snippet}
 
 {#if visibleLabel || description}

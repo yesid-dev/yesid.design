@@ -68,8 +68,8 @@
 
 ## Direct public assets
 
-- `./ripple.css` — direct asset `./ripple.css` (`default`), sha256 `82b517fcefcae016cb209c4837100c37283e108b906a0cdac8d2400f4f796235`
-- `./tap-feedback.css` — direct asset `./tap-feedback.css` (`default`), sha256 `238c46d07f5bc16b8c9b6057d92e1a4930af6f9709710da50375deaa117c5319`
+- `./ripple.css` - direct asset `./ripple.css` (`default`), sha256 `4e2ea9b31a40d4b56c74235359ba08cd237eb4ae3ab8c183c52cfe8c56781f7b`
+- `./tap-feedback.css` - direct asset `./tap-feedback.css` (`default`), sha256 `6ac705cba570a87fe9f08d3e86b69d0e9cb5f54db73a5039a9d812135a3e45ef`
 
 ## Declaration namespaces
 
@@ -109,8 +109,6 @@ declare namespace Actions {
         MagneticParams,
         cursorGlow,
         CursorGlowParams,
-        sectionGlow,
-        cardParallax,
         wordmarkHover,
         WordmarkHoverParams,
         pressBounce
@@ -134,11 +132,6 @@ interface BoopParams {
 }
 
 // @public (undocumented)
-function cardParallax(node: HTMLElement): {
-    destroy: () => void;
-};
-
-// @public (undocumented)
 function cursorGlow(node: HTMLElement, params?: CursorGlowParams): {
     update(newParams: CursorGlowParams): void;
     destroy(): void;
@@ -148,7 +141,6 @@ function cursorGlow(node: HTMLElement, params?: CursorGlowParams): {
 interface CursorGlowParams {
     intensity?: number;
     noOverlay?: boolean;
-    radius?: number;
 }
 
 // @public (undocumented)
@@ -185,8 +177,6 @@ declare namespace Index {
         boop,
         magnetic,
         cursorGlow,
-        sectionGlow,
-        cardParallax,
         wordmarkHover,
         pressBounce,
         BoopParams,
@@ -260,11 +250,6 @@ const prefersReducedMotion: Readable<boolean>;
 
 // @public (undocumented)
 function pressBounce(node: HTMLElement): ActionReturn;
-
-// @public
-function sectionGlow(node: HTMLElement): {
-    destroy: () => void;
-};
 
 // @public
 function shouldAnimate(tier: MotionTier, input?: 'pointer' | 'touch-only'): boolean;

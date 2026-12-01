@@ -1,18 +1,13 @@
-// dataviz-doctrine gate engine (no-primary-in-dataviz) — extracted from
-// transit's apps/web/src/tests/brand-doctrine.test.ts (Gate 2). A data mark
-// must be encoded with the dataviz scale, NEVER the semantic affordance tokens
-// (--primary / --success / --destructive / --accent): orange is
-// INTERACTIVE-ONLY; green/red are affordance verdicts, not data.
-//
-// Two-track scan contract (byte-equivalent): violations are detected on
-// comment-STRIPPED source; the allow-marker window (default 8 ORIGINAL lines
-// above the hit) is checked on the original so an annotating comment can clear
-// a genuine interactive affordance.
+// Dataviz-doctrine gate engine (no-primary-in-dataviz): data marks must use
+// dataviz scales rather than semantic affordance tokens (--primary, --success,
+// --destructive, --accent). Violations are detected on comment-stripped source;
+// the allow-marker window (default 8 original lines above the hit) is checked on
+// the original source so an annotating comment can clear an interactive affordance.
 import { blankComments } from './comments.js';
 
 export const DEFAULT_AFFORDANCE_TOKENS = ['primary', 'success', 'destructive', 'accent'] as const;
 
-/** Recognised allowlist markers (checked on ORIGINAL source, incl. comments). */
+/** Recognised allowlist markers (checked on original source, incl. comments). */
 export const DEFAULT_ALLOW_MARKERS = [
 	'dataviz-allow: interactive',
 ] as const;
@@ -20,7 +15,7 @@ export const DEFAULT_ALLOW_MARKERS = [
 export interface DatavizDoctrineConfig {
 	affordanceTokens?: readonly string[];
 	allowMarkers?: readonly string[];
-	/** Lines ABOVE a hit in which a marker clears it. Source gate: 8. */
+	/** Lines above a hit in which an allow marker clears it. Defaults to 8. */
 	markerWindow?: number;
 }
 

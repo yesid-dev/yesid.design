@@ -40,7 +40,7 @@
 		clipAtHeader?: boolean;
 		subtitle: string;
 		description?: string;
-		/** Header artwork, usually a `BlueprintShell`, drawn in the frame's `--blueprint-ink`. Expressive only. */
+		/** Header artwork drawn in the frame's `--blueprint-ink`. Expressive only. */
 		blueprint?: Snippet;
 		/** Beside the header copy from 1024px, below it on smaller screens. */
 		aside?: Snippet;
@@ -65,7 +65,7 @@
 	import ChevronToggle from '../brand/ChevronToggle.svelte';
 	import ListingRail from './ListingRail.svelte';
 	import { Separator } from '../primitives/separator/index.js';
-	import { productFamilyContext, provideProductFamily } from './product-family.js';
+	import { inheritProductFamily } from './product-family.js';
 
 	let {
 		family,
@@ -86,10 +86,8 @@
 		children,
 	}: ListingFrameProps = $props();
 
-	const parentFamily = productFamilyContext();
-	const resolvedFamily = $derived(family ?? parentFamily?.());
-	provideProductFamily(() => resolvedFamily);
-	const resolvedPresentation = $derived(presentation ?? (resolvedFamily === 'app' ? 'reading' : 'expressive'));
+	const resolvedFamily = inheritProductFamily(() => family);
+	const resolvedPresentation = $derived(presentation ?? (resolvedFamily() === 'app' ? 'reading' : 'expressive'));
 	const reading = $derived(resolvedPresentation === 'reading');
 	const drawnRule = $derived(rule ?? (reading ? 'line' : 'hazard'));
 	const uid = $props.id();
@@ -224,15 +222,18 @@
 	/* Header */
 	.listing-blueprint-header {
 		position: relative;
-		display: grid;
-		align-items: end;
-		min-height: calc(100px + var(--chrome-offset, 0px));
-		overflow: hidden;
 		margin-top: calc(-1 * var(--chrome-offset, 0px));
 		padding-top: var(--chrome-offset, 0px);
 	}
 
-	/* Every drawing in the header takes this ink, over the opacity BlueprintShell or inline styles give it. */
+	.listing-layout:not(.listing-layout--reading) .listing-blueprint-header {
+		display: grid;
+		align-items: end;
+		min-height: calc(100px + var(--chrome-offset, 0px));
+		overflow: hidden;
+	}
+
+	/* Every drawing in the header takes this ink, over any inline opacity the caller sets. */
 	.listing-blueprint-art {
 		--blueprint-ink: 0.32;
 		position: absolute;
@@ -256,13 +257,16 @@
 		opacity: var(--blueprint-ink) !important;
 	}
 
-	/* Solid page colour under each glyph, then a soft halo where strokes cross the copy. */
 	.listing-header-content {
 		position: relative;
 		z-index: calc(var(--z-content) + 10);
 		display: grid;
 		gap: 0.875rem;
 		min-width: 0;
+	}
+
+	/* Solid page colour under each glyph, then a soft halo where strokes cross the copy. */
+	.listing-layout:not(.listing-layout--reading) .listing-header-content {
 		padding: 1rem var(--space-page-x);
 		text-shadow:
 			0 0 0 var(--background),
@@ -288,7 +292,7 @@
 		color: var(--primary);
 	}
 
-	.listing-header-subtitle {
+	.listing-layout:not(.listing-layout--reading) .listing-header-subtitle {
 		margin: 0.35rem 0 0;
 		font-family: var(--font-mono);
 		font-size: 1rem;
@@ -297,7 +301,7 @@
 		text-transform: uppercase;
 	}
 
-	.listing-header-description {
+	.listing-layout:not(.listing-layout--reading) .listing-header-description {
 		margin: 0.375rem 0 0;
 		font-size: var(--text-small);
 		color: color-mix(in srgb, var(--muted-foreground) 50%, var(--foreground));
@@ -404,17 +408,17 @@
 	}
 
 	@media (min-width: 1024px) {
-		.listing-layout {
+		.listing-layout:not(.listing-layout--reading) {
 			display: grid;
 			grid-template-columns: auto 2px minmax(0, 1fr);
 			margin-top: calc(-1 * var(--chrome-offset, 0px));
 		}
 
-		.listing-main {
+		.listing-layout:not(.listing-layout--reading) > .listing-main {
 			padding-top: var(--chrome-offset, 0px);
 		}
 
-		.listing-blueprint-header {
+		.listing-layout:not(.listing-layout--reading) .listing-blueprint-header {
 			min-height: calc(160px + var(--chrome-offset, 0px));
 		}
 
@@ -436,7 +440,7 @@
 			border: 0;
 		}
 
-		.listing-header-subtitle {
+		.listing-layout:not(.listing-layout--reading) .listing-header-subtitle {
 			font-size: 1.1rem;
 		}
 
@@ -494,15 +498,8 @@
 		--listing-inset: 1rem;
 	}
 
-	.listing-layout--reading .listing-blueprint-header {
-		display: block;
-		min-height: 0;
-		overflow: visible;
-	}
-
 	.listing-layout--reading .listing-header-content {
 		padding: 1.5rem var(--listing-inset) clamp(1.5rem, 1rem + 2vw, 2.5rem);
-		text-shadow: none;
 	}
 
 	.listing-heading {
@@ -520,17 +517,16 @@
 
 	.listing-layout--reading .listing-header-subtitle {
 		max-width: 38em;
-		margin-top: 0.75rem;
+		margin: 0.75rem 0 0;
 		font-family: var(--font-body);
 		font-size: var(--text-reading-support);
 		line-height: 1.5;
-		text-transform: none;
 		color: color-mix(in srgb, var(--muted-foreground) 35%, var(--foreground));
 	}
 
 	.listing-layout--reading .listing-header-description {
 		max-width: 38em;
-		margin-top: 0.5rem;
+		margin: 0.5rem 0 0;
 		font-size: var(--text-small);
 		line-height: 1.5;
 		color: var(--muted-foreground);
@@ -546,13 +542,6 @@
 		.listing-layout--reading {
 			--listing-inset: 1.5rem;
 		}
-	}
-
-	@media (min-width: 1024px) {
-		.listing-layout.listing-layout--reading {
-			display: block;
-		}
-
 	}
 
 	@media (prefers-reduced-motion: reduce) {

@@ -1,4 +1,4 @@
-import { getContext, setContext } from 'svelte';
+import { getContext, onDestroy, setContext } from 'svelte';
 
 /**
  * The divider a `PageSections` draws between its sections. `dimension` is THE divider (D22); the
@@ -102,3 +102,36 @@ export const provideInsidePageSection = (inside: boolean): void => {
 };
 
 export const insidePageSection = (): boolean => getContext<boolean | undefined>(SECTION) === true;
+
+export interface PageSectionRegistration {
+	readonly registry: PageSectionsRegistry | undefined;
+	setElement(element: HTMLElement | null): void;
+}
+
+/**
+ * Registers a `PageSection` or `ArticleHeader` with `registry` for its lifetime, initializes its
+ * position synchronously, and exposes `setElement` to refresh document order on mount/update.
+ */
+export function registerPageSection(
+	registry: PageSectionsRegistry | undefined,
+	kind: PageSectionEntry['kind'],
+	setPosition: (position: PageSectionPosition) => void,
+): PageSectionRegistration {
+	if (!registry) {
+		return { registry: undefined, setElement() {} };
+	}
+	const entry: PageSectionEntry = {
+		kind,
+		element: null,
+		setPosition,
+	};
+	onDestroy(registry.register(entry));
+	setPosition(registry.position(entry));
+	return {
+		registry,
+		setElement(element) {
+			entry.element = element;
+			registry.refresh();
+		},
+	};
+}

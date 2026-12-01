@@ -24,7 +24,7 @@ test('a disabled View keeps Record selected and readable without adding a Tab st
  await expect(record).toHaveCSS('background-color', selectedStyle.fill);
  await period.focus();
  await page.keyboard.press('Tab');
- await expect(page.locator('[data-selected-style="consistent"]').getByRole('radio', { checked: true })).toBeFocused();
+ await expect(page.locator('[data-slot="toggle-group"]').getByRole('radio', { checked: true })).toBeFocused();
  await expect(record).toBeChecked();
  const colors = await record.evaluate(element => {
   const style = getComputedStyle(element);
@@ -86,7 +86,7 @@ for (const language of ['en', 'fr', 'es']) {
    await search.fill('Peel');
    await expect(page.locator('section').first().getByRole('listitem')).toHaveCount(1);
    await search.focus(); await expect(search).toBeFocused();
-   const filter = page.locator('div[data-selected-style="consistent"]');
+   const filter = page.locator('[data-slot="toggle-group"]');
    const selected = filter.getByRole('radio', {checked:true});
    const resetColor = await selected.evaluate(el => getComputedStyle(el).backgroundColor);
    await filter.getByRole('radio').nth(1).click();

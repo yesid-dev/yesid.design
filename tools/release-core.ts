@@ -82,6 +82,10 @@ function isReleaseBump(value: string): value is ReleaseBump {
 	return value === 'patch' || value === 'minor' || value === 'major';
 }
 
+export function isExactSemVer(value: unknown): value is string {
+	return typeof value === 'string' && value.length <= 256 && EXACT_SEMVER.test(value);
+}
+
 export function parseExactSemVer(value: string): ExactSemVer {
 	const match = value.length <= 256 ? EXACT_SEMVER.exec(value) : null;
 	if (!match?.[1] || !match[2] || !match[3]) throw new Error(`Invalid exact SemVer: ${value}`);
@@ -246,17 +250,6 @@ function objectForKey(
 		keyIndex = source.indexOf(encoded, keyIndex + encoded.length);
 	}
 	throw new Error(`bun.lock is missing workspace object ${key}`);
-}
-
-export function lockWorkspaceVersion(source: string, workspace: string): string {
-	const workspaces = objectForKey(source, 'workspaces');
-	const block = objectForKey(source, workspace, workspaces.start + 1, workspaces.end);
-	const object = source.slice(block.start, block.end + 1);
-	const matches = [...object.matchAll(/^\s*"version"\s*:\s*"([^"]+)"\s*,?\s*$/gmu)];
-	if (matches.length !== 1 || !matches[0]?.[1]) {
-		throw new Error(`bun.lock workspace ${workspace} must define exactly one version`);
-	}
-	return matches[0][1];
 }
 
 export function replaceLockWorkspaceVersion(

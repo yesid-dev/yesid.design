@@ -1,17 +1,16 @@
 import { expect, test } from '@playwright/test';
+import { openRoute, token } from './gallery.js';
+
+test.beforeEach(({}, testInfo) => {
+	test.skip(testInfo.project.name !== 'desktop', 'tests sweep themes and viewports');
+});
 
 for (const theme of ['dark', 'light']) {
   test(`text links retain their action cues in ${theme}`, async ({ page }) => {
-    await page.addInitScript((value) => localStorage.setItem('theme', value), theme);
-    await page.goto('/text-links');
-    await expect(page.locator('html')).toHaveAttribute('data-gallery-ready', 'true');
+    await openRoute(page, '/text-links', { theme });
     for (const surface of await page.locator('[data-link-surface]').all()) {
       const link = surface.locator('a').first();
-      const primary = await link.evaluate((el) => {
-        const probe = document.createElement('span');
-        probe.style.color = 'var(--primary)'; el.append(probe);
-        const color = getComputedStyle(probe).color; probe.remove(); return color;
-      });
+      const primary = await token(link, '--primary');
       await expect(link).toHaveCSS('color', primary);
       await expect(link).toHaveCSS('text-decoration-line', 'underline');
       expect(await link.evaluate((el) => {
@@ -36,16 +35,10 @@ for (const theme of ['dark', 'light']) {
     await expect(link).toHaveCSS('outline-width', '2px');
   });
   test(`a link with layout classes opts into the text link look with text-link in ${theme}`, async ({ page }) => {
-    await page.addInitScript((value) => localStorage.setItem('theme', value), theme);
-    await page.goto('/text-links');
-    await expect(page.locator('html')).toHaveAttribute('data-gallery-ready', 'true');
+    await openRoute(page, '/text-links', { theme });
     const link = page.getByTestId('classed-text-link');
     const classless = page.getByTestId('classless-link');
-    const primary = await link.evaluate((el) => {
-      const probe = document.createElement('span');
-      probe.style.color = 'var(--primary)'; el.append(probe);
-      const color = getComputedStyle(probe).color; probe.remove(); return color;
-    });
+    const primary = await token(link, '--primary');
     await expect(link).toHaveCSS('display', 'inline-flex');
     await expect(link).toHaveCSS('color', primary);
     await expect(link).toHaveCSS('text-decoration-line', 'underline');

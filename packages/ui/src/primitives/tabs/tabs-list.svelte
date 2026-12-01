@@ -1,11 +1,12 @@
 <script lang="ts" module>
-	import { tv, type VariantProps } from 'tailwind-variants';
+	import { Tabs as TabsPrimitive } from 'bits-ui';
+	import { tv } from 'tailwind-variants';
 	import { twMergeConfig } from '../../cn/index.js';
 
 	// `default` = bordered pill rail on a card surface matching SegmentedChoice.
 	// `line`    = transparent rail with a crisp bottom border; active trigger draws a primary rule.
 	// `station` = horizontal-scrolling station-tabs rail using shared station-tabs.css semantics.
-	export const tabsListVariants = tv(
+	const tabsListVariants = tv(
 		{
 			base: 'group/tabs-list inline-flex w-fit max-w-full items-center justify-center rounded-lg text-muted-foreground group-data-[orientation=vertical]/tabs:h-fit group-data-[orientation=vertical]/tabs:flex-col',
 			variants: {
@@ -22,11 +23,13 @@
 		{ twMergeConfig },
 	);
 
-	export type TabsListVariant = VariantProps<typeof tabsListVariants>['variant'];
+	export type TabsListVariant = 'default' | 'line' | 'station';
+	export type TabsListProps = TabsPrimitive.ListProps & {
+		variant?: TabsListVariant;
+	};
 </script>
 
 <script lang="ts">
-	import { Tabs as TabsPrimitive } from 'bits-ui';
 	import { cn } from '../../cn/index.js';
 
 	let {
@@ -34,9 +37,7 @@
 		variant = 'default',
 		class: className,
 		...restProps
-	}: TabsPrimitive.ListProps & {
-		variant?: TabsListVariant;
-	} = $props();
+	}: TabsListProps = $props();
 </script>
 
 <TabsPrimitive.List

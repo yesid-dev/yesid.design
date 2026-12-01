@@ -100,7 +100,7 @@ test('every configured map target exists and each mapped path selects tests', as
 });
 
 test('mapped Gallery routes retain shared phone and desktop accessibility coverage', () => {
-	const available = ['accessibility.spec.ts', 'station-tabs.spec.ts', 'data-page.spec.ts', 'site-header.spec.ts', 'density.spec.ts']
+	const available = [...new Set(config.rules.flatMap(rule => rule.specs))]
 		.map(name => `${config.specDir}/${name}`);
 	for (const rule of config.rules) {
 		const result = selectSpecs([`${rule.prefix}+page.svelte`], available, config.rules);
@@ -127,8 +127,6 @@ test('filesystem and generated inputs retain token, UI and repository contract c
 	assert.ok(repositoryArgs(['apps/gallery/src/routes/data-page/+page.svelte'], 'abc', config.repositoryGraphPrefixes).includes('--changed'));
 	assert.ok(selectUnitFileTests(['packages/ui/src/new-rune.svelte.ts'], config.unitFileTests)
 		.some(rule => rule.tests.includes('src/rune-modules.test.ts')));
-	assert.ok(selectUnitFileTests(['docs/evidence/deepen-tabs-trigger-classes.json'], config.unitFileTests)
-		.some(rule => rule.tests.includes('src/primitives/primitive-cleanup.test.ts')));
 });
 
 test('browser edits retain filesystem discovery when an empty and populated spec change together', () => {

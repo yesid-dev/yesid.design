@@ -1,0 +1,60 @@
+/* Shared horizontal scroll-edge fades for DataTable and HourGrid.
+ * Host sets data-scroll-start / data-scroll-end and --scroll-fade-surface, and places
+ * .yesid-scroll-fade[data-slot="scroll-fade-start" | "scroll-fade-end"] directly inside
+ * the host or inside a direct .yesid-scroll-fades wrapper.
+ * Set --scroll-fade-hairline: 1px to paint the edge hairline inside the gradient (HourGrid),
+ * or leave at 0px when the host draws border-inline-start/end instead (DataTable).
+ */
+.yesid-scroll-fade {
+	display: none;
+	position: absolute;
+	box-sizing: border-box;
+	pointer-events: none;
+}
+
+[data-scroll-start='true'] > .yesid-scroll-fade[data-slot='scroll-fade-start'],
+[data-scroll-start='true'] > .yesid-scroll-fades > .yesid-scroll-fade[data-slot='scroll-fade-start'] {
+	--scroll-fade-dir: to right;
+	display: block;
+}
+
+[data-scroll-end='true'] > .yesid-scroll-fade[data-slot='scroll-fade-end'],
+[data-scroll-end='true'] > .yesid-scroll-fades > .yesid-scroll-fade[data-slot='scroll-fade-end'] {
+	--scroll-fade-dir: to left;
+	display: block;
+}
+
+[data-scroll-start='true']:dir(rtl) > .yesid-scroll-fade[data-slot='scroll-fade-start'],
+[data-scroll-start='true']:dir(rtl) > .yesid-scroll-fades > .yesid-scroll-fade[data-slot='scroll-fade-start'] {
+	--scroll-fade-dir: to left;
+}
+
+[data-scroll-end='true']:dir(rtl) > .yesid-scroll-fade[data-slot='scroll-fade-end'],
+[data-scroll-end='true']:dir(rtl) > .yesid-scroll-fades > .yesid-scroll-fade[data-slot='scroll-fade-end'] {
+	--scroll-fade-dir: to right;
+}
+
+[data-scroll-start='true'] > .yesid-scroll-fade[data-slot='scroll-fade-start'],
+[data-scroll-start='true'] > .yesid-scroll-fades > .yesid-scroll-fade[data-slot='scroll-fade-start'],
+[data-scroll-end='true'] > .yesid-scroll-fade[data-slot='scroll-fade-end'],
+[data-scroll-end='true'] > .yesid-scroll-fades > .yesid-scroll-fade[data-slot='scroll-fade-end'] {
+	background-image:
+		linear-gradient(
+			var(--scroll-fade-dir),
+			color-mix(in srgb, var(--border) 70%, transparent) 0 var(--scroll-fade-hairline, 0px),
+			color-mix(in srgb, var(--border) 22%, transparent) var(--scroll-fade-hairline, 0px),
+			transparent 70%
+		),
+		linear-gradient(
+			var(--scroll-fade-dir),
+			var(--scroll-fade-surface) 0%,
+			color-mix(in srgb, var(--scroll-fade-surface) 82%, transparent) 40%,
+			transparent 100%
+		);
+}
+
+@media (forced-colors: active) {
+	.yesid-scroll-fade {
+		display: none !important;
+	}
+}

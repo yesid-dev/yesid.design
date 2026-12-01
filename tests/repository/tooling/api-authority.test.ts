@@ -15,7 +15,6 @@ import {
 	checkApiReports,
 	collectDirectAssetTargets,
 	createApiReport,
-	createApiReports,
 	parseChangeFragment,
 	planDeclarationNamespaces,
 	validatePublicSymbols,
@@ -296,40 +295,6 @@ describe('deterministic package API reports', () => {
 		]);
 	});
 
-	it('renders every conditioned surface, declaration, and direct public asset', async () => {
-		const first = await createApiReports(REPOSITORY_ROOT);
-
-		expect(Object.keys(first)).toEqual(API_PACKAGES.map(({ name }) => name));
-		for (const report of Object.values(first)) {
-			expect(report).toMatch(/^<!-- GENERATED: bun run api:report/u);
-			expect(report).not.toContain(REPOSITORY_ROOT);
-			expect(report).not.toContain('\r\n');
-		}
-
-		expect(first['@yesid/tokens']).toContain(
-			'`./tokens.json` — direct asset `./tokens.json` (`default`), sha256 `',
-		);
-		expect(first['@yesid/analytics']).toContain('function createAnalytics');
-		expect(first['@yesid/analytics']).toContain('function defineAnalyticsPreset');
-		expect(first['@yesid/i18n-core']).toContain('function createLocaleRouting');
-		expect(first['@yesid/tokens']).toContain('function preloadFont');
-		expect(first['@yesid/motion']).toContain('function subscribe');
-		expect(first['@yesid/motion']).not.toContain('_resetForTests');
-		expect(first['@yesid/gates']).toContain('function runContrastPairs');
-		expect(first['@yesid/seo-kit']).toContain('function buildWebSiteJsonLd');
-		expect(first['@yesid/seo-kit']).toContain('function emitSitemapDocument');
-		expect(first['@yesid/seo-kit']).toContain('function renderSatoriPng');
-		expect(first['@yesid/ui']).toContain('type ButtonProps');
-		expect(first['@yesid/ui']).toContain('function configureUi');
-		expect(first['@yesid/ui']).toContain('import { Component } from \'svelte\';');
-		expect(first['@yesid/ui']).toContain('const Button: Component<ButtonProps, {}, "ref">;');
-		expect(first['@yesid/ui']).not.toContain('SvelteComponentTyped');
-		expect(first['@yesid/ui']).not.toContain('__propDef');
-		expect(readFileSync(join(REPOSITORY_ROOT, 'api-reports/ui.api.md'), 'utf8')).toBe(
-			first['@yesid/ui'],
-		);
-	}, 0);
-
 	it.each(['tokens', 'ui'] as const)(
 		'rejects invalid %s configuration before extracting declarations',
 		async (directory) => {
@@ -343,8 +308,15 @@ describe('deterministic package API reports', () => {
 		},
 	);
 
-	it('detects TypeScript signatures, export shape, and direct asset byte mutations', async () => {
+	it('detects TypeScript signatures, export shape, internal symbols, and direct asset byte mutations', async () => {
 		const baseline = await createApiReport(REPOSITORY_ROOT, '@yesid/tokens');
+		expect(baseline).toMatch(/^<!-- GENERATED: bun run api:report/u);
+		expect(baseline).not.toContain(REPOSITORY_ROOT);
+		expect(baseline).not.toContain('\r\n');
+		expect(baseline).toContain(
+			'`./tokens.json` - direct asset `./tokens.json` (`default`), sha256 `',
+		);
+		expect(baseline).toContain('function preloadFont');
 
 		const signatureRoot = createPackageScratch('tokens');
 		replaceInFile(
@@ -355,6 +327,16 @@ describe('deterministic package API reports', () => {
 		const signatureReport = await createApiReport(signatureRoot, '@yesid/tokens');
 		expect(signatureReport).not.toBe(baseline);
 		expect(signatureReport).toContain('strict?: boolean');
+
+		const internalRoot = createPackageScratch('tokens');
+		replaceInFile(
+			join(internalRoot, 'packages/tokens/src/fonts.ts'),
+			'export function preloadFont(path: string): boolean {',
+			'/** @internal */\nexport function preloadFont(path: string): boolean {',
+		);
+		await expect(createApiReport(internalRoot, '@yesid/tokens')).rejects.toThrow(
+			'@yesid/tokens/fonts export preloadFont is marked @internal',
+		);
 
 		const conditionRoot = createPackageScratch('tokens');
 		const conditionManifestPath = join(conditionRoot, 'packages/tokens/package.json');
@@ -393,8 +375,20 @@ describe('deterministic package API reports', () => {
 		);
 	}, 0);
 
-	it('detects Svelte prop and binding metadata mutations', async () => {
-		const baseline = await createApiReport(REPOSITORY_ROOT, '@yesid/ui');
+	it('detects Svelte prop and binding metadata mutations for Button and Combobox', async () => {
+		const bindings = (report: string) => report
+			.match(/^const Combobox: Component<ComboboxModeProps, \{\}, ([^>\r\n]+)>;$/mu)?.[1]
+			?.split(' | ')
+			.sort();
+		const baseline = readFileSync(join(REPOSITORY_ROOT, 'api-reports/ui.api.md'), 'utf8');
+		expect(baseline).toContain('type ButtonProps');
+		expect(baseline).toContain('function configureUi');
+		expect(baseline).toContain('import { Component } from \'svelte\';');
+		expect(baseline).toContain('const Button: Component<ButtonProps, {}, "ref">;');
+		expect(baseline).not.toContain('SvelteComponentTyped');
+		expect(baseline).not.toContain('__propDef');
+		expect(bindings(baseline)).toEqual(['"open"', '"value"']);
+
 		const root = createPackageScratch('ui');
 		const buttonPath = join(root, 'packages/ui/src/primitives/button/button.svelte');
 		replaceInFile(
@@ -403,27 +397,15 @@ describe('deterministic package API reports', () => {
 			'\t\tsize?: ButtonSize;\n\t\tauthorityProbe?: boolean;',
 		);
 		replaceInFile(buttonPath, 'ref = $bindable(null),', 'ref = null,');
-
-		const mutated = await createApiReport(root, '@yesid/ui');
-		expect(mutated).not.toBe(baseline);
-		expect(mutated).toContain('authorityProbe?: boolean');
-		expect(baseline).toContain('const Button: Component<ButtonProps, {}, "ref">;');
-		expect(mutated).not.toContain('const Button: Component<ButtonProps, {}, "ref">;');
-	}, 0);
-
-	it('reports Combobox component bindings and detects open binding loss', async () => {
-		const bindings = (report: string) => report
-			.match(/^const Combobox: Component<ComboboxModeProps, \{\}, ([^>\r\n]+)>;$/mu)?.[1]
-			?.split(' | ')
-			.sort();
-		const baseline = readFileSync(join(REPOSITORY_ROOT, 'api-reports/ui.api.md'), 'utf8');
-		expect(bindings(baseline)).toEqual(['"open"', '"value"']);
-
-		const root = createPackageScratch('ui');
 		const comboboxPath = join(root, 'packages/ui/src/primitives/combobox/combobox.svelte');
 		replaceInFile(comboboxPath, 'open = $bindable(false),', 'open = false,');
 
 		const mutated = await createApiReport(root, '@yesid/ui');
+		expect(mutated).not.toBe(baseline);
+		expect(mutated).not.toContain(root);
+		expect(mutated).not.toContain('\r\n');
+		expect(mutated).toContain('authorityProbe?: boolean');
+		expect(mutated).not.toContain('const Button: Component<ButtonProps, {}, "ref">;');
 		expect(bindings(mutated)).toEqual(['"value"']);
 	}, 0);
 

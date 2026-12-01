@@ -1,5 +1,5 @@
 import { fireEvent, render } from '@testing-library/svelte';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import SearchInput, { type SearchInputProps } from './SearchInput.svelte';
 import Ref from './test-fixtures/SearchInputRef.svelte';
 import Persisted from './test-fixtures/SearchInputPersisted.svelte';
@@ -79,8 +79,8 @@ it('keeps the default field as the single markup root', () => {
 	const root = view.container.firstElementChild;
 	expect(view.container.children).toHaveLength(1);
 	expect(root?.tagName).toBe('DIV');
-	expect(root?.getAttribute('class')).toBe('relative');
-	expect(root?.getAttribute('data-slot')).toBe('listing-search-field');
+	expect(root?.classList.contains('relative')).toBe(true);
+	expect(root?.getAttribute('data-slot')).toBe('input-wrapper');
 	expect(input(view).parentElement).toBe(root);
 });
 
@@ -91,8 +91,20 @@ it.each([
 	const view = field(props);
 	const root = view.container.firstElementChild;
 	const control = input(view).parentElement;
-	expect(control?.getAttribute('data-slot')).toBe('listing-search-field');
+	expect(control?.getAttribute('data-slot')).toBe('input-wrapper');
 	expect(control?.parentElement).toBe(root);
 	if (props.visibleLabel) expect(view.getByLabelText('Search lines')).toBe(input(view));
 	if (props.description) expect(view.getByText(props.description).parentElement).toBe(root);
+});
+
+it('renders a clear button when clearable and non-empty, clearing and refocusing on click', async () => {
+	const onClear = vi.fn();
+	const view = field({ value: 'metric', clearable: true, clearLabel: 'Clear search', onClear });
+	const element = input(view);
+	const clearBtn = view.getByRole('button', { name: 'Clear search' });
+	await fireEvent.click(clearBtn);
+	expect(onClear).toHaveBeenCalledTimes(1);
+	expect(element.value).toBe('');
+	expect(document.activeElement).toBe(element);
+	expect(view.queryByRole('button', { name: 'Clear search' })).toBeNull();
 });

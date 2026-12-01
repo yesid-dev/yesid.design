@@ -1,15 +1,11 @@
-// Comment blanking + line numbering originated in transit's
-// brand-doctrine.test.ts helpers. The two-track contract remains: violations
-// are detected on comment-stripped source while allowlist markers are read from
-// the original source at the same line index. The bounded state machine below
-// deliberately replaces the extracted regular expressions.
+// Bounded comment blanking and 1-based line numbering for two-track gate scans:
+// violations are detected on comment-stripped source while allowlist markers are
+// read from the original source at the same line index.
 
 /**
- * Blank out Svelte/JS/CSS comment CONTENT in place so doctrine prose (which
- * legitimately NAMES the banned tokens to explain why they're avoided) never
- * trips the scan. Newlines are PRESERVED — every comment char becomes a space —
- * so line numbers stay 1:1 with the original (the allowlist window is checked
- * against the original at the same index).
+ * Blank out Svelte/JS/CSS comment content in place so prose comments that name
+ * banned tokens never trip a scan. Newlines are preserved (every comment char
+ * becomes a space) so line numbers stay 1:1 with the original source.
  */
 export function blankComments(src: string): string {
 	// The exact consumer measurement and unit rationale live in the package README.

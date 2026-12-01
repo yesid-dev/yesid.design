@@ -75,7 +75,7 @@
 
 ```ts
 
-import satori from 'satori';
+import type satori from 'satori';
 
 // @public (undocumented)
 interface AlternateSitemapEntriesInput {

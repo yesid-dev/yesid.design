@@ -20,7 +20,7 @@
 	}
 </script>
 
-<svelte:head><title>yesid.design — day strip tiles</title></svelte:head>
+<svelte:head><title>yesid.design - day strip tiles</title></svelte:head>
 
 {#snippet strip(count: number, label: string)}
 	<DayStrip {label} cells={days(count)} reportedLabel="Hours with reports" missingLabel="No report" />

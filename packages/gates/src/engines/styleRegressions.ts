@@ -1,14 +1,16 @@
-// tokens-only gate engine: extracted from yesid.dev @ 2bdb611d
-// apps/web/src/tests/style-regressions.test.ts. The FORBIDDEN-table scan is
-// byte-equivalent: per pattern, list every file whose CONTENT matches, reported
-// relative to the scan root. Each file is read once, and caller-owned RegExp
-// state is restored after every match. The app-specific art-direction pinning
-// that made up the rest of that file stays app-side: it is the per-app taste
-// contract.
+// Style regression gate engine: scans matching source files against caller-defined
+// forbidden patterns, reporting hits relative to the scan root. Each file is read once,
+// and caller-owned RegExp state is restored after every match.
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { blankComments } from './comments.js';
-import { isPathWithin, relativePathFromRoot, walk } from './walk.js';
+import {
+	entriesFromSnapshot,
+	isPathWithin,
+	relativePathFromRoot,
+	walk,
+	type FileSnapshot,
+} from './walk.js';
 
 export interface ForbiddenPattern {
 	pattern: RegExp;
@@ -29,8 +31,10 @@ export interface ConsolidationCheckConfig {
 export interface StyleRegressionConfig {
 	/** Absolute scan root (the app's src/). */
 	root: string;
-	/** File extensions to scan. Source gate default: ['.svelte']. */
+	/** File extensions to scan. Defaults to `['.svelte']`. */
 	extensions?: readonly string[];
+	/** Optional pre-scanned text snapshot to reuse across engines instead of walking `root`. */
+	snapshot?: FileSnapshot;
 	forbidden: readonly ForbiddenPattern[];
 	/**
 	 * Opt-in UI consolidation drift checks catching the legacy solid-triangle chevron SVG path
@@ -45,6 +49,8 @@ export interface UiConsolidationConfig extends ConsolidationCheckConfig {
 	root: string;
 	/** File extensions to scan. Defaults to `['.svelte']`. */
 	extensions?: readonly string[];
+	/** Optional pre-scanned text snapshot to reuse across engines instead of walking `root`. */
+	snapshot?: FileSnapshot;
 }
 
 export interface ForbiddenHit {
@@ -117,7 +123,9 @@ function matches(pattern: RegExp, source: string): boolean {
 export function styleRegressionViolations(config: StyleRegressionConfig): ForbiddenHit[] {
 	const extensions = config.extensions ?? ['.svelte'];
 	const rootAbs = resolve(config.root);
-	const files = walk(rootAbs, extensions);
+	const fileEntries: Array<[string, string | null]> = config.snapshot
+		? entriesFromSnapshot(rootAbs, config.snapshot, { extensions })
+		: walk(rootAbs, extensions).map((file) => [file, null]);
 	const results = config.forbidden.map(({ pattern, reason }) => ({
 		pattern,
 		reason,
@@ -151,8 +159,8 @@ export function styleRegressionViolations(config: StyleRegressionConfig): Forbid
 			}
 		: null;
 
-	for (const file of files) {
-		const source = readFileSync(file, 'utf-8');
+	for (const [file, cachedSource] of fileEntries) {
+		const source = cachedSource ?? readFileSync(file, 'utf-8');
 		const absFile = resolve(file);
 		const relFromRoot = relativePathFromRoot(rootAbs, absFile);
 		const relativePath = `src/${relFromRoot}`;
@@ -191,6 +199,7 @@ export function uiConsolidationViolations(config: UiConsolidationConfig): Forbid
 	return styleRegressionViolations({
 		root: config.root,
 		extensions: config.extensions,
+		snapshot: config.snapshot,
 		forbidden: [],
 		consolidation: {
 			ignoreTestFixtures: config.ignoreTestFixtures,

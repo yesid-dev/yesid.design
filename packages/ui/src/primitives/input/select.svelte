@@ -28,6 +28,7 @@
 <script lang="ts">
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import { cn } from '../../cn/index.js';
+	import { FIELD_BASE_CLASSES, FIELD_INVALID_CLASS, fieldTextClass, isFieldInvalid } from './field.js';
 
 	let {
 		ref = $bindable(null),
@@ -43,7 +44,7 @@
 		...restProps
 	}: SelectProps = $props();
 
-	const isInvalid = $derived(invalid || ariaInvalid === true || ariaInvalid === 'true');
+	const isInvalid = $derived(isFieldInvalid(invalid, ariaInvalid));
 </script>
 
 <div class={cn('relative inline-grid w-full min-w-0', wrapperClass)} data-slot="select-wrapper">
@@ -54,9 +55,10 @@
 		data-slot="select"
 		aria-invalid={isInvalid ? true : undefined}
 		class={cn(
-			'yesid-select w-full min-w-0 min-h-[var(--size-tap-min)] cursor-pointer appearance-none rounded-lg border border-[var(--input)] bg-[var(--card)] py-2.5 pl-3.5 pr-10 text-[var(--foreground)] transition-colors disabled:cursor-not-allowed disabled:opacity-50',
-			textSize === 'body' ? 'font-sans text-body' : 'font-mono text-small',
-			isInvalid && 'border-[var(--destructive)]',
+			'yesid-select min-h-[var(--size-tap-min)] cursor-pointer appearance-none py-2.5 pl-3.5 pr-10',
+			FIELD_BASE_CLASSES,
+			fieldTextClass(textSize),
+			isInvalid && FIELD_INVALID_CLASS,
 			className,
 		)}
 	>

@@ -54,9 +54,9 @@
 	import { untrack } from 'svelte';
 	import { SvelteSet } from 'svelte/reactivity';
 	import { cn } from '../cn/index.js';
-	import { LoadingSpinner } from '../dashboard/index.js';
-	import { StateNotice } from '../feedback/index.js';
-	import { Button } from '../primitives/button/index.js';
+	import LoadingSpinner from '../dashboard/LoadingSpinner.svelte';
+	import StateNotice from '../feedback/StateNotice.svelte';
+	import Button from '../primitives/button/button.svelte';
 	import { setReportPatienceContext } from './patience-context.js';
 
 	let {
@@ -77,7 +77,6 @@
 	let registeredBusy = $state(0);
 	let slow = $state(false);
 	let finishedAfterSlow = $state(false);
-	let childFailed = $state(false);
 
 	const childRetries = new SvelteSet<() => void>();
 
@@ -86,14 +85,11 @@
 			if (isBusy) {
 				registeredBusy += 1;
 			} else {
-				if (registeredPending === 0) {
-					childFailed = false;
-					finishedAfterSlow = false;
-				}
+				if (registeredPending === 0) finishedAfterSlow = false;
 				registeredPending += 1;
 			}
 			let released = false;
-			return (succeeded) => {
+			return () => {
 				if (released) return;
 				released = true;
 				if (isBusy) {
@@ -101,7 +97,6 @@
 				} else {
 					registeredPending = Math.max(0, registeredPending - 1);
 				}
-				if (succeeded === false) childFailed = true;
 			};
 		},
 		registerRetry(retry) {
@@ -128,17 +123,15 @@
 		lastScope = currentScope;
 		slow = false;
 		finishedAfterSlow = false;
-		childFailed = false;
 	});
 
 	$effect(() => {
 		const active = isLoading;
 		const hasFailed = failed;
-		const hasChildFailed = childFailed;
 		const delay = Math.max(0, slowAfterMs);
 		if (!active) {
 			if (untrack(() => slow)) {
-				finishedAfterSlow = !hasFailed && !hasChildFailed;
+				finishedAfterSlow = !hasFailed;
 				slow = false;
 			} else if (hasFailed) {
 				finishedAfterSlow = false;

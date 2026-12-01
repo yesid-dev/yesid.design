@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
 import { HOME, LABELS } from '../../src/lib/gallery/site-header-fixture.js';
+import { token } from './gallery.js';
 
 // Owner ruling, 15 November 2026: "The only thing that I want to remove on hover was the halo."
 // Hover may lift, recolour, firm a border or change an underline. It never adds light around the
@@ -108,17 +109,6 @@ function halos({ boxShadow, textShadow, filter, surface, ink }: Paint): string[]
 		if (glows(drop.match(COLOUR)?.[0] ?? '', surface)) found.push(`filter ${drop}`);
 	}
 	return found;
-}
-
-async function token(locator: Locator, name: string): Promise<string> {
-	return locator.evaluate((element, variable) => {
-		const probe = document.createElement('span');
-		probe.style.color = `var(${variable})`;
-		element.append(probe);
-		const color = getComputedStyle(probe).color;
-		probe.remove();
-		return color;
-	}, name);
 }
 
 async function ready(page: Page, route: string): Promise<void> {

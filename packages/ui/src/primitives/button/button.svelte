@@ -1,7 +1,7 @@
 <script lang="ts" module>
 	import { cn, twMergeConfig, type WithElementRef } from '../../cn/index.js';
 	import type { HTMLAnchorAttributes, HTMLButtonAttributes } from 'svelte/elements';
-	import { type VariantProps, tv } from 'tailwind-variants';
+	import { tv } from 'tailwind-variants';
 
 	// tv() runs its own tailwind-merge before cn() ever sees the classes - feed
 	// it the same @theme vocabulary (via { twMergeConfig }) so brand font-size
@@ -10,7 +10,7 @@
 	//
 	// `conversion` is the yellow "talk to us" signage action: at most one per view, never data.
 	// Call-to-action sizes lift 1px on hover. Hover never adds a halo (owner ruling, 15 November 2026).
-	export const buttonVariants = tv(
+	const buttonVariants = tv(
 		{
 			base: "rounded-lg border border-transparent bg-clip-padding text-sm font-medium active:not-aria-[haspopup]:translate-y-px [&_svg:not([class*='size-'])]:size-4 group/button inline-flex shrink-0 items-center justify-center whitespace-nowrap transition-[color,background-color,border-color,box-shadow,translate] select-none disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0",
 			variants: {
@@ -48,8 +48,8 @@
 		{ twMergeConfig },
 	);
 
-	export type ButtonVariant = VariantProps<typeof buttonVariants>['variant'];
-	export type ButtonSize = VariantProps<typeof buttonVariants>['size'];
+	export type ButtonVariant = 'default' | 'conversion' | 'outline' | 'ghost';
+	export type ButtonSize = 'default' | 'sm' | 'icon-tap' | 'cta-sm' | 'cta' | 'cta-lg';
 
 	type ButtonOwnProps = {
 		variant?: ButtonVariant;
@@ -78,7 +78,7 @@
 <script lang="ts">
 	// pressBounce is touch-only; pointer presses use the base active:translate-y-px, so no
 	// .tap-press here (it would double the press).
-	import { pressBounce } from '@yesid/motion';
+	import { pressBounce } from '@yesid/motion/actions';
 
 	let {
 		class: className,

@@ -1,36 +1,27 @@
 # Build a yesid product from a release
 
-Use this checklist in the new product:
+Checklist for adopting `yesid.design` in a SvelteKit product:
 
 - [ ] Start from Bun, SvelteKit 3, TypeScript 6, Svelte 5, Vite 8 and Tailwind CSS v4.
-- [ ] Pick one exact `yesid.design` release tag.
-- [ ] Add the package tarball URLs for that tag to `package.json` and run `bun install`.
-- [ ] Load the package token styles and bundled fonts.
-- [ ] Import one shared UI initializer from both SvelteKit client and server init hooks.
-- [ ] Apply the motion tiers and expose reduced-motion state where the product needs it.
-- [ ] Add one consumer-owned gate policy module and run it with `lint:design` in CI.
-- [ ] Start analytics in the root layout and set `PUBLIC_PLAUSIBLE_DOMAIN` in production.
-- [ ] Run the app tests, typecheck, and production build.
+- [ ] Pick one exact `yesid.design` release tag and pin every tarball URL to it in `package.json`.
+- [ ] Load `@yesid/tokens/tokens.css`, Tailwind, `@yesid/ui/base.css`, `@source`, and `@yesid/tokens/fonts.css`.
+- [ ] Import one shared UI initializer from both SvelteKit client and server `init` hooks.
+- [ ] Choose `SiteRoot family="marketing" | "app"` and classify every route by page type and register.
+- [ ] Apply the motion tiers and add a consumer-owned gate policy script (`lint:design`) in CI.
+- [ ] Start analytics in the root layout and set `PUBLIC_PLAUSIBLE_DOMAIN` in production only.
+- [ ] Run the app tests, typecheck, gates, and production build.
 
 ## 1. Prerequisites
 
-Use:
-
-- Bun 1.3 or newer;
-- Node 22.17 or newer (CI uses Node 22);
-- SvelteKit `>=3 <4`, TypeScript `>=6 <7`, Svelte `>=5.57.1 <6`, Vite `>=8.0.12 <9`
-  and `@sveltejs/vite-plugin-svelte >=7 <8`;
-- Tailwind CSS v4 through `@tailwindcss/vite`.
-
-Create the SvelteKit app first. Confirm its normal test, check, and build commands pass before adding the design packages.
-
-Review the chosen release before installing its URLs. Gallery is workspace evidence, never
-product acceptance.
+Use Bun 1.3+, Node 22.17+, SvelteKit `>=3 <4`, TypeScript `>=6 <7`, Svelte `>=5.57.1 <6`,
+Vite `>=8.0.12 <9`, `@sveltejs/vite-plugin-svelte >=7 <8`, and Tailwind CSS v4 via
+`@tailwindcss/vite`. Confirm the app's own tests, typecheck and build pass before adding the
+design packages. Gallery is workspace evidence, never product acceptance.
 
 ## 2. Install one exact release
 
-Pick the newest release you have reviewed on the [releases page](https://github.com/yesid-dev/yesid.design/releases).
-Each release carries one tarball per package. Add the packages with the same tag in every URL:
+Pick a reviewed release from the [releases page](https://github.com/yesid-dev/yesid.design/releases)
+and list each tarball with the same tag in every URL:
 
 ```json
 {
@@ -50,22 +41,16 @@ Each release carries one tarball per package. Add the packages with the same tag
 }
 ```
 
-Run `bun install`. The lockfile records each tarball's integrity, so CI installs exactly the bytes
-the release published. `@yesid/ui` takes `@yesid/tokens`, `@yesid/motion` and `@yesid/seo-kit` as
-peer dependencies pinned to the same release. `@yesid/seo-kit` takes `@yesid/tokens` and
-`satori >=0.33.5 <1`: list them explicitly, even one the product never imports, so the app
-holds a single copy. Pin `satori` to `0.33.5`, the version tested in this repository and both
-products, as in the dependency block above (or devDependencies for a wholly static build).
-The wider peer range is a compatibility declaration, not a recommendation to resolve an untested version.
-Add `shiki >=4 <5` only if importing the optional server-side `@yesid/seo-kit/highlight` subpath. The packages ship TypeScript and Svelte
-source that Vite compiles (see `ssr.noExternal` in section 4).
-`gh attestation verify <tarball> --repo yesid-dev/yesid.design` proves a tarball came from the
-release workflow. [RELEASING.md](../RELEASING.md#3-publish) lists the signer flags for releases
-signed under another repository name.
+Run `bun install` so `bun.lock` pins each tarball's integrity hash. List sibling peer dependencies
+explicitly (`@yesid/ui` peers on `@yesid/tokens`, `@yesid/motion`, and `@yesid/seo-kit`;
+`@yesid/seo-kit` peers on `@yesid/tokens` and `satori`, pinned to `0.33.5`). Add `shiki >=4 <5`
+only if importing `@yesid/seo-kit/highlight`. Verify tarballs with
+`gh attestation verify <tarball> --repo yesid-dev/yesid.design` (see
+[RELEASING.md](../RELEASING.md#3-publish)).
 
 ## 3. Load the tokens and fonts
 
-Import the styles in this order in the app stylesheet. `@yesid/ui/base.css` brings `@yesid/tokens/theme.css`: the Tailwind theme and semantic color utilities.
+Import styles in this exact order in `src/app.css` (adjust `@source` relative to the stylesheet):
 
 ```css
 @import '@yesid/tokens/tokens.css';
@@ -74,23 +59,21 @@ Import the styles in this order in the app stylesheet. `@yesid/ui/base.css` brin
 @source '../node_modules/@yesid/ui/src';
 ```
 
-Adjust the `@source` path to where the app's `node_modules` sits relative to the stylesheet.
-
-`@yesid/ui/base.css` loads the Sheet animation styles from its own `tw-animate-css` dependency;
-products do not install or import it separately. Import `@yesid/tokens/fonts.css` from the root
-layout. The single server hook in section 4 preloads only the latin font faces.
-
-Dense products opt into the compact type scale with `data-density="compact"` on `<html>`.
-
-To use `@custom-media` breakpoints (`--tablet-min`, `--tablet-max`, `--desktop-min`, `--desktop-max`) inside Svelte styles, add `@csstools/postcss-global-data` and `postcss-custom-media` to `css.postcss.plugins` in `vite.config`, pointing global-data at `fileURLToPath(import.meta.resolve('@yesid/tokens/tokens.css'))`.
-
-Product token overrides live in the product stylesheet after these imports. The product never pastes or regenerates the theme.
+`@yesid/ui/base.css` imports `@yesid/tokens/theme.css` and `tw-animate-css`. Import
+`@yesid/tokens/fonts.css` from the root layout; the server hook in section 4 preloads only latin
+font faces. Dense products opt into the compact scale with `data-density="compact"` on `<html>`.
+To use `@custom-media` breakpoints (`--tablet-min`, `--desktop-min`, etc.) inside Svelte styles,
+configure `@csstools/postcss-global-data` and `postcss-custom-media` pointing at
+`fileURLToPath(import.meta.resolve('@yesid/tokens/tokens.css'))`. Place product overrides after
+these imports without pasting or regenerating the theme.
 
 ## 4. Configure UI once per module graph at boot
 
-Call `configureUi` before the first `@yesid/ui` component renders. Add only
-product-owned Tailwind vocabulary. Base yesid text and color names already work
-without configuration.
+Call `configureUi` before the first `@yesid/ui` component renders to register product-owned
+Tailwind vocabulary. Base yesid classes work without configuration. `configureUi` is
+single-assignment per ESM module graph: the first call returns `'initialized'`, equivalent repeats
+return `'unchanged'`, conflicting repeats throw, and first `cn` use locks the empty default.
+Never derive vocabulary from request, tenant, user, or locale state.
 
 Create one shared initializer, for example `src/lib/ui-initialization.ts`:
 
@@ -107,7 +90,7 @@ export function initializeUi(): ConfigureUiResult {
 }
 ```
 
-Import that same initializer from both SvelteKit boot hooks. In
+Import that initializer from both SvelteKit boot hooks (never a root layout script). In
 `src/hooks.client.ts`:
 
 ```ts
@@ -119,41 +102,12 @@ export const init: ClientInit = () => {
 };
 ```
 
-The server initializer is composed with font preloading, language replacement and theme boot
-in the single `hooks.server.ts` below. Keep one `handle` export.
-
-Do not put `configureUi` in a root layout instance script. The client and server
-hooks are the explicit initialization boundaries. They import one initializer
-source, while the client bundle and every SSR worker still load independent ESM
-module graphs and initialize their own package state. Separately bundled copies
-of `@yesid/ui` also have independent state. HMR can recreate a graph, at which
-point its boot hook initializes the recreated state.
-
-Within one loaded module graph, the first explicit call in an unlocked graph
-returns `'initialized'`. Repeating the same semantic configuration returns
-`'unchanged'`: omitted and empty fields are equivalent, and duplicate or
-reordered vocabulary entries do not change the meaning. A conflicting call
-throws without replacing the first configuration. There is no reset API.
-
-If `cn` runs first, directly or during a primitive render, it locks the
-zero-configuration default. A later empty call returns `'unchanged'`, while a
-later custom call throws. Keep the initializer ahead of all UI use when the
-product has custom vocabulary.
-
-This configuration is fixed application vocabulary. Never derive it from a
-request, tenant, user, locale, or other runtime-scoped value. Provider/context
-configuration is deferred and is not part of the current public API.
-`ConfigureUiResult = 'initialized' | 'unchanged'` is observable public API, not
-an internal diagnostic.
-
 ### Kit 3 config and source imports
 
-Keep the app's adapter and runes policy in `kit.config.js`, then pass that object to
-`sveltekit(kit)` in `vite.config.ts`. Kit 3 refuses `svelte.config.js` with
-`config_file_unsupported`; pass the config through the Vite plugin, without a nested
-`kit: { ... }` object. This static example uses `@sveltejs/adapter-static`; select the
-adapter for the product's deployment. A static product also exports `prerender = true`
-from its root `+layout.ts` and supplies entries for dynamic locale routes.
+Kit 3 refuses `svelte.config.js`; export the Kit config from `kit.config.js` and pass it to
+`sveltekit(kit)` in `vite.config.ts`. Select the deployment adapter your product uses (static
+builds also export `prerender = true` in root `+layout.ts`). Use `boot.hash` from
+`@yesid/ui/boot.json` in hash-mode CSP (plus `boot.announcementHash` if using `AnnouncementBanner`).
 
 `kit.config.js`:
 
@@ -185,9 +139,6 @@ export default {
 };
 ```
 
-The product owns its CSP: add only the origins its features need. Hash mode suits prerendered
-HTML; use the current release's `boot.hash` instead of copying an old hash.
-
 `vite.config.ts`:
 
 ```ts
@@ -202,16 +153,10 @@ export default defineConfig({
 });
 ```
 
-These source/ESM dependencies must compile in dev, SSR and tests too. Configure the same Kit
-plugin when a Vitest config does not inherit Vite. Keep bundler choices in the product; no
-shared bundler preset is required.
+Add `"imports": { "#lib/*": "./src/lib/*" }` to `package.json`. Kit 3 uses `#lib/*`, `$app/env`,
+`$app/env/public`, `$app/state`, and `@sveltejs/kit/hooks`.
 
-Add `"imports": { "#lib/*": "./src/lib/*" }` to the app's `package.json`. Kit 3 uses package
-imports instead of `$lib`. Use `$app/env` for `browser`/`dev`, `$app/env/public` for public
-environment values, and `$app/state` for `page`. `$app/stores` is removed. Hook types come
-from `@sveltejs/kit/hooks`, not the package root.
-
-After `svelte-kit sync`, compose the app's `tsconfig.json` with the generated config:
+After `svelte-kit sync`, extend the generated config in `tsconfig.json`:
 
 ```json
 {
@@ -221,22 +166,13 @@ After `svelte-kit sync`, compose the app's `tsconfig.json` with the generated co
 }
 ```
 
-This no-emit app override permits `#lib/*.ts` imports. The shared library defaults stay intact.
-Kit 3's `page.url` and search parameters are readonly: create `new URL(page.url.href)` or
-`new URLSearchParams(page.url.searchParams.toString())` before editing a local copy.
-
 ### One server hook: initialization, fonts, language and theme
 
-Put `%yesid.themeBoot%` before `%sveltekit.head%` in `src/app.html`, and set
-`<html lang="%lang%">`. The script restores the theme and the origin-wide `sections-choice` before paint. A page with
-at least two content sections and the bulk control starts expanded when no choice exists.
-The visitor's bulk choice wins across pages and visits. Keep the script ahead of page content
-and include the package CSS so hydration preserves that geometry. The body stays visible during
-parsing, and failed or stalled app startup exposes pending content. The server keeps complete,
-readable bodies; without JavaScript everything remains readable. Blocked storage uses declared
-defaults. The TOC starts open and stays independent.
+Place `%yesid.themeBoot%` before `%sveltekit.head%` in `src/app.html` with `<html lang="%lang%">`.
+The boot script restores the stored theme and origin-wide `sections-choice` before first paint
+while keeping server-rendered sections readable without JavaScript or if startup stalls.
 
-This example's product supports EN/FR paths. Add `src/lib/site.ts`:
+Add `src/lib/site.ts`:
 
 ```ts
 export const locales = ['en', 'fr'] as const;
@@ -252,9 +188,9 @@ export function localizeUrl(input: { href: string }, locale: string): string {
 }
 ```
 
-The app owns route creation, locale validation, translated copy and redirects. Replace these
-helpers with its real routing policy when paths differ. `src/hooks.server.ts` composes every
-operation in one `resolve` call:
+`src/hooks.server.ts` composes initialization, font preloading, `<html lang>`, and theme boot in
+one `resolve` call (apply approved response headers from `@yesid/seo-kit/headers` around it for
+dynamic deployments, and configure host headers for static assets):
 
 ```ts
 import type { Handle, ServerInit } from '@sveltejs/kit/hooks';
@@ -273,18 +209,13 @@ export const handle: Handle = ({ event, resolve }) => {
 };
 ```
 
-For dynamic documents, apply the product's approved response headers around this same resolve
-call. Static HTML/assets need the host's headers file or deployment configuration too; a server
-hook alone does not cover them. `@yesid/seo-kit/headers` exports `SECURITY_HEADERS`; serialize
-the product's own CSP directives and review HSTS/includeSubDomains/preload for the deployment before
-adopting it. This guide does not change an existing host's HSTS policy.
-
 ### One persistent root layout: header, navigation and sections
 
-Create the lifecycle once during root-layout initialization, outside any pathname key, conditional
-header or `onMount`. Pass it through app props or context when the shell is a wrapper.
-The following shell uses example English chrome; supply translated app-local labels/copy for
-every locale before enabling those routes.
+Create `createNavigationLifecycle` once during root-layout initialization with Kit 3's
+`beforeNavigate`, `onNavigate`, and `afterNavigate` hooks. Direct language switches keep an open
+menu and refocus its link; eventless redirects close the menu and restore focus. Pass `family`
+(`"marketing"` or `"app"`) on `SiteRoot` to set the product-wide default register for frames and
+chrome. Supply translated app-local labels for every supported locale.
 
 ```svelte
 <script lang="ts">
@@ -325,15 +256,9 @@ every locale before enabling those routes.
 </SiteRoot>
 ```
 
-For grouped menus, pass `menuGroups={[{ label, items }]}` instead of `menuItems`. Groups take
-precedence when both are supplied, and lay out in columns from 768px and in one column below. The theme and language toggles stay in the pill at every
-width (D19). Give your main call to action
-`priority: 1`: priority 2 links show from a 600px header, and links that do not fit leave a whole
-priority at a time. For a product navbar such as "yesid. | Login", pass the Experimental
-`ProductBrand` through the `brand` snippets of SiteHeader and SiteFooter; `houseStyle`,
-`productStyle` and `dividerStyle` size its parts where a footer needs it. Every product passes
-`edge="hazard"` to SiteFooter for the diagonal yellow and black strip along its top. A complete
-example of what each brand snippet renders:
+For grouped menus, pass `menuGroups={[{ label, items }]}`. Keep both toggles in the navbar pill at
+every width (D19), give the primary CTA `priority: 1`, and pass `ProductBrand` through the `brand`
+snippets of `SiteHeader` and `SiteFooter` for a product identity ("yesid. | Product"):
 
 ```svelte
 <script lang="ts">
@@ -343,46 +268,21 @@ example of what each brand snippet renders:
 
 <ProductBrand product="Login" href={home} houseHref="https://yesid.dev" />
 ```
-Read [the doctrine](DOCTRINE.md) before composing a page and apply its five-minute review
-before completion. Declare the page register; keep the theme and language toggles unchanged.
 
-Use `statusStart` only for a real status with its source, subject and observation time, or omit it entirely. The status row renders only when `statusStart` is supplied.
+Pass `SiteFooter edge="hazard"` for the yellow-and-black top strip, and pass `statusStart` only
+with a real measured source, subject, and time. `SectionsToggle` appears whenever at least two
+content `CollapsibleSection` instances are mounted and persists the visitor's bulk choice under
+`sections-choice` in `localStorage` (note this in privacy/device-storage copy). Render `SeoHead`
+from `@yesid/ui/head` once per route, and let `SiteRoot` repaint `link[rel="icon"]` with the
+brand mark in `--primary`.
 
-`SiteHeader.language` renders `LanguageToggle`; a second language control is unnecessary.
-Standalone `LanguageToggle` from `@yesid/ui/brand` accepts the same `locale`, `locales`,
-`href`, `label` and required `names`. For a standalone `preserveState` link, bind its `ref`
-and pass a live `languageLink` getter as the lifecycle's second argument. `reload` performs
-a document load instead.
-
-`SectionsToggle` uses shared sections state and one origin-local localStorage preference. It appears with at least two mounted
-content `CollapsibleSection` instances and expands all only when all are closed. TOC/filter/control
-panels stay independent. Content starts expanded on a first visit. After Collapse all the control
-is orange, with `activeEffect="glow"` by default. Bulk choices are stored as `collapsed` or `expanded`
-under `sections-choice` across pages and browser visits; individual toggles affect only the view.
-With fewer than two content sections, the control stays hidden and declared defaults apply.
-List this convenience preference in the product's privacy/device-storage text. It has no cookie,
-expiry, server transmission or CMS setting. Put the control in page actions
-if sections belong only to a detail route.
-
-Kit 3 integrations omit the optional `subscribeNavigation`: there is no public accepted-start
-stream carrying native events. Direct language switches keep an open menu and refocus its link.
-An eventless language redirect closes it and restores ordinary page focus. Do not fabricate a
-subscription from `$app/state` or document clicks. A custom router may supply a complete
-accepted-start subscription under the [migration contract](migrations/navigation-lifecycle.md);
-that optional path retains fake-adapter coverage. The lifecycle leaves scroll restoration, analytics, view transitions and routing policy with the product.
-
-Render `SeoHead` from `@yesid/ui/head` once with the route's resolved `title`, `description`,
-`siteName`, `ogLocale` and absolute `image` (`url` and `alt`), plus `canonical` and `alternates`
-where appropriate. The share card, favicon, robots and header utilities come from `@yesid/seo-kit`.
-
-Every in-house product shows the yesid dot in its browser tab. On load, `SiteRoot` repaints every
-`link[rel="icon"]` with that mark in `--primary`, replacing the supplied href even without a
-theme change. Later theme changes repaint it too.
-The app owns the actual URLs and metadata.
+Read [the doctrine](DOCTRINE.md) before composing pages and run its five-minute review.
 
 ## 5. Apply the motion policy
 
-Read `node_modules/@yesid/motion/src/policy.ts` before adding an animation. Use `shouldAnimate('motion-gated')` for scroll scrubs, parallax, pointer translation, large scale changes, rotation, ambient loops, and smooth scrolling. Small feedback in the `safe-always` tier can still run under reduced motion.
+Read `node_modules/@yesid/motion/src/policy.ts` before adding animation. Guard scroll scrubs,
+pointer translation, large scale changes, rotation, and ambient loops with
+`shouldAnimate('motion-gated')`; small feedback in `safe-always` may still run under reduced motion.
 
 ```ts
 import { shouldAnimate } from '@yesid/motion/policy';
@@ -392,7 +292,7 @@ if (shouldAnimate('motion-gated')) {
 }
 ```
 
-Use the store when the component must render reduced-motion state:
+Use `prefersReducedMotion` when rendering reduced-motion UI state:
 
 ```svelte
 <script lang="ts">
@@ -404,22 +304,13 @@ Use the store when the component must render reduced-motion state:
 {/if}
 ```
 
-`@yesid/ui/base.css` already imports the Layer 1 `.tap-press` and `.tap-feedback` utilities.
-Only a product that does not load that base stylesheet needs this direct import:
-
-```css
-@import '@yesid/motion/tap-feedback.css';
-```
-
-The stylesheet remains copyable from `@yesid/motion/tap-feedback.css` when the product must control Tailwind layer order or adapt the utilities for Tailwind v3/plain CSS. The motion package does not import application CSS automatically.
+`@yesid/ui/base.css` already loads `.tap-press` and `.tap-feedback`. Only products omitting
+`base.css` import `@yesid/motion/tap-feedback.css` directly.
 
 ## 6. Run the brand gates as a lint script
 
-Keep product policy in the product. Copy its real brand hexes, forbidden
-patterns, contrast pairs, and identities into `tools/design-gates.ts`; do not
-invent replacements or copy another app's table.
-
-Create `tools/lint-design.ts` and run it as `"lint:design": "bun tools/lint-design.ts"`:
+Keep product-specific hexes, forbidden patterns, contrast pairs, and identities in
+`tools/design-gates.ts`, then run `tools/lint-design.ts` as `"lint:design": "bun tools/lint-design.ts"`:
 
 ```ts
 import { join } from 'node:path';
@@ -476,23 +367,13 @@ runIdentities(tokens, PRODUCT_IDENTITIES).forEach(({ label, pass }, index) => {
 if (failures.length > 0) { console.error(failures.join('\n')); process.exit(1); }
 ```
 
-`@yesid/gates` exports engines and neutral defaults from its root only. Check rendered text
-contrast in the product browser suite; a color-mix percentage alone does not establish contrast.
-
-Run these commands in CI:
-
-```sh
-bun run lint:design
-bun x vitest run
-bun run check
-bun run build
-```
+Run `bun run lint:design`, `bun x vitest run`, `bun run check`, and `bun run build` in CI.
 
 ## 7. Test accessibility with the standard projects
 
-`@yesid/config/playwright` gives every product the same Playwright projects and the same checks. Install
-`@playwright/test` and `@axe-core/playwright` next to `@yesid/config`, in the workspace root of a monorepo; they are
-optional peer dependencies.
+Install `@playwright/test` and `@axe-core/playwright` alongside `@yesid/config` and use
+`yesidProjects`, `expectAccessible`, `expectTapTargets`, and `expectNoHorizontalOverflow` from
+`@yesid/config/playwright`:
 
 ```ts
 // playwright.config.ts
@@ -533,21 +414,14 @@ for (const route of routes) {
 }
 ```
 
-Untagged tests run at phone (390×844), tablet (768×1024) and desktop (1440×900). Tag a test `@theme` to run it
-once in each theme, or `@motion` to run it once with reduced motion.
-
-- `expectAccessible(page, { include, exclude })` fails on any serious or critical violation of WCAG 2.2 AA or axe
-  best practice, including a name that leaves out its visible text (WCAG 2.5.3). The contrast rule skips blueprint
-  art (`.blueprint-bg`).
-- `expectTapTargets(page, { exclude })` fails when a visible control is smaller than `--size-tap-min` (44px). A
-  control that is the only one in its list item or table row needs WCAG's 24px, and a link inside a sentence is
-  exempt.
-- `expectNoHorizontalOverflow(page, scrollers)` fails when the page, or an element matching one of the `scrollers`
-  selectors, scrolls sideways.
+Untagged tests run at phone (390x844), tablet (768x1024), and desktop (1440x900); `@theme` runs
+once per theme; `@motion` runs with reduced motion. `expectAccessible` checks WCAG 2.2 AA, axe
+best practice, and `label-content-name-mismatch`. `expectTapTargets` enforces `--size-tap-min`
+(44px, 24px for a lone control in a row, sentence links exempt).
 
 ### The page skeleton
 
-Every product renders the same skeleton, so the skip link and the landmarks match across sites:
+Every product renders the same landmark order:
 
 ```svelte
 <SiteRoot lang={locale}>
@@ -557,34 +431,28 @@ Every product renders the same skeleton, so the skip link and the landmarks matc
 </SiteRoot>
 ```
 
-Wrappers are fine, such as a full-height shell or a scroll container that holds `main` and the footer, as long as
-the order holds and the footer stays outside `main`. A full-bleed page, such as a map, may leave the footer out.
-
-### Who owns what
-
 | The packages guarantee | The product owns |
 | --- | --- |
-| The focus ring, with an outline under forced colors | Names that contain their visible text |
-| The menu dialog: focus trap, Escape and focus return | Its own dialogs, charts, maps and forms |
-| `<html lang>` after client navigation | Alt text, copy and CMS text, heading order |
-| Reduced motion in the header, sheets and route transitions | Reduced motion in its own animations |
-| The skip link, the banner and the footer landmark | `<main id="main">` and its routes |
-| Footer links 44px both ways, `Wordmark` 44px tall, breadcrumb links 24px tall | Every other target: header link widths, injected search, actions and rail controls |
-| Contrast of the token pairs, tested in `@yesid/tokens` | Colors it mixes from the tokens |
-
-Component roles, names, states, focus and keyboard paths are tested in `@yesid/ui` and its Gallery. The product's
-spec loops over its own routes and the states it opens, such as menus, dialogs and form errors, and never re-tests
-the packages.
+| Focus ring, including forced-colors outline | Accessible names matching visible text |
+| Menu dialog focus trap, Escape, and focus return | Product dialogs, charts, maps, and forms |
+| `<html lang>` sync after navigation | Alt text, translated copy, CMS text, heading order |
+| Reduced motion in header, sheets, and route crossfades | Reduced motion in product animations |
+| Skip link, banner, and footer landmarks | `<main id="main">` and routes |
+| Footer links 44px both ways, `Wordmark` 44px tall | Other control widths, injected search, actions, rail controls |
+| Token-pair contrast (`@yesid/tokens`) | Any custom mixed colors |
 
 ## 8. Keep localization authority and copy in the product
 
-`@yesid/i18n-core` does not discover product locale authority or ship product copy. Consumers inject their concrete locale values, routing policy, framework adapters, and runtime flag values. Bind the locale plumbing once in the product's i18n module: `createLocaleRouting`, `createIntl` with the product's Intl tags, `createCopy` for typed copy dictionaries, and `createLocaleContext` from `@yesid/ui/state`, provided from the root layout, which also passes `lang` to `SiteRoot`. Format through `intl` rather than `toLocaleString` or a new `Intl.*` at the call site. Other packages continue to receive translated labels, placeholders, clear labels, empty states, option labels, and `StopLabel` prefixes from the product. See the [Combobox contract](../packages/ui/README.md#combobox) and the [localized StopLabel prefix](../packages/ui/README.md#stoplabel). The same durable package guide ships at `node_modules/@yesid/ui/README.md`.
-
-Do not add product-specific locale checks, copy policy, or framework virtual-module imports to a package. If a third product needs a new copy seam, add a generic prop upstream with a default that preserves current consumers.
+Bind `@yesid/i18n-core` (`createLocaleRouting`, `createIntl`, `createCopy`) and
+`createLocaleContext` from `@yesid/ui/state` once in the product's i18n module, and pass all
+translated labels, empty states, and `StopLabel` prefixes from the caller. See the
+[Combobox contract](../packages/ui/README.md#combobox) and
+[StopLabel](../packages/ui/README.md#stoplabel) in `packages/ui/README.md`.
 
 ## 9. Measure
 
-`@yesid/analytics` stays off until the product starts it. Start it once in the root layout:
+Start `@yesid/analytics` once in the root layout. Leave `PUBLIC_PLAUSIBLE_DOMAIN` unset outside
+production so local, preview, and fork builds stay silent:
 
 ```svelte
 <script lang="ts">
@@ -601,44 +469,24 @@ Do not add product-specific locale checks, copy policy, or framework virtual-mod
 </script>
 ```
 
-Set `PUBLIC_PLAUSIBLE_DOMAIN` to the production host (for example `example.com`) in the production
-environment only; unset means off. The client sends only from that host or its subdomains, so leave
-the variable unset for local, preview and fork deployments to keep them silent. Add
-`https://plausible.io` to `connect-src` (see the CSP in section 4).
+To relay events through a same-origin endpoint instead of `https://plausible.io`, use
+`relayAnalyticsEvent` from `@yesid/analytics/relay` (see
+[analytics README](../packages/analytics/README.md#first-party-endpoint)) and remove
+`https://plausible.io` from `connect-src`.
 
-To send events through a same-origin endpoint instead, so blocklists that match `plausible.io` do not
-drop them, serve `relayAnalyticsEvent` from `@yesid/analytics/relay` and pass that path as `endpoint`.
-The [analytics README](../packages/analytics/README.md#first-party-endpoint) covers the path to choose
-and the route. With an endpoint, analytics needs only `connect-src 'self'`; remove
-`https://plausible.io` so a stray direct send fails.
+## 10. Bump and roll back deliberately
 
-## 10. Bump the brand pin deliberately
-
-A brand change follows one direction:
-
-1. Edit `packages/tokens/tokens.json` in `yesid.design`.
-2. Regenerate and verify the upstream outputs.
-3. Follow [`RELEASING.md`](../RELEASING.md) to publish the next release.
-4. In the product, change the tag and version in every `@yesid` URL, run `bun install`, and review
-   the lockfile diff and product overrides together.
-5. Run the tests, typecheck, gates, and the production build.
-
-Never use `^`, `~`, a branch, or a floating tag, and never
-patch files under `node_modules/@yesid`. Upstream the change, release it, and let each consumer
-choose when to take the bump.
-
-## 11. Roll back
-
-A rollback is the same edit pointing every `@yesid` URL at an earlier release this product already
-accepted, in its own pull request, followed by the full product checks. If that release has a
-different package set, add or remove the matching entries. Never move or replace an upstream tag.
+Changes flow one direction: edit in `yesid.design`, cut a release via
+[`RELEASING.md`](../RELEASING.md), update every `@yesid/*` URL in the product's `package.json` to
+the exact tag, run `bun install`, review `bun.lock`, and run the product's full checks. Roll back
+by pointing every URL to an earlier reviewed release in its own PR. Never use version ranges or
+patch installed files under `node_modules/@yesid`.
 
 ## Plain Svelte shell
 
-The document-navigation shell in yesid.login uses `mount` from Svelte and the same shared
-header and footer. A plain Vite/Svelte app initializes `configureUi({})` before mounting,
-imports the token fonts and base styles, and calls `theme.init()` on mount. Its navigation
-lifecycle has no-op hook adapters because each navigation unloads the document:
+A plain Vite/Svelte document-navigation app (like `yesid.login`) calls `configureUi({})` before
+`mount`, calls `theme.init()` on mount, and passes no-op hook adapters to
+`createNavigationLifecycle`:
 
 ```svelte
 <script lang="ts">
@@ -665,37 +513,18 @@ lifecycle has no-op hook adapters because each navigation unloads the document:
 </SiteFooter>
 ```
 
-Supply complete product-owned translated labels and language names. Set the document language
-and include the release's theme boot before first paint. Do not copy yesid.login's local menu
-hiding rule. Preserve the shared controls. The app stylesheet imports tokens, Tailwind and
-`@yesid/ui/base.css` in the order above, then sets the body family explicitly if it does not
-use the Tailwind font utility:
+Import tokens, Tailwind, and `@yesid/ui/base.css` in order, then set body styles if not using
+Tailwind font utilities:
 
 ```css
 body { font-family: 'Inter Variable', sans-serif; background: var(--background); color: var(--foreground); }
 ```
 
-## Classify each route by page type
+## Page types, dividers and labelled fields
 
-Give every route a page type before you compose it ([D20](../DECISIONS.md#d20-page-types)):
-editorial (an entry of a collection), listing (a page that lists a collection), marketing (home,
-services, About), contact, dashboard (live maps and data views) or task. Reuse the shared editorial
-and listing designs as they are, rather than drawing your own, so an article or a list looks the
-same in every product; a change to either design belongs in yesid.design. Declare the page's
-register with `data-register`, starting from the default the
-[doctrine](DOCTRINE.md#page-types-and-their-registers-d20) gives its type, and build marketing, contact,
-dashboard and task pages from the shared brand pieces: the header and its toggles, cards and their
-hover, the section dividers, buttons and links. Never draw a divider in page CSS: compose the
-page's sections with `PageSections` and `PageSection`, so every section but the last ends with the
-page's divider (`divider="hand-drawn"` for the drawn edge, or the default dimension line) and
-nothing sits before the footer's hazard edge
-([D22](../DECISIONS.md#d22-section-edges-and-the-footer-edge)). Editorial pages use the shared
-`ArticleHeader`, which draws the same edge; legal pages and long prose use `ReadingFrame`; listing
-pages use `ListingFrame`, or `ListingRail` for the rail on its own.
-
-## Labelled fields
-
-Follow the [labelled field recipe](recipes/labelled-field.md) for native labels, hints,
-required guidance, error-summary focus, busy text and autocomplete. Use the input
-token for field boundaries. Products own copy, validation and submission; D14 promotion
-awaits a shared contract in yesid.dev and yesid.login.
+Classify every route by page type ([D20](../DECISIONS.md#d20-page-types-and-product-family)):
+editorial, listing, marketing, contact, dashboard, or task. Set `SiteRoot family="marketing" | "app"`
+for the product default, declare `data-register`, and compose section dividers with `PageSections`
+and `PageSection` ([D22](../DECISIONS.md#d22-section-edges-and-the-footer-edge)) rather than page
+CSS. For native form labels, error summaries, and `--input` borders, follow the
+[labelled field recipe](recipes/labelled-field.md).

@@ -58,3 +58,27 @@ export function snapIndex(heights: readonly number[], height: number, velocity: 
 	}
 	return heights.reduce((best, stop, i) => Math.abs(stop - height) < Math.abs(heights[best] - height) ? i : best, 0);
 }
+
+/** Maps a keyboard key on a detent handle to the next stop index, or null if unhandled. */
+export function detentKeyNext(key: string, index: number, count: number): number | null {
+	if (count <= 0) return null;
+	switch (key) {
+		case 'ArrowUp':
+		case 'ArrowRight':
+		case 'PageUp':
+			return Math.min(index + 1, count - 1);
+		case 'ArrowDown':
+		case 'ArrowLeft':
+		case 'PageDown':
+			return Math.max(index - 1, 0);
+		case 'Home':
+			return 0;
+		case 'End':
+			return count - 1;
+		case 'Enter':
+		case ' ':
+			return (index + 1) % count;
+		default:
+			return null;
+	}
+}

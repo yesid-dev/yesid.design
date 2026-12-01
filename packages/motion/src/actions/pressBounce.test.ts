@@ -1,13 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { pressBounce } from './pressBounce';
-
-// Mock GSAP to assert calls without running animation
-vi.mock('$lib/motion/utils/gsap', () => ({
-	gsap: {
-		to: vi.fn(),
-		killTweensOf: vi.fn(),
-	},
-}));
+import { duration, ease } from '../tokens';
 
 // Mock device + reduced-motion
 const mockIsTouchDevice = vi.fn();
@@ -47,6 +40,15 @@ describe('pressBounce action', () => {
 		expect(addSpy).not.toHaveBeenCalled();
 	});
 
+	it('gracefully no-ops when Web Animations API is unavailable', () => {
+		const el = document.createElement('button');
+		Object.defineProperty(el, 'animate', { value: undefined, configurable: true });
+		const addSpy = vi.spyOn(el, 'addEventListener');
+		const action = pressBounce(el);
+		expect(addSpy).not.toHaveBeenCalled();
+		expect(() => action.destroy()).not.toThrow();
+	});
+
 	it('stays active under prefers-reduced-motion for brief user feedback', () => {
 		// <200ms scale feedback on user action is not a vestibular trigger.
 		mockIsPrefersReducedMotion.mockReturnValue(true);
@@ -59,61 +61,74 @@ describe('pressBounce action', () => {
 		expect(addSpy).toHaveBeenCalledWith('pointercancel', expect.any(Function));
 	});
 
-	it('destroy() removes listeners', () => {
+	it('destroy() removes listeners and cancels active animation', () => {
 		const el = document.createElement('button');
+		const cancel = vi.fn();
+		vi.spyOn(el, 'animate').mockReturnValue({ cancel } as unknown as Animation);
 		const removeSpy = vi.spyOn(el, 'removeEventListener');
 		const result = pressBounce(el);
+
+		el.dispatchEvent(new Event('pointerdown'));
 		result.destroy();
+
 		expect(removeSpy).toHaveBeenCalledWith('pointerdown', expect.any(Function));
 		expect(removeSpy).toHaveBeenCalledWith('pointerup', expect.any(Function));
 		expect(removeSpy).toHaveBeenCalledWith('pointercancel', expect.any(Function));
+		expect(cancel).toHaveBeenCalledTimes(1);
 	});
 
-	it('on pointerdown, calls gsap.to with scale 0.94 + power2.out ease', async () => {
-		const { gsap: mockedGsap } = await import('$lib/motion/utils/gsap');
+	it('on pointerdown, animates scale to 0.94 with instant duration and ease-out', () => {
 		const el = document.createElement('button');
+		const animateSpy = vi.spyOn(el, 'animate').mockReturnValue({ cancel: vi.fn() } as unknown as Animation);
 		pressBounce(el);
 
 		el.dispatchEvent(new Event('pointerdown'));
 
-		expect(mockedGsap.to).toHaveBeenCalledWith(
-			el,
-			expect.objectContaining({
-				scale: 0.94,
-				ease: 'power2.out',
-			})
+		expect(animateSpy).toHaveBeenCalledWith(
+			[{ transform: 'scale(1)' }, { transform: 'scale(0.94)' }],
+			{
+				duration: duration.instant,
+				easing: ease.out,
+				fill: 'forwards',
+			},
 		);
 	});
 
-	it('on pointerup, calls gsap.to with scale 1 + back.out(2) ease', async () => {
-		const { gsap: mockedGsap } = await import('$lib/motion/utils/gsap');
+	it('on pointerup, cancels previous animation and bounces back to scale 1', () => {
 		const el = document.createElement('button');
+		const firstCancel = vi.fn();
+		const animateSpy = vi
+			.spyOn(el, 'animate')
+			.mockReturnValueOnce({ cancel: firstCancel } as unknown as Animation)
+			.mockReturnValueOnce({ cancel: vi.fn() } as unknown as Animation);
 		pressBounce(el);
 
+		el.dispatchEvent(new Event('pointerdown'));
 		el.dispatchEvent(new Event('pointerup'));
 
-		expect(mockedGsap.to).toHaveBeenCalledWith(
-			el,
-			expect.objectContaining({
-				scale: 1,
-				ease: 'back.out(2)',
-			})
+		expect(firstCancel).toHaveBeenCalledTimes(1);
+		expect(animateSpy).toHaveBeenLastCalledWith(
+			[{ transform: 'scale(0.94)' }, { transform: 'scale(1)' }],
+			{
+				duration: duration.fast,
+				easing: ease.bounce,
+			},
 		);
 	});
 
-	it('on pointercancel, calls gsap.to with the release animation (same as pointerup)', async () => {
-		const { gsap: mockedGsap } = await import('$lib/motion/utils/gsap');
+	it('on pointercancel, runs the release bounce animation (same as pointerup)', () => {
 		const el = document.createElement('button');
+		const animateSpy = vi.spyOn(el, 'animate').mockReturnValue({ cancel: vi.fn() } as unknown as Animation);
 		pressBounce(el);
 
 		el.dispatchEvent(new Event('pointercancel'));
 
-		expect(mockedGsap.to).toHaveBeenCalledWith(
-			el,
-			expect.objectContaining({
-				scale: 1,
-				ease: 'back.out(2)',
-			})
+		expect(animateSpy).toHaveBeenCalledWith(
+			[{ transform: 'scale(0.94)' }, { transform: 'scale(1)' }],
+			{
+				duration: duration.fast,
+				easing: ease.bounce,
+			},
 		);
 	});
 });

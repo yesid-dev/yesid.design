@@ -4,6 +4,6 @@
 	let { data } = $props();
 </script>
 
-<svelte:head><title>yesid.design — construction ground ({data.lang})</title></svelte:head>
+<svelte:head><title>yesid.design - construction ground ({data.lang})</title></svelte:head>
 
 <ConstructionGroundFixture lang={data.lang} />

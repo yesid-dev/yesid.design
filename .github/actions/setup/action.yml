@@ -9,6 +9,10 @@ description: |
   Caller must run `actions/checkout@v4` first.
 
 inputs:
+  skip-setup-bun:
+    description: Skip oven-sh/setup-bun when pinned Bun is already on PATH
+    required: false
+    default: 'false'
   cache-turbo:
     description: Restore and save .turbo/cache for a job that runs Turbo
     required: false
@@ -22,6 +26,7 @@ runs:
   using: composite
   steps:
     - name: Setup Bun
+      if: inputs.skip-setup-bun != 'true'
       uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
       with:
         bun-version-file: .bun-version

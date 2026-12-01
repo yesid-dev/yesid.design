@@ -1,6 +1,10 @@
 import { expect, test } from '@playwright/test';
 import { GALLERY_THEMES, openGallery } from './gallery.js';
 
+test.beforeEach(({}, testInfo) => {
+	test.skip(testInfo.project.name === 'tablet', 'phone (<640px) and desktop cover both layout modes');
+});
+
 for (const theme of GALLERY_THEMES) {
 	test(`ActionBar and CopyButton keep 44px targets and zero-width-jump confirmation (${theme})`, async ({ page }) => {
 		await page.addInitScript(() => {

@@ -1,4 +1,4 @@
-// use:wordmarkHover — GSAP SplitText animation pool for the "yesid." brand wordmark.
+// use:wordmarkHover: GSAP SplitText animation pool for the "yesid." brand wordmark.
 //
 // Four effects rotate on each hover (bounce, wiggle, wave, spin).
 // The orange dot always pulses alongside any effect.
@@ -7,7 +7,7 @@
 // Usage: <span use:wordmarkHover={{ dotEl: dotRef }}>yesid</span>
 
 import { shouldAnimate } from '../policy.js';
-import { initScrollTriggerConfig, ensureSplitTextRegistered, gsap, SplitText } from '../utils/gsap.js';
+import { ensureSplitTextRegistered, gsap, SplitText } from '../utils/splitText.js';
 import { durationSec } from '../tokens';
 
 export interface WordmarkHoverParams {
@@ -26,11 +26,8 @@ export function wordmarkHover(node: HTMLElement, params: WordmarkHoverParams) {
 
 	const { dotEl, autoPlay = false, autoPlayDelay = 500 } = params;
 
-	// wordmarkHover's action contract runs synchronously — SplitText must be
-	// registered via a sync path rather than awaiting loadSplitText().
-	// initScrollTriggerConfig() covers ScrollTrigger even though this action
-	// doesn't use it (harmless no-op if the layout already initialized it).
-	initScrollTriggerConfig();
+	// wordmarkHover runs synchronously at mount, so SplitText is registered via a
+	// sync path without pulling in ScrollTrigger.
 	ensureSplitTextRegistered();
 	const splitInstance = new SplitText(node, { type: 'chars' });
 

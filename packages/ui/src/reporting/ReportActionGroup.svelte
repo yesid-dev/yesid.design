@@ -5,7 +5,7 @@
 -->
 <script lang="ts" module>
 	import type { Snippet } from 'svelte';
-	import type { CopyButtonResult } from '../brand/index.js';
+	import type { CopyButtonResult } from '../brand/CopyButton.svelte';
 
 	export interface ReportDownloadFile {
 		/** Download URL. When omitted, renders the file label without an anchor. */
@@ -83,10 +83,12 @@
 	import Link2Icon from '@lucide/svelte/icons/link-2';
 	import PrinterIcon from '@lucide/svelte/icons/printer';
 	import QuoteIcon from '@lucide/svelte/icons/quote';
-	import { ActionBar, ActionButton, CopyButton } from '../brand/index.js';
+	import ActionBar from '../brand/ActionBar.svelte';
+	import ActionButton from '../brand/ActionButton.svelte';
+	import CopyButton from '../brand/CopyButton.svelte';
 	import { cn } from '../cn/index.js';
 	import * as Collapsible from '../primitives/collapsible/index.js';
-	import { Separator } from '../primitives/separator/index.js';
+	import Separator from '../primitives/separator/separator.svelte';
 	import * as Sheet from '../primitives/sheet/index.js';
 
 	let {

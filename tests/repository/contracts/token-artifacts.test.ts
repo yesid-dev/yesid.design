@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 const repositoryRoot = fileURLToPath(new URL('../../..', import.meta.url));
 const artifactPaths = [
 	'DESIGN.md',
+	'packages/tokens/src/surface.ts',
 	'packages/tokens/theme.css',
 	'packages/motion/src/tokens.ts',
 	'packages/tokens/tokens.css',

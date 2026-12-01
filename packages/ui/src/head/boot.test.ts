@@ -222,4 +222,50 @@ describe('theme boot script', () => {
 		const html = `<head>%yesid.themeBoot%</head><div data-sections-control></div><div data-section-bulk data-section-bulk></div><!-- <div data-section-bulk></div> --><div title='<div data-section-bulk>'></div>`;
 		expect(injectThemeBoot(html)).not.toContain('<script data-sections-available>');
 	});
+
+	it('does not attach sections observers, recovery timers or sectionsBoot when no sections are present', () => {
+		const observe = vi.fn();
+		vi.stubGlobal('MutationObserver', class {
+			observe = observe;
+			disconnect = vi.fn();
+		});
+		const timeout = vi.spyOn(globalThis, 'setTimeout');
+		runBoot();
+		expect(document.documentElement.hasAttribute('data-sections-boot')).toBe(false);
+		expect(observe).not.toHaveBeenCalled();
+		expect(timeout).not.toHaveBeenCalled();
+	});
+
+	it('emits data-balanced-footers only when balanced footer markup is present and gates bootFooterBalance on it', () => {
+		const plain = '<head>%yesid.themeBoot%</head><footer></footer>';
+		const balanced = '<head>%yesid.themeBoot%</head><footer data-balanced-blocks="4"><div class="footer-columns"></div></footer>';
+		const both = '<head>%yesid.themeBoot%</head><div data-sections-control></div><div data-section-bulk></div><div data-section-bulk></div><footer data-balanced-blocks="4"></footer>';
+		expect(injectThemeBoot(plain)).toBe(`<head><script>${themeBootScript}</script></head><footer></footer>`);
+		expect(injectThemeBoot(balanced)).toContain('<script data-balanced-footers>');
+		expect(injectThemeBoot(both)).toContain('<script data-sections-available data-balanced-footers>');
+
+		const observe = vi.fn();
+		vi.stubGlobal('MutationObserver', class {
+			observe = observe;
+			disconnect = vi.fn();
+		});
+		vi.stubGlobal('ResizeObserver', class {
+			observe = vi.fn();
+			disconnect = vi.fn();
+		});
+		vi.spyOn(document, 'readyState', 'get').mockReturnValue('loading');
+		runBoot();
+		expect(observe).not.toHaveBeenCalled();
+
+		const script = document.createElement('script');
+		script.setAttribute('data-balanced-footers', '');
+		vi.spyOn(document, 'currentScript', 'get').mockReturnValue(script);
+		runBoot();
+		expect(observe).toHaveBeenCalledTimes(1);
+	});
+
+	it('ships minified single-line boot scripts with no comment lines', () => {
+		expect(themeBootScript).not.toContain('\n');
+		expect(footerBalanceBootSource).not.toContain('\n');
+	});
 });

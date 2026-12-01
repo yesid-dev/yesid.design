@@ -28,7 +28,7 @@ it('marks caller link tiers on the pill and leaves the defaults unmarked', () =>
  const links = [{ href: '/a', label: 'A', priority: 3 as const }];
  const tiered = render(SiteHeader, { navigation, home: '/', links, labels, linkTiers: { priority2: 768, priority3: 1280 } });
  const pill = tiered.getByTestId('nav-pill');
- expect([pill.dataset.priority2From, pill.dataset.priority3From, pill.dataset.linksFrom]).toEqual(['768', '1280', '3']);
+ expect([pill.dataset.priority2From, pill.dataset.priority3From, pill.dataset.rowFrom]).toEqual(['768', '1280', '1280']);
  cleanup();
  const plain = render(SiteHeader, { navigation: mountLifecycle(fakeRouter().router).lifecycle, home: '/', links, labels });
  const defaults = plain.getByTestId('nav-pill');

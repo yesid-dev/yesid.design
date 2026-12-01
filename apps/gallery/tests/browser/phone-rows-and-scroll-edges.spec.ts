@@ -83,7 +83,7 @@ async function expectEmptyRowSemantics(row: Locator): Promise<void> {
 		  - /children: equal
 		  - rowheader "West Depot":
 		    - link "West Depot"
-		  - cell "—"
+		  - cell "-"
 		  - rowheader "No reports in this period."
 		  - cell "0"
 	`);

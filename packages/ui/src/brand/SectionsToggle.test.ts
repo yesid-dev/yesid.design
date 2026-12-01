@@ -6,7 +6,7 @@ import CollapsibleSection from './CollapsibleSection.svelte';
 import FilterGroup from './FilterGroup.svelte';
 import TocNav from './TocNav.svelte';
 import ListingFrame from '../layout/test-fixtures/ListingFrameSsr.svelte';
-import { sections } from '../state/sections.svelte.js';
+import { sections } from '../state/sections.js';
 
 const copy = { collapse: 'Collapse all', expand: 'Expand all', collapseTitle: 'Collapse every section', expandTitle: 'Expand every section' };
 afterEach(() => sections.expandAll());

@@ -1,4 +1,4 @@
-// use:magnetic — subtle element pull toward the cursor on desktop.
+// use:magnetic: subtle element pull toward the cursor on desktop.
 //
 // WHY: Interactive elements should feel responsive to the cursor beyond just a colour
 // change. A 2-3px pull makes a button feel "aware" and increases perceived interactivity.
@@ -24,11 +24,22 @@ export function magnetic(node: HTMLElement, params: MagneticParams = {}) {
 	}
 
 	let { strength = 3, radius = 50 } = params;
+	let cachedRect: DOMRect | null = null;
+
+	function invalidateRect() {
+		cachedRect = null;
+	}
+
+	function onPointerEnter() {
+		cachedRect = node.getBoundingClientRect();
+	}
 
 	function onMouseMove(e: MouseEvent) {
-		const rect = node.getBoundingClientRect();
-		const centreX = rect.left + rect.width / 2;
-		const centreY = rect.top + rect.height / 2;
+		if (!cachedRect) {
+			cachedRect = node.getBoundingClientRect();
+		}
+		const centreX = cachedRect.left + cachedRect.width / 2;
+		const centreY = cachedRect.top + cachedRect.height / 2;
 		const dx = e.clientX - centreX;
 		const dy = e.clientY - centreY;
 		const distance = Math.sqrt(dx * dx + dy * dy);
@@ -46,12 +57,17 @@ export function magnetic(node: HTMLElement, params: MagneticParams = {}) {
 	}
 
 	function onMouseLeave() {
+		cachedRect = null;
 		node.style.transition = 'transform var(--duration-slow) var(--ease-bounce)';
 		node.style.transform = '';
 	}
 
+	node.addEventListener('pointerenter', onPointerEnter);
 	node.addEventListener('mousemove', onMouseMove);
 	node.addEventListener('mouseleave', onMouseLeave);
+	node.addEventListener('pointerleave', invalidateRect);
+	window.addEventListener('scroll', invalidateRect, { capture: true, passive: true });
+	window.addEventListener('resize', invalidateRect, { passive: true });
 
 	return {
 		update(newParams: MagneticParams) {
@@ -59,8 +75,13 @@ export function magnetic(node: HTMLElement, params: MagneticParams = {}) {
 			radius = newParams.radius ?? 50;
 		},
 		destroy() {
+			node.removeEventListener('pointerenter', onPointerEnter);
 			node.removeEventListener('mousemove', onMouseMove);
 			node.removeEventListener('mouseleave', onMouseLeave);
+			node.removeEventListener('pointerleave', invalidateRect);
+			window.removeEventListener('scroll', invalidateRect, true);
+			window.removeEventListener('resize', invalidateRect);
+			cachedRect = null;
 			node.style.transform = '';
 		}
 	};

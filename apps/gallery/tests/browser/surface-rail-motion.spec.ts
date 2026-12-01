@@ -10,6 +10,7 @@ const budget = {
 } as const;
 
 test('a long report opens and closes Controls promptly at 4x CPU slowdown', async ({ page }, testInfo) => {
+	test.skip(testInfo.project.name === 'tablet', 'phone (touch) and desktop (mouse) cover both input paths');
 	await page.emulateMedia({ reducedMotion: 'no-preference' });
 	await page.setViewportSize({ width: 390, height: 844 });
 	await page.goto('/app-frame/rail-motion');

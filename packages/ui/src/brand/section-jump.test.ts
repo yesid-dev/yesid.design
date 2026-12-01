@@ -7,7 +7,7 @@ import TocNav from './TocNav.svelte';
 import { createSectionJump, useSectionJump } from './section-jump.js';
 import type { TocEntry } from './toc.js';
 import NestedSections from './test-fixtures/NestedSections.svelte';
-import { sections } from '../state/sections.svelte.js';
+import { sections } from '../state/sections.js';
 
 const entries = (...ids: string[]): TocEntry[] => ids.map((id) => ({ id, title: id, level: 2, children: [] }));
 const cleanups: (() => void)[] = [];

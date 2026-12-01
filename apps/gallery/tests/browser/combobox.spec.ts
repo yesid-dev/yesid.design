@@ -1,4 +1,7 @@
 import { expect, test, type Locator } from '@playwright/test';
+import { expectAccessible } from '@yesid/config/playwright';
+
+import { openGallery } from './gallery.js';
 
 function placement(listbox: Locator, scrollTop?: number) {
 	return listbox.evaluate((list, scrollTop) => {
@@ -101,3 +104,97 @@ for (const fixed of [true, false]) {
 		});
 	}
 }
+
+async function expectCentred(field: Locator, icon: Locator, target: Locator) {
+	await expect(icon).toBeVisible();
+	const fieldBox = (await field.boundingBox())!;
+	const iconBox = (await icon.boundingBox())!;
+	const targetBox = (await target.boundingBox())!;
+	expect(Math.abs(iconBox.y + iconBox.height / 2 - fieldBox.y - fieldBox.height / 2)).toBeLessThanOrEqual(1);
+	expect(Math.abs(iconBox.x + iconBox.width / 2 - targetBox.x - targetBox.width / 2)).toBeLessThanOrEqual(1);
+	expect(targetBox.width).toBeCloseTo(44);
+	expect(targetBox.height).toBeCloseTo(44);
+}
+
+test('both combobox modes centre the disclosure and the searchable field centres its clear action', async ({ page }, testInfo) => {
+	test.skip(testInfo.project.name === 'tablet', 'phone and desktop cover touch and fine layouts');
+	await openGallery(page);
+	const family = page.locator('[data-gallery-family="primitive:combobox"]');
+	const search = family.locator('[data-gallery-state="localized-copy"] [data-slot="combobox"]');
+	const input = search.locator('[data-slot="combobox-input"]');
+	const open = search.locator('[data-slot="combobox-trigger"]');
+	const select = family.locator('[data-gallery-demo="combobox-select-only"] [data-slot="combobox-trigger"]');
+	const selectAffordance = select.locator('.combobox-select-chevron');
+
+	await input.scrollIntoViewIfNeeded();
+	await expectCentred(input, open.locator('svg'), open);
+	await expectCentred(select, selectAffordance.locator('svg'), selectAffordance);
+	const searchableHeight = (await input.boundingBox())!.height;
+	const selectHeight = (await select.boundingBox())!.height;
+	expect(searchableHeight).toBeCloseTo(44);
+	expect(selectHeight).toBeCloseTo(searchableHeight);
+
+	await open.click();
+	await expectCentred(input, open.locator('svg'), open);
+	await page.keyboard.press('Escape');
+	await expect(page.getByRole('listbox', { name: 'Choisir une vue opérationnelle' })).toBeHidden();
+	const clear = search.locator('[data-slot="combobox-clear"]');
+	await expectCentred(input, clear.locator('svg'), clear);
+	expect((await input.boundingBox())!.height).toBeCloseTo(searchableHeight);
+
+	await select.press('Enter');
+	await expectCentred(select, selectAffordance.locator('svg'), selectAffordance);
+	await page.getByRole('listbox', { name: 'Reporting period' }).getByRole('option').first().click();
+	expect((await select.boundingBox())!.height).toBeCloseTo(selectHeight);
+});
+
+test('a combobox with clearable={false} keeps its value through the keyboard', async ({ page }, testInfo) => {
+	test.skip(testInfo.project.name !== 'desktop', 'keyboard selection flow is viewport-independent');
+	await openGallery(page);
+	const family = page.locator('[data-gallery-family="primitive:combobox"]');
+	const demoSelector = '[data-gallery-demo="combobox-required-choice"]';
+	const demo = family.locator(demoSelector);
+	const combobox = demo.getByRole('combobox', { name: 'Rank by measure' });
+	const listbox = page.getByRole('listbox', { name: 'Rank by measure' });
+	const ranked = family.getByText(/^Ranked by:/);
+	await demo.scrollIntoViewIfNeeded();
+
+	// No clear button: the list trigger is the only button.
+	await expect(combobox).toHaveValue('Response time');
+	await expect(demo.getByRole('button')).toHaveCount(1);
+	await expect(demo.getByRole('button')).toHaveAccessibleName('Rank by measure');
+
+	// Empty the field, then press the keys that would clear an ordinary field.
+	await combobox.selectText();
+	await combobox.press('Delete');
+	await expect(listbox).toBeVisible();
+	await expect(combobox).toHaveValue('');
+	await expect(listbox.getByRole('option')).toHaveCount(3);
+	await combobox.press('Backspace');
+	await combobox.press('Delete');
+	await expectAccessible(page, { include: demoSelector + ', [role="listbox"][aria-label="Rank by measure"]' });
+	await combobox.press('Escape');
+	await expect(listbox).toBeHidden();
+	await expect(combobox).toHaveValue('Response time');
+	await expect(ranked).toHaveText('Ranked by: response-time');
+
+	// Picking the chosen option again keeps it.
+	await combobox.press('ArrowDown');
+	await expect(listbox.getByRole('option', { name: /Response time/ })).toHaveAttribute('data-highlighted', '');
+	await combobox.press('Enter');
+	await expect(listbox).toBeHidden();
+	await expect(combobox).toHaveValue('Response time');
+	await expect(ranked).toHaveText('Ranked by: response-time');
+
+	// Typing still filters, and Enter picks the match.
+	await combobox.press('ArrowDown');
+	await expect(listbox).toBeVisible();
+	await combobox.fill('error');
+	await expect(listbox.getByRole('option')).toHaveCount(1);
+	await combobox.press('Enter');
+	await expect(listbox).toBeHidden();
+	await expect(combobox).toHaveValue('Error rate');
+	await expect(ranked).toHaveText('Ranked by: error-rate');
+	await expect(demo.getByRole('button')).toHaveCount(1);
+	await expectAccessible(page, { include: demoSelector });
+});

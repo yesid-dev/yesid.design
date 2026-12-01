@@ -1,11 +1,9 @@
 <script lang="ts">
 	import {
 		boop,
-		cardParallax,
 		cursorGlow,
 		magnetic,
 		pressBounce,
-		sectionGlow,
 		wordmarkHover,
 	} from '@yesid/motion/actions';
 	import { duration, ease } from '@yesid/motion/tokens';
@@ -81,30 +79,6 @@
 		</div>
 
 		<div
-			data-gallery-family="motion:sectionGlow"
-			class="section-glow-demo rounded-lg border border-border-subtle bg-card p-4"
-			role="img"
-			aria-label="Section glow demonstration"
-			use:sectionGlow
-		>
-			<div>
-				<p class="font-mono text-caption text-muted-foreground">sectionGlow</p>
-				<p class="mt-3 text-small">Alpha-only light tracks across the section surface.</p>
-			</div>
-		</div>
-
-		<div
-			data-gallery-family="motion:cardParallax"
-			class="rounded-lg border border-border-subtle bg-card p-4"
-			use:cardParallax
-		>
-			<div class="parallax-content">
-				<p class="font-mono text-caption text-muted-foreground">cardParallax</p>
-				<p class="mt-3 text-small">The inner content moves within a four-pixel bound.</p>
-			</div>
-		</div>
-
-		<div
 			data-gallery-family="motion:wordmarkHover"
 			class="rounded-lg border border-border-subtle bg-card p-4 md:col-span-2"
 		>
@@ -135,37 +109,3 @@
 		</Card.Root>
 	</div>
 </section>
-
-<style>
-	.section-glow-demo {
-		position: relative;
-		isolation: isolate;
-		overflow: hidden;
-	}
-
-	.section-glow-demo::before {
-		position: absolute;
-		inset: 0;
-		z-index: -1;
-		content: '';
-		background: radial-gradient(
-			circle at var(--glow-x, 50%) var(--glow-y, 50%),
-			color-mix(in srgb, var(--primary) 14%, transparent),
-			transparent 68%
-		);
-		opacity: var(--glow-opacity, 0);
-		transition: opacity var(--duration-normal) var(--ease-out);
-	}
-
-	.parallax-content {
-		transform: translate(var(--parallax-x, 0), var(--parallax-y, 0));
-		transition: transform var(--duration-fast) var(--ease-out);
-	}
-
-	@media (prefers-reduced-motion: reduce) {
-		.section-glow-demo::before,
-		.parallax-content {
-			transition: none;
-		}
-	}
-</style>

@@ -4,7 +4,7 @@
 	"tasks": {
 		"build": {
 			"dependsOn": ["^build"],
-			"outputs": [".svelte-kit/**", "dist/**"],
+			"outputs": [".svelte-kit/**", "dist/**", "build/**"],
 			"inputs": ["$TURBO_DEFAULT$", "!**/.env.local", "!**/.env.*.local"]
 		},
 		"test": {

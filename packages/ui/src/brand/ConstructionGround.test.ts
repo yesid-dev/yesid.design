@@ -289,4 +289,19 @@ describe('ConstructionGround fixtures marker', () => {
 		fireEvent.keyDown(document, { key: 'End' });
 		expect(floor.dataset.fixtures).toBe('true');
 	});
+
+	it('detaches global document focus and keydown listeners once opened', () => {
+		stubResizeObserver();
+		const removeSpy = vi.spyOn(document, 'removeEventListener');
+		const view = render(ConstructionGround);
+		const floor = floorOf(view.container);
+		expect(floor.dataset.opened).toBeUndefined();
+
+		fireEvent.keyDown(document, { key: 'End' });
+		expect(floor.dataset.opened).toBe('true');
+		expect(removeSpy).toHaveBeenCalledWith('focusin', expect.any(Function));
+		expect(removeSpy).toHaveBeenCalledWith('keydown', expect.any(Function));
+		view.unmount();
+		removeSpy.mockRestore();
+	});
 });

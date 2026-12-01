@@ -24,6 +24,7 @@
 <script lang="ts">
 	import XIcon from '@lucide/svelte/icons/x';
 	import { cn } from '../../cn/index.js';
+	import { FIELD_BASE_CLASSES, FIELD_INVALID_CLASS, fieldTextClass, isFieldInvalid } from './field.js';
 
 	let {
 		ref = $bindable(null),
@@ -43,7 +44,7 @@
 	}: InputProps = $props();
 
 	const showClear = $derived(clearable && !disabled && !restProps.readonly && value.length > 0 && Boolean(clearLabel));
-	const isInvalid = $derived(invalid || ariaInvalid === true || ariaInvalid === 'true');
+	const isInvalid = $derived(isFieldInvalid(invalid, ariaInvalid));
 
 	function handleClear() {
 		value = '';
@@ -51,6 +52,27 @@
 		ref?.focus();
 	}
 </script>
+
+{#snippet inputControl()}
+	<input
+		{...restProps}
+		bind:this={ref}
+		bind:value
+		{type}
+		{disabled}
+		data-slot="input"
+		aria-invalid={isInvalid ? true : undefined}
+		class={cn(
+			'yesid-input min-h-[var(--size-tap-min)] px-3.5 py-2.5 placeholder:text-[var(--muted-foreground)]',
+			FIELD_BASE_CLASSES,
+			fieldTextClass(textSize),
+			leadingIcon && 'pl-10',
+			showClear && 'pr-11',
+			isInvalid && FIELD_INVALID_CLASS,
+			className,
+		)}
+	/>
+{/snippet}
 
 {#if leadingIcon || clearable}
 	<div class={cn('relative flex w-full min-w-0 items-center', wrapperClass)} data-slot="input-wrapper">
@@ -62,23 +84,7 @@
 				{@render leadingIcon()}
 			</span>
 		{/if}
-		<input
-			{...restProps}
-			bind:this={ref}
-			bind:value
-			{type}
-			{disabled}
-			data-slot="input"
-			aria-invalid={isInvalid ? true : undefined}
-			class={cn(
-				'yesid-input w-full min-w-0 min-h-[var(--size-tap-min)] rounded-lg border border-[var(--input)] bg-[var(--card)] px-3.5 py-2.5 text-[var(--foreground)] placeholder:text-[var(--muted-foreground)] transition-colors disabled:cursor-not-allowed disabled:opacity-50',
-				textSize === 'body' ? 'font-sans text-body' : 'font-mono text-small',
-				leadingIcon && 'pl-10',
-				showClear && 'pr-11',
-				isInvalid && 'border-[var(--destructive)]',
-				className,
-			)}
-		/>
+		{@render inputControl()}
 		{#if showClear}
 			<button
 				type="button"
@@ -92,21 +98,7 @@
 		{/if}
 	</div>
 {:else}
-	<input
-		{...restProps}
-		bind:this={ref}
-		bind:value
-		{type}
-		{disabled}
-		data-slot="input"
-		aria-invalid={isInvalid ? true : undefined}
-		class={cn(
-			'yesid-input w-full min-w-0 min-h-[var(--size-tap-min)] rounded-lg border border-[var(--input)] bg-[var(--card)] px-3.5 py-2.5 text-[var(--foreground)] placeholder:text-[var(--muted-foreground)] transition-colors disabled:cursor-not-allowed disabled:opacity-50',
-			textSize === 'body' ? 'font-sans text-body' : 'font-mono text-small',
-			isInvalid && 'border-[var(--destructive)]',
-			className,
-		)}
-	/>
+	{@render inputControl()}
 {/if}
 
 <style>

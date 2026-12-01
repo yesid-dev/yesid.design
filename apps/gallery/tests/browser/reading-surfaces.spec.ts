@@ -1,26 +1,11 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { GALLERY_THEMES as THEMES, openRoute, token } from './gallery.js';
 
-const THEMES = ['dark', 'light'] as const;
+test.beforeEach(({}, testInfo) => {
+	test.skip(testInfo.project.name !== 'desktop', 'tests sweep themes and viewports');
+});
 
-async function open(page: Page, theme: string, route = '/reading-surfaces'): Promise<void> {
-	await page.addInitScript((value) => localStorage.setItem('theme', value), theme);
-	await page.goto(route);
-	await expect(page.locator('html')).toHaveAttribute('data-gallery-ready', 'true');
-	await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
-	await page.evaluate(() => document.fonts.ready);
-}
-
-/** Resolves a token to the computed colour the browser would paint, inside the element's theme. */
-async function token(locator: Locator, name: string): Promise<string> {
-	return locator.evaluate((element, variable) => {
-		const probe = document.createElement('span');
-		probe.style.color = `var(${variable})`;
-		element.append(probe);
-		const color = getComputedStyle(probe).color;
-		probe.remove();
-		return color;
-	}, name);
-}
+const open = (page: Page, theme: string, route = '/reading-surfaces') => openRoute(page, route, { theme });
 
 async function frame(locator: Locator): Promise<{ border: string; shadow: string; transform: string }> {
 	return locator.evaluate((element) => {

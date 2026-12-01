@@ -77,17 +77,12 @@
 	}
 	@media (prefers-reduced-motion: no-preference) {
 		.loading-spinner[data-active='true'] svg {
-			animation: dashboard-spinner-rotate 0.9s linear infinite;
+			animation: spin 0.9s linear infinite;
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.loading-spinner svg {
 			animation: none;
-		}
-	}
-	@keyframes dashboard-spinner-rotate {
-		to {
-			transform: rotate(360deg);
 		}
 	}
 	@media (forced-colors: active) {

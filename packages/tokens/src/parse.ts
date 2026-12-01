@@ -28,7 +28,7 @@ function validate(node: unknown, path: string): void {
     throw new Error(`tokens.json: expected object at ${path}, got ${typeof node}`);
   }
   if ('$type' in node || '$value' in node) {
-    // Looks like a leaf — validate it.
+    // Looks like a leaf - validate it.
     if (!('$type' in node)) throw new Error(`tokens.json: missing $type at ${path}`);
     if (!('$value' in node)) throw new Error(`tokens.json: missing $value at ${path}`);
     if (isClampToken(node)) {
@@ -39,7 +39,7 @@ function validate(node: unknown, path: string): void {
     }
     return;
   }
-  // Branch — recurse.
+  // Branch - recurse.
   for (const [k, v] of Object.entries(node)) {
     if (k.startsWith('$')) continue; // metadata: $schema, $description
     validate(v, path ? `${path}.${k}` : k);

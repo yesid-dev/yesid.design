@@ -73,7 +73,7 @@ describe('boop action', () => {
 		// destroy before timeout fires
 		action.destroy();
 
-		// Timeout should be cancelled — advancing time should not throw.
+		// Timeout should be cancelled; advancing time should not throw.
 		vi.advanceTimersByTime(500);
 		// Transform won't be reset by the timer because it was cleared by destroy.
 		// The point is destroy() doesn't throw.

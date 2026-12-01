@@ -1,11 +1,14 @@
-// no-raw-brand-hex gate engine — extracted from transit's
-// apps/web/src/tests/brand-doctrine.test.ts (Gate 1). The interactive orange
-// and wayfinding amber must always flow through tokens; a literal hex in
-// source hard-codes one theme and can never reskin. Violations are detected on
-// comment-STRIPPED source. Product hex policy is always supplied by consumers.
+// Raw brand-hex gate engine: catches literal brand hex values in comment-stripped
+// source so theme colors always flow through design tokens. Consumers supply their
+// own hex policy.
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { relativePathFromRoot, walkFiltered } from './walk.js';
+import {
+	entriesFromSnapshot,
+	relativePathFromRoot,
+	walkFiltered,
+	type FileSnapshot,
+} from './walk.js';
 import { blankComments, numbered } from './comments.js';
 
 export interface BrandHexConfig {
@@ -13,10 +16,12 @@ export interface BrandHexConfig {
 	root: string;
 	/** Consumer-owned brand hexes to ban. */
 	hexes: readonly string[];
-	/** Absolute paths where the hex is legitimately DEFINED (generated token css). */
+	/** Absolute paths where the hex is legitimately defined (e.g. generated token CSS). */
 	allowlist?: ReadonlySet<string>;
-	/** Extensions scanned. Source gate: .svelte/.ts/.css minus tests. */
+	/** Extensions scanned. Defaults to `['.svelte', '.ts', '.css']`, excluding tests. */
 	extensions?: readonly string[];
+	/** Optional pre-scanned text snapshot to reuse across engines instead of walking `root`. */
+	snapshot?: FileSnapshot;
 }
 
 export function buildBrandHexPattern(hexes: readonly string[]): RegExp {
@@ -35,7 +40,7 @@ export function buildBrandHexPattern(hexes: readonly string[]): RegExp {
 export interface BrandHexResult {
 	/** Files scanned (consumers assert > 0 to guard against a wrong path). */
 	fileCount: number;
-	/** '<relPath>:<line>: <trimmed line>' entries (source-gate format). */
+	/** '<relPath>:<line>: <trimmed line>' entries. */
 	violations: string[];
 }
 
@@ -44,18 +49,18 @@ export function brandHexViolations(config: BrandHexConfig): BrandHexResult {
 	const allowlist = config.allowlist ?? new Set<string>();
 	const pattern = buildBrandHexPattern(config.hexes);
 	const rootAbs = resolve(config.root);
-	const files = walkFiltered(rootAbs, {
-		extensions,
-		exclude: (p) => /\.(test|spec)\.ts$/.test(p) || allowlist.has(p),
-	});
+	const exclude = (p: string) => /\.(test|spec)\.ts$/.test(p) || allowlist.has(p);
+	const fileEntries: Array<[string, string | null]> = config.snapshot
+		? entriesFromSnapshot(rootAbs, config.snapshot, { extensions, exclude })
+		: walkFiltered(rootAbs, { extensions, exclude }).map((file) => [file, null]);
 	const violations: string[] = [];
-	for (const file of files) {
-		const scanned = blankComments(readFileSync(file, 'utf-8'));
+	for (const [file, cachedSource] of fileEntries) {
+		const scanned = blankComments(cachedSource ?? readFileSync(file, 'utf-8'));
 		for (const [n, line] of numbered(scanned)) {
 			if (pattern.test(line)) {
 				violations.push(`${relativePathFromRoot(rootAbs, file)}:${n}: ${line.trim()}`);
 			}
 		}
 	}
-	return { fileCount: files.length, violations };
+	return { fileCount: fileEntries.length, violations };
 }

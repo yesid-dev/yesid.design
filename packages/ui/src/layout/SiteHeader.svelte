@@ -102,22 +102,36 @@
 
 <script lang="ts">
 	import { onDestroy, onMount, tick } from 'svelte';
-	import ChevronDown from '@lucide/svelte/icons/chevron-down';
-	import { Dialog } from 'bits-ui';
 	import { magnetic } from '@yesid/motion/actions';
 	import { isPrefersReducedMotion } from '@yesid/motion/stores/reducedMotion';
 	import LanguageToggle from '../brand/LanguageToggle.svelte';
 	import ThemeToggle from '../brand/ThemeToggle.svelte';
 	import Wordmark from '../brand/Wordmark.svelte';
+	import { observeSize } from '../internal/observe-size.js';
+	import { followPageScroll, orderNetwork } from './header-network.js';
 	import { linksFit } from './links-fit.js';
+	import SiteHeaderMenu from './SiteHeaderMenu.svelte';
 
-	let { navigation, home, wordmark, brand, wordmarkAutoPlay = true, links, menuItems = [], menuGroups, linkTiers, labels, language, search, network, actions }: SiteHeaderProps =
-		$props();
+	let {
+		navigation,
+		home,
+		wordmark,
+		brand,
+		wordmarkAutoPlay = true,
+		links,
+		menuItems = [],
+		menuGroups,
+		linkTiers,
+		labels,
+		language,
+		search,
+		network,
+		actions,
+	}: SiteHeaderProps = $props();
 
 	const hasMenu = $derived(menuGroups !== undefined
-		? menuGroups.some(group => group.items.length > 0) : menuItems.length > 0);
+		? menuGroups.some((group) => group.items.length > 0) : menuItems.length > 0);
 	const contentId = $props.id();
-	const linksFrom = $derived(Math.min(...links.map((link) => link.priority ?? 1)));
 	// The header width (px at the default font size) from which each priority shows; the CSS tiers
 	// below use the same widths in em.
 	const tierFloors = $derived({
@@ -129,57 +143,27 @@
 	const menuFooter = $derived(labels.menuFooter);
 	const skipToContent = $derived(labels.skipToContent);
 
-	const indexedGroups = $derived.by(() => {
-		let offset = 0;
-		return menuGroups?.map(group => {
-			const indexed = { ...group, offset };
-			offset += group.items.length;
-			return indexed;
-		});
-	});
-
-	let mobileMenu = $state(false);
-	let mobileGroupOpen = $state<Record<string, boolean>>({});
-	let failedIcons = $state<Record<string, boolean>>({});
 	let hydrated = $state(false);
 	let fallbackMenu = $state<HTMLDivElement>();
 	let fallbackFocusIndex = -1;
-	let headerElement: HTMLElement;
 	let networkElement = $state<HTMLDivElement>();
 	let trailingControls = $state<HTMLDivElement>();
+	let pillLanguageLink = $state<HTMLAnchorElement | null>(null);
+	let networkHidden = $state(false);
+	let menuToggle = $state<HTMLButtonElement>();
+	let overlay = $state<HTMLElement>();
 
-	// CSS owns placement. Move the same node to match keyboard order on mount and resize.
-	function orderNetwork() {
-		const control = networkElement;
-		const trailing = trailingControls;
-		const pill = control?.parentElement as (HTMLElement & {
-			moveBefore?: (node: Node, before: Node | null) => void;
-		}) | null | undefined;
-		if (!control || !trailing || !pill) return;
+	let menuOpen = $state(false);
+	// True while the menu is visible, including its close animation; the pill's compact state follows this.
+	let active = $state(false);
+	let closing = $state(false);
+	let dismissVersion = 0;
 
-		const below = getComputedStyle(control).position === 'absolute';
-		control.toggleAttribute('data-network-below', below);
-		const before = below ? null : trailing;
-		if (control.nextElementSibling === before) return;
-		if (typeof pill.moveBefore === 'function') {
-			pill.moveBefore(control, before);
-		} else {
-			const focused = control.ownerDocument.activeElement;
-			pill.insertBefore(control, before);
-			if ((focused instanceof HTMLElement || focused instanceof SVGElement) && control.contains(focused)) {
-				focused.focus({ preventScroll: true });
-			}
-		}
-	}
-	$effect(orderNetwork);
+	$effect(() => {
+		orderNetwork(networkElement, trailingControls);
+	});
 
 	onMount(() => {
-		const mobileQuery = window.matchMedia('(max-width: 767px)');
-		mobileMenu = mobileQuery.matches;
-		const onMobileChange = (event: MediaQueryListEvent) => {
-			mobileMenu = event.matches;
-		};
-		mobileQuery.addEventListener('change', onMobileChange);
 		if (typeof fallbackMenu?.hidePopover === 'function' && fallbackMenu.matches(':popover-open')) {
 			const focused = fallbackMenu.ownerDocument.activeElement;
 			fallbackFocusIndex = Array.from(fallbackMenu.querySelectorAll('nav a')).findIndex((link) => link === focused);
@@ -188,99 +172,11 @@
 			menuOpen = active = true;
 		}
 		hydrated = true;
-		return () => mobileQuery.removeEventListener('change', onMobileChange);
 	});
-	let pillLanguageLink = $state<HTMLAnchorElement | null>(null);
+
 	function measureHeader(node: HTMLElement) {
-		const observer = new ResizeObserver(() => {
-			orderNetwork();
-		});
-		observer.observe(node);
-		return { destroy: () => observer.disconnect() };
+		return { destroy: observeSize(node, () => orderNetwork(networkElement, trailingControls)) };
 	}
-	let networkHidden = $state(false);
-	function followPageScroll(node: HTMLElement) {
-		const doc = node.ownerDocument.documentElement;
-		const view = node.ownerDocument.defaultView!;
-		const readScrollY = () => {
-			const raw = Math.max(0, view.scrollY);
-			if (doc.scrollHeight <= 0) return raw;
-			return Math.min(raw, Math.max(0, doc.scrollHeight - doc.clientHeight));
-		};
-		let lastY = readScrollY();
-		let downAccum = 0;
-		let upAccum = 0;
-		const isLocked = () =>
-			node.matches(':focus-within') ||
-			node.querySelector('[aria-expanded="true"]') !== null ||
-			node.closest('.app-frame-chrome.tall-chrome') !== null;
-		const update = () => {
-			const y = readScrollY();
-			const delta = y - lastY;
-			lastY = y;
-			if (y <= 48 || isLocked()) {
-				downAccum = 0;
-				upAccum = 0;
-				networkHidden = false;
-				return;
-			}
-			if (delta > 0) {
-				upAccum = 0;
-				downAccum += delta;
-				if (y > 64 && downAccum >= 24) networkHidden = true;
-			} else if (delta < 0) {
-				downAccum = 0;
-				upAccum += -delta;
-				if (upAccum >= 6) networkHidden = false;
-			}
-		};
-		const onFocusIn = () => {
-			downAccum = 0;
-			upAccum = 0;
-			networkHidden = false;
-		};
-		const onResize = () => {
-			lastY = readScrollY();
-			if (lastY <= 48 || isLocked()) {
-				downAccum = 0;
-				upAccum = 0;
-				networkHidden = false;
-			}
-		};
-		view.addEventListener('scroll', update, { passive: true });
-		view.addEventListener('resize', onResize);
-		node.addEventListener('focusin', onFocusIn);
-		update();
-		return { destroy() {
-			view.removeEventListener('scroll', update);
-			view.removeEventListener('resize', onResize);
-			node.removeEventListener('focusin', onFocusIn);
-		} };
-	}
-	let menuToggle = $state<HTMLButtonElement>();
-	let overlay: HTMLElement | undefined = $state();
-
-	let menuOpen = $state(false);
-	// True while the menu is visible, including its close animation; the pill's compact state follows this.
-	let active = $state(false);
-	let closing = $state(false);
-	let inkStrokeUrl = $state('');
-
-	$effect(() => {
-		if (!active) return;
-		const syncInk = () => {
-			const color = getComputedStyle(document.documentElement).getPropertyValue('--primary').trim();
-			if (!color) return;
-			const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 8" preserveAspectRatio="none"><path d="M1.5 4.6C60 3.4 120 3.5 190 4.3S310 5.4 400 4.5S520 3 610 3.8S760 5.3 850 4.6S960 3.4 998.5 3.9" fill="none" stroke="${color}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>`;
-			inkStrokeUrl = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
-		};
-		syncInk();
-		const observer = new MutationObserver(syncInk);
-		observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'style', 'class'] });
-		return () => observer.disconnect();
-	});
-
-	let dismissVersion = 0;
 
 	function toggleMenu() {
 		if (navigation.pending) return;
@@ -299,20 +195,8 @@
 		languageLink: () => pillLanguageLink,
 	}));
 
-	function isMobileGroupOpen(group: SiteHeaderMenuGroup): boolean {
-		const override = mobileGroupOpen[group.label];
-		if (override !== undefined) return override;
-		return group.mobileCollapse === 'expanded' || group.items.some((item) => item.current);
-	}
-
-	function toggleMobileGroup(group: SiteHeaderMenuGroup) {
-		mobileGroupOpen = { ...mobileGroupOpen, [group.label]: !isMobileGroupOpen(group) };
-	}
-
 	$effect(() => {
-		if (active) return;
-		mobileGroupOpen = {};
-		navigation.menuClosed();
+		if (!active) navigation.menuClosed();
 	});
 
 	$effect(() => {
@@ -367,462 +251,121 @@
 	}
 </script>
 
-{#snippet fallbackItems(items: readonly SiteHeaderMenuItem[], heading?: string)}
-	<ul aria-labelledby={heading}>
-		{#each items as item (item.href)}
-			<li>
-				<a
-					href={item.href}
-					target={item.external ? '_blank' : undefined}
-					rel={item.external ? 'noopener noreferrer' : undefined}
-					aria-label={item.ariaLabel}
-					aria-current={item.current ? 'page' : undefined}
-				>{item.label}</a>
-			</li>
-		{/each}
-	</ul>
-{/snippet}
-
-{#snippet menuItem(item: SiteHeaderMenuItem, i: number, items: readonly SiteHeaderMenuItem[], offset = 0)}
-	<a
-		href={item.href}
-		target={item.external ? '_blank' : undefined}
-		rel={item.external ? 'noopener noreferrer' : undefined}
-		aria-label={item.ariaLabel}
-		class="menu-item"
-		class:menu-item-active={item.current}
-		aria-current={item.current ? 'page' : undefined}
-		onclick={close}
-		style="--item-index: {offset + i}"
-	>
-		{#if item.iconSrc && !failedIcons[item.iconSrc]}
-			<img
-				src={item.iconSrc}
-				alt=""
-				aria-hidden="true"
-				class="menu-icon menu-icon-image"
-				width="24"
-				height="24"
-				decoding="async"
-				onerror={() => {
-					if (item.iconSrc) failedIcons = { ...failedIcons, [item.iconSrc]: true };
-				}}
-			/>
-		{:else if item.icon}
-			<item.icon class="menu-icon" />
-		{:else}
-			<span class="menu-stop" class:menu-stop-active={item.current}>
-				{#if item.current}<span class="menu-stop-fill"></span>{/if}
-			</span>
-		{/if}
-		{#if i < items.length - 1}
-			<span class="menu-line" class:menu-line-active={item.current}></span>
-		{/if}
-		<span class="menu-text">
-			<span class="menu-label">{item.label}</span>
-			<span class="menu-subtitle">{item.subtitle ?? ''}</span>
-		</span>
-	</a>
-{/snippet}
-
 <a class="skip-link" href="#main">{skipToContent}</a>
 
-<!-- Bound to `active` so the focus trap and scroll lock last through the close animation. -->
-<Dialog.Root open={active} onOpenChange={(open) => !open && close()}>
-	<Dialog.Content
-		forceMount
-		id={contentId}
-		onCloseAutoFocus={restoreTrigger}
-		onEscapeKeydown={(event) => {
-			event.preventDefault();
-			close();
-		}}
-		onInteractOutside={(event) => {
-			event.preventDefault();
-			close();
-		}}
-		onOpenAutoFocus={focusMenu}
-	>
-		{#snippet child({ props })}
-			<div
-				{...props}
-				class="menu-dialog"
-				class:menu-dialog-active={active}
-				role={active ? 'dialog' : undefined}
-				aria-modal={active ? 'true' : undefined}
-				{...(active ? {} : { 'aria-labelledby': undefined, 'aria-describedby': undefined, tabindex: undefined })}
-				style:pointer-events={active ? 'auto' : 'none'}
-				style:contain="none"
+<SiteHeaderMenu
+	{active}
+	{closing}
+	{hydrated}
+	{hasMenu}
+	{contentId}
+	{menuItems}
+	{menuGroups}
+	menuLabel={labels.menu}
+	{menuFooter}
+	bind:overlay
+	bind:fallbackMenu
+	onClose={close}
+	onFinishClose={finishClose}
+	onOpenAutoFocus={focusMenu}
+	onCloseAutoFocus={restoreTrigger}
+>
+	{#snippet header(fallbackPopover)}
+		<header
+			data-testid="nav"
+			data-slot="site-header"
+			use:measureHeader
+			class="nav-root pointer-events-none fixed left-0 right-0 flex flex-col items-center"
+			style:z-index={active ? 'var(--z-nav)' : 'var(--z-sheet)'}
+		>
+			<nav
+				data-testid="nav-pill"
+				data-priority2-from={linkTiers?.priority2}
+				data-priority3-from={linkTiers?.priority3}
+				data-row-from={rowFrom || undefined}
+				aria-label={labels.nav}
+				class="nav-pill pointer-events-auto flex items-center"
+				class:nav-pill-compact={active}
+				class:nav-pill-network={!!network}
+				class:nav-hydrated={hydrated}
+				use:linksFit={{ paused: active, links }}
 			>
-				<header
-					data-testid="nav"
-					data-slot="site-header"
-					bind:this={headerElement}
-					use:measureHeader
-					class="nav-root pointer-events-none fixed left-0 right-0 flex flex-col items-center"
-					style:z-index={active ? 'var(--z-nav)' : 'var(--z-sheet)'}
-				>
-					<nav
-						data-testid="nav-pill"
-						data-links-from={linksFrom}
-						data-priority2-from={linkTiers?.priority2}
-						data-priority3-from={linkTiers?.priority3}
-						data-row-from={rowFrom || undefined}
-						aria-label={labels.nav}
-						class="nav-pill pointer-events-auto flex items-center"
-						class:nav-pill-compact={active}
-						class:nav-pill-network={!!network}
-						class:nav-hydrated={hydrated}
-						use:linksFit={{ paused: active, links }}
-					>
-						{#if brand}{@render brand()}{:else}
-							<Wordmark href={home} text={wordmark} autoPlay={wordmarkAutoPlay} class="nav-wordmark" />
-						{/if}
+				{#if brand}{@render brand()}{:else}
+					<Wordmark href={home} text={wordmark} autoPlay={wordmarkAutoPlay} class="nav-wordmark" />
+				{/if}
 
-						{#if links.length}
-							<span class="nav-divider nav-collapsible nav-links-part" class:nav-collapsed={active} aria-hidden="true"
-							></span>
-							<div inert={active} class="nav-links nav-collapsible nav-links-part" class:nav-collapsed={active}>
-								{#each links as link (link.href)}
-									<span data-priority={link.priority ?? 1} use:magnetic={{ strength: 6, radius: 50 }}>
-										<a
-											href={link.href}
-											class="nav-pill-link inline-flex min-h-11 min-w-11 items-center justify-center px-0 transition-[color,text-shadow] {link.current
-												? 'nav-link-active text-primary'
-												: 'text-secondary-foreground hover:text-primary active:text-primary'}"
-											aria-current={link.current ? 'page' : undefined}>{link.label}</a
-										>
-									</span>
-								{/each}
-							</div>
-						{/if}
-
-						{#if search}
-							<div inert={active} class="nav-search nav-collapsible" class:nav-collapsed={active}>
-								<span class="nav-divider" aria-hidden="true"></span>
-								{@render search()}
-							</div>
-						{/if}
-						<div class="nav-trailing" bind:this={trailingControls}>
-							<span class="nav-divider" aria-hidden="true"></span>
-							{#if actions}{@render actions()}{/if}
-							<span class="pill-controls">
-								<ThemeToggle label={labels.theme} />
-								{#if language}<LanguageToggle {...language} bind:ref={pillLanguageLink} />{/if}
-							</span>
-							{#if hasMenu}
-								<button
-									bind:this={menuToggle}
-									type="button"
-									data-testid="nav-menu-toggle"
-									class="menu-toggle"
-									class:menu-toggle-open={active}
-									aria-label={active ? labels.closeMenu : labels.openMenu}
-									aria-expanded={hydrated ? menuOpen : undefined}
-									popovertarget={hydrated ? undefined : `${contentId}-fallback`}
-									aria-controls={hydrated ? contentId : `${contentId}-fallback`}
-									onclick={hydrated ? toggleMenu : undefined}
+				{#if links.length}
+					<span class="nav-divider nav-collapsible nav-links-part" class:nav-collapsed={active} aria-hidden="true"
+					></span>
+					<div inert={active} class="nav-links nav-collapsible nav-links-part" class:nav-collapsed={active}>
+						{#each links as link (link.href)}
+							<span data-priority={link.priority ?? 1} use:magnetic={{ strength: 6, radius: 50 }}>
+								<a
+									href={link.href}
+									class="nav-pill-link inline-flex min-h-11 min-w-11 items-center justify-center px-0 transition-[color,text-shadow] {link.current
+										? 'nav-link-active text-primary'
+										: 'text-secondary-foreground hover:text-primary active:text-primary'}"
+									aria-current={link.current ? 'page' : undefined}>{link.label}</a
 								>
-									<span class="menu-toggle-line menu-toggle-top"></span>
-									<span class="menu-toggle-line menu-toggle-bottom"></span>
-								</button>
-							{/if}
-						</div>
-						{#if network}
-							<div bind:this={networkElement} use:followPageScroll inert={active} class="nav-network nav-collapsible" class:nav-collapsed={active} data-slot="site-header-network" data-network-hidden={networkHidden ? 'true' : undefined}>
-								{@render network()}
-							</div>
-						{/if}
-						<span class="nav-pill-end" hidden></span>
-					</nav>
-					{#if !hydrated && hasMenu}
-						<div bind:this={fallbackMenu} id="{contentId}-fallback" popover="auto" class="fallback-menu">
-							<nav aria-label={labels.menu}>
-								{#if menuGroups !== undefined}
-									{#each menuGroups as group, index}
-										{#if group.mobileCollapse !== undefined && group.items.length > 0}
-											<details class="fallback-menu-group" open={group.mobileCollapse === 'expanded' || group.items.some((item) => item.current)}>
-												<summary id="{contentId}-fallback-group-{index}">{group.label}</summary>
-												{@render fallbackItems(group.items, `${contentId}-fallback-group-${index}`)}
-											</details>
-										{:else}
-											<h2 id="{contentId}-fallback-group-{index}">{group.label}</h2>
-											{@render fallbackItems(group.items, `${contentId}-fallback-group-${index}`)}
-										{/if}
-									{/each}
-								{:else}
-									{@render fallbackItems(menuItems)}
-								{/if}
-							</nav>
-						</div>
-					{/if}
-				</header>
-
-				{#if active}
-					<div
-						bind:this={overlay}
-						class="menu-overlay"
-						class:closing
-						style:--menu-ink-stroke={inkStrokeUrl || undefined}
-						ontransitionend={(event) => {
-							if (closing && event.target === overlay && event.propertyName === 'transform') finishClose();
-						}}
-					>
-						<Dialog.Title class="sr-only">{labels.menu}</Dialog.Title>
-						<nav
-							class="menu-content"
-							class:menu-content-grouped={indexedGroups !== undefined}
-							style:--menu-group-count={indexedGroups ? Math.min(indexedGroups.length, 5) : undefined}
-							aria-label={labels.menu}
-						>
-							{#if indexedGroups !== undefined}
-								{#each indexedGroups as group, groupIndex (group.label)}
-									{@const collapsible = mobileMenu && group.mobileCollapse !== undefined && group.items.length > 0}
-									{@const groupOpen = !collapsible || isMobileGroupOpen(group)}
-									{@const groupHasCurrent = group.items.some((item) => item.current)}
-									<div
-										class="menu-group"
-										data-slot="menu-group"
-										data-collapsible={collapsible ? 'true' : undefined}
-										data-open={collapsible ? String(groupOpen) : undefined}
-									>
-										{#if collapsible}
-											<h3 class="menu-group-heading menu-group-heading-collapsible" id="{contentId}-group-{groupIndex}">
-												<button
-													type="button"
-													class="menu-group-toggle"
-													aria-expanded={groupOpen}
-													aria-controls="{contentId}-group-list-{groupIndex}"
-													data-has-current={groupHasCurrent ? 'true' : undefined}
-													onclick={() => toggleMobileGroup(group)}
-												>
-													<span class="menu-group-toggle-label">{group.label}</span>
-													<span class="menu-group-toggle-meta" aria-hidden="true">
-														<span class="menu-group-count">{group.items.length}</span>
-														<span class="menu-group-chevron" class:menu-group-chevron-open={groupOpen}>
-															<ChevronDown size={16} aria-hidden="true" />
-														</span>
-													</span>
-												</button>
-											</h3>
-											<div
-												id="{contentId}-group-list-{groupIndex}"
-												class="menu-group-panel"
-												data-open={groupOpen ? 'true' : 'false'}
-												inert={!groupOpen}
-											>
-												<div class="menu-group-panel-inner">
-													<ul aria-labelledby="{contentId}-group-{groupIndex}">
-														{#each group.items as item, i (item.href)}
-															<li>{@render menuItem(item, i, group.items, group.offset)}</li>
-														{/each}
-													</ul>
-												</div>
-											</div>
-										{:else}
-											<h3 class="menu-group-heading" id="{contentId}-group-{groupIndex}">{group.label}</h3>
-											<ul aria-labelledby="{contentId}-group-{groupIndex}">
-												{#each group.items as item, i (item.href)}
-													<li>{@render menuItem(item, i, group.items, group.offset)}</li>
-												{/each}
-											</ul>
-										{/if}
-									</div>
-								{/each}
-							{:else}
-								{#each menuItems as item, i (item.href)}{@render menuItem(item, i, menuItems)}{/each}
-							{/if}
-						</nav>
-						{#if menuFooter}
-							<div class="menu-footer">
-								<span class="menu-footer-line"></span>
-								<span class="menu-footer-label">{menuFooter}</span>
-								<span class="menu-footer-line"></span>
-							</div>
-						{/if}
+							</span>
+						{/each}
 					</div>
 				{/if}
-			</div>
-		{/snippet}
-	</Dialog.Content>
-</Dialog.Root>
+
+				{#if search}
+					<div inert={active} class="nav-search nav-collapsible" class:nav-collapsed={active}>
+						<span class="nav-divider" aria-hidden="true"></span>
+						{@render search()}
+					</div>
+				{/if}
+				<div class="nav-trailing" bind:this={trailingControls}>
+					<span class="nav-divider" aria-hidden="true"></span>
+					{#if actions}{@render actions()}{/if}
+					<span class="pill-controls">
+						<ThemeToggle label={labels.theme} />
+						{#if language}<LanguageToggle {...language} bind:ref={pillLanguageLink} />{/if}
+					</span>
+					{#if hasMenu}
+						<button
+							bind:this={menuToggle}
+							type="button"
+							data-testid="nav-menu-toggle"
+							class="menu-toggle"
+							class:menu-toggle-open={active}
+							aria-label={active ? labels.closeMenu : labels.openMenu}
+							aria-expanded={hydrated ? menuOpen : undefined}
+							popovertarget={hydrated ? undefined : `${contentId}-fallback`}
+							aria-controls={hydrated ? contentId : `${contentId}-fallback`}
+							onclick={hydrated ? toggleMenu : undefined}
+						>
+							<span class="menu-toggle-line menu-toggle-top"></span>
+							<span class="menu-toggle-line menu-toggle-bottom"></span>
+						</button>
+					{/if}
+				</div>
+				{#if network}
+					<div
+						bind:this={networkElement}
+						use:followPageScroll={(hidden) => (networkHidden = hidden)}
+						inert={active}
+						class="nav-network nav-collapsible"
+						class:nav-collapsed={active}
+						data-slot="site-header-network"
+						data-network-hidden={networkHidden ? 'true' : undefined}
+					>
+						{@render network()}
+					</div>
+				{/if}
+				<span class="nav-pill-end" hidden></span>
+			</nav>
+			{@render fallbackPopover()}
+		</header>
+	{/snippet}
+</SiteHeaderMenu>
 
 <style>
 	.pill-controls { display: contents; }
-	.fallback-menu { display: none; }
-	.fallback-menu:popover-open {
-		--fallback-menu-top: calc(var(--app-frame-header-height, var(--nav-clearance)) + 0.5rem);
-		display: block;
-		position: fixed;
-		inset: var(--fallback-menu-top) 0 auto;
-		margin: 0 auto;
-		inline-size: min(var(--measure-lede), calc(100% - 2rem));
-		max-block-size: calc(100dvh - var(--fallback-menu-top) - 1rem);
-		padding: 1rem;
-		border: 1px solid var(--border-brand);
-		border-radius: var(--radius-lg);
-		background: var(--background);
-		color: var(--foreground);
-		box-shadow: var(--shadow-nav);
-		font-family: var(--font-body);
-		overflow: auto;
-		overscroll-behavior: contain;
-		pointer-events: auto;
-	}
-	.fallback-menu h2,
-	.fallback-menu-group > summary {
-		margin-block: 0.75rem 0.25rem;
-		font-size: var(--text-small);
-		color: var(--muted-foreground);
-	}
-	.fallback-menu-group > summary {
-		display: flex;
-		align-items: center;
-		min-block-size: var(--size-tap-min);
-		cursor: pointer;
-	}
-	.fallback-menu h2:first-child,
-	.fallback-menu-group:first-child > summary { margin-block-start: 0; }
-	.fallback-menu ul { list-style: none; padding: 0; margin: 0; }
-	.fallback-menu li a {
-		display: flex;
-		align-items: center;
-		min-block-size: var(--size-tap-min);
-		padding-inline: 0.5rem;
-		overflow-wrap: anywhere;
-	}
-	.fallback-menu li a:is(:hover, [aria-current='page']) { color: var(--primary); }
-	.menu-group-heading {
-		margin-top: 24px;
-		font-family: var(--font-body);
-		font-size: var(--text-small);
-		color: var(--muted-foreground);
-	}
-	.menu-group-heading-collapsible {
-		margin-bottom: 0;
-	}
-	.menu-group-toggle {
-		position: relative;
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 0.75rem;
-		width: 100%;
-		min-block-size: var(--size-tap-min);
-		padding: 0.35rem 0;
-		border: 0;
-		border-bottom: 1px solid var(--border-subtle);
-		background: transparent;
-		color: inherit;
-		font: inherit;
-		letter-spacing: inherit;
-		text-transform: inherit;
-		text-align: start;
-		cursor: pointer;
-		-webkit-tap-highlight-color: transparent;
-		transition:
-			color var(--duration-fast) var(--ease-default),
-			border-color var(--duration-fast) var(--ease-default);
-	}
-	@media (hover: hover) {
-		.menu-group-toggle:hover {
-			color: var(--primary);
-			border-bottom-color: var(--border-brand);
-		}
-		.menu-group-toggle:hover .menu-group-count {
-			color: var(--primary);
-			border-color: color-mix(in srgb, var(--primary) 35%, transparent);
-		}
-		.menu-group-toggle:hover .menu-group-chevron {
-			color: var(--primary);
-		}
-	}
-	.menu-group-toggle[aria-expanded='true'] {
-		color: var(--foreground);
-		border-bottom-color: var(--border-subtle);
-	}
-	.menu-group-toggle:focus-visible {
-		outline: 2px solid var(--ring);
-		outline-offset: 2px;
-		border-radius: var(--radius-xs);
-	}
-	.menu-group-toggle-label {
-		min-width: 0;
-	}
-	.menu-group-toggle-meta {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.5rem;
-		flex-shrink: 0;
-		color: var(--muted-foreground);
-	}
-	.menu-group-count {
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		min-width: 1.5rem;
-		padding: 0.1rem 0.45rem;
-		border: 1px solid var(--border-subtle);
-		border-radius: var(--radius-pill);
-		font-family: var(--font-mono);
-		font-size: var(--text-caption);
-		line-height: 1.25;
-		font-variant-numeric: tabular-nums;
-		transition:
-			color var(--duration-fast) var(--ease-default),
-			border-color var(--duration-fast) var(--ease-default);
-	}
-	.menu-group-toggle[aria-expanded='true'] .menu-group-count {
-		color: var(--primary);
-		border-color: color-mix(in srgb, var(--primary) 35%, transparent);
-	}
-	.menu-group-chevron {
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		flex-shrink: 0;
-		transition:
-			transform var(--duration-normal) cubic-bezier(0.22, 1, 0.36, 1),
-			color var(--duration-fast) var(--ease-default);
-	}
-	.menu-group-toggle[aria-expanded='true'] .menu-group-chevron {
-		color: var(--primary);
-	}
-	.menu-group-chevron-open {
-		transform: rotate(180deg);
-	}
-	.menu-group-panel {
-		display: grid;
-		grid-template-rows: 0fr;
-		opacity: 0;
-		visibility: hidden;
-		transition:
-			grid-template-rows var(--duration-normal) cubic-bezier(0.22, 1, 0.36, 1),
-			opacity var(--duration-fast) var(--ease-out),
-			visibility 0s linear var(--duration-normal);
-	}
-	.menu-group-panel[data-open='true'] {
-		grid-template-rows: 1fr;
-		opacity: 1;
-		visibility: visible;
-		transition:
-			grid-template-rows var(--duration-normal) cubic-bezier(0.22, 1, 0.36, 1),
-			opacity var(--duration-normal) var(--ease-out) 30ms,
-			visibility 0s linear 0s;
-	}
-	.menu-group-panel-inner {
-		overflow: hidden;
-		min-height: 0;
-	}
-	.menu-group-panel-inner > ul {
-		padding-top: 0.25rem;
-		transform: translateY(-8px);
-		transition: transform var(--duration-normal) cubic-bezier(0.22, 1, 0.36, 1);
-	}
-	.menu-group-panel[data-open='true'] .menu-group-panel-inner > ul {
-		transform: translateY(0);
-	}
-	.menu-content ul { list-style: none; padding: 0; margin: 0; }
+
 	/* Off screen until focused, then above the header. */
 	.skip-link {
 		position: fixed;
@@ -843,7 +386,7 @@
 		left: 1rem;
 	}
 
-	/* ── Pill ── */
+	/* Pill */
 	.nav-root {
 		top: var(--nav-top);
 		padding-inline-end: var(--site-header-inset-end, 0px);
@@ -993,6 +536,30 @@
 		white-space: nowrap;
 	}
 	.nav-trailing { display: contents; }
+
+	/* The links (and search) fold away while the menu is open. */
+	.nav-collapsible {
+		overflow: visible;
+		max-width: 40rem;
+		opacity: 1;
+	}
+	.nav-hydrated .nav-collapsible {
+		transition:
+			max-width var(--duration-slow) var(--ease-default),
+			opacity var(--duration-normal) var(--ease-default),
+			margin var(--duration-slow) var(--ease-default);
+	}
+	/* Network placement changes in one layout pass; the menu still fades its picker. */
+	.nav-hydrated .nav-network { transition-property: opacity; }
+	.nav-collapsible.nav-collapsed {
+		overflow: hidden;
+		max-width: 0;
+		/* Folded labels can wrap as their width shrinks. Keep them within the control row. */
+		max-block-size: var(--nav-control);
+		opacity: 0;
+		margin-inline: 0;
+	}
+
 	/* Allow extra room for enlarged text at the desktop step. */
 	@container site-header (width >= max(1024px, calc(824px + 12.5em))) {
 		.nav-pill-network {
@@ -1242,41 +809,7 @@
 		}
 	}
 
-	/* The links (and search) fold away while the menu is open. */
-	.nav-collapsible {
-		overflow: visible;
-		max-width: 40rem;
-		opacity: 1;
-	}
-	.nav-hydrated .nav-collapsible {
-		transition:
-			max-width var(--duration-slow) var(--ease-default),
-			opacity var(--duration-normal) var(--ease-default),
-			margin var(--duration-slow) var(--ease-default);
-	}
-	/* Network placement changes in one layout pass. The menu still fades its picker;
-	   compact scroll-direction hide/reveal also transitions GPU-composited translate. */
-	.nav-hydrated .nav-network { transition-property: opacity; }
-	@container site-header (width < max(1024px, calc(824px + 12.5em))) {
-		.nav-hydrated .nav-network {
-			transition:
-				translate var(--duration-normal) var(--ease-out),
-				opacity var(--duration-normal) var(--ease-out);
-		}
-	}
-	.nav-search.nav-collapsible {
-		max-width: 40rem;
-	}
-	.nav-collapsible.nav-collapsed {
-		overflow: hidden;
-		max-width: 0;
-		/* Folded labels can wrap as their width shrinks. Keep them within the control row. */
-		max-block-size: var(--nav-control);
-		opacity: 0;
-		margin-inline: 0;
-	}
-
-	/* Hamburger morphing to ✕. */
+	/* Hamburger morphing to X. */
 	.menu-toggle {
 		border-radius: var(--radius-pill);
 		display: flex;
@@ -1324,403 +857,13 @@
 		transform: translateY(-3.25px) rotate(-45deg);
 	}
 
-	/* ── Menu ── */
-	.menu-dialog {
-		position: fixed;
-		inset: 0;
-		z-index: var(--z-sheet);
-	}
-	/* A preceding announcement supplies the initial in-flow offset, including before hydration. */
-	:global([data-slot='announcement-banner']) ~ .menu-dialog:not(.menu-dialog-active, :global([data-slot='app-frame-header'] *)) {
-		position: sticky;
-		inset: 0 auto auto;
-	}
-	:global([data-slot='announcement-banner']) ~ .menu-dialog:not(.menu-dialog-active, :global([data-slot='app-frame-header'] *)) .nav-root {
-		position: absolute;
-	}
-	.menu-dialog-active {
-		z-index: var(--z-menu);
-		background: var(--background);
-		background-image: radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--glow) 4%, transparent) 0%, transparent 60%);
-	}
-	/* Light primary is muted, so the cast-from-above glow needs a stronger mix to read the same. */
-	:global([data-theme='light']) .menu-dialog-active {
-		background-image: radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--glow) 16%, transparent) 0%, transparent 58%);
-	}
-
-	/* AppFrame reserves the in-flow pill and controls together, even before hydration. */
-	:global([data-slot='app-frame-header']) .menu-dialog {
-		position: relative;
-		inset: auto;
-	}
-	:global([data-slot='app-frame-header']) .menu-dialog .nav-root {
-		position: relative;
-		inset: auto;
-		padding-block-start: var(--nav-top);
-	}
-	:global([data-slot='app-frame-header']) .menu-dialog-active::before {
-		content: '';
-		position: fixed;
-		inset: 0;
-		background: inherit;
-	}
-
-	/* Starts below the pill. Auto margins on the list and footer centre them as a group but collapse to
-	   zero when the group is taller than the overlay, so the first item never rides under the pill. */
-	.menu-overlay {
-		position: fixed;
-		inset: 0;
-		top: calc(var(--app-frame-header-height, var(--chrome-offset, var(--nav-clearance))) + 1rem);
-		z-index: 0;
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		justify-content: flex-start;
-		padding: 0 24px calc(24px + env(safe-area-inset-bottom, 0px));
-		overflow-y: auto;
-		overscroll-behavior: contain;
-		touch-action: pan-y;
-		opacity: 1;
-		transform: translateY(0) scaleY(1);
-		transform-origin: top center;
-		transition:
-			opacity var(--duration-fast) var(--ease-out),
-			transform var(--duration-fast) cubic-bezier(0.22, 1, 0.36, 1);
-	}
-	/* The reveal starts from these as soon as the menu is inserted, with no timer in between, so the
-	   whole menu lands within 200ms of the tap. Without support the menu simply appears. */
-	@starting-style {
-		.menu-overlay {
-			opacity: 0;
-			transform: translateY(-12px) scaleY(0.95);
-		}
-	}
-	.menu-overlay.closing {
-		opacity: 0;
-		transform: translateY(-8px) scaleY(0.96);
-		transition:
-			opacity var(--duration-normal) ease-in,
-			transform var(--duration-normal) cubic-bezier(0.32, 0, 0.67, 0);
-	}
-
-	.menu-content {
-		position: relative;
-		display: flex;
-		flex-direction: column;
-		width: fit-content;
-		max-width: 100%;
-		margin-top: auto;
-	}
-	/* Without a footer the list balances its own top margin. */
-	.menu-content:last-child {
-		margin-bottom: auto;
-	}
-
-	/* Each group keeps its heading and list together in reading and tab order. */
-	.menu-content-grouped {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr);
-		row-gap: 1.5rem;
-		width: 100%;
-		max-width: 40rem;
-	}
-	/* Anchor collapsible mobile menus near the top so opening a group expands downward without
-	   shifting toggles above it under the pointer. */
-	@media (max-width: 767px) {
-		.menu-content-grouped {
-			margin-top: 0.75rem;
-		}
-	}
-	.menu-content-grouped .menu-group {
-		display: flex;
-		flex-direction: column;
-		min-width: 0;
-		opacity: 1;
-		transform: translateY(0);
-		transition:
-			opacity var(--duration-fast) var(--ease-out),
-			transform var(--duration-fast) cubic-bezier(0.22, 1, 0.36, 1);
-	}
-	@starting-style {
-		.menu-content-grouped .menu-group {
-			opacity: 0;
-			transform: translateY(8px);
-		}
-	}
-	.menu-content-grouped .menu-group-heading {
-		margin-top: 0;
-	}
-	@media (min-width: 768px) {
-		.menu-content-grouped {
-			--menu-column-gap: 1.5rem;
-			display: flex;
-			flex-flow: row wrap;
-			justify-content: center;
-			gap: 2rem var(--menu-column-gap);
-			inline-size: fit-content;
-			/* Allow space for the three gaps in a four-column menu. */
-			max-inline-size: min(100%, calc(var(--container-wide) + 3 * var(--menu-column-gap)));
-		}
-		.menu-content-grouped .menu-group {
-			max-inline-size: 100%;
-			overflow-wrap: anywhere;
-		}
-		.menu-content-grouped:has(> .menu-group:nth-child(4)) {
-			--menu-grouped-label-size: var(--text-menu-label-mobile);
-		}
-		.menu-content-grouped:has(> .menu-group:nth-child(5)) {
-			display: grid;
-			grid-template-columns: repeat(auto-fit, minmax(13.5rem, 1fr));
-			gap: 2rem var(--menu-column-gap);
-			inline-size: min(100%, var(--container-wide));
-			max-inline-size: 100%;
-			--menu-grouped-label-size: clamp(1.25rem, 1.55vw, 1.5rem);
-		}
-		.menu-content-grouped:has(> .menu-group:nth-child(5)) .menu-group-heading {
-			font-size: 0.9375rem;
-			font-weight: 600;
-			margin-bottom: 0.25rem;
-		}
-		.menu-content-grouped:has(> .menu-group:nth-child(5)) .menu-item {
-			--menu-pad: 12px;
-			gap: 14px;
-		}
-		.menu-content-grouped:has(> .menu-group:nth-child(5)) .menu-item :global(.menu-icon) {
-			width: 20px;
-			height: 20px;
-			margin-top: calc(0.75em - 10px);
-		}
-		.menu-content-grouped:has(> .menu-group:nth-child(5)) .menu-item:has(> :global(.menu-icon)) .menu-line {
-			left: 9px;
-			top: calc(var(--menu-pad) + 0.75em + 10px);
-			bottom: calc(10px - 0.75em - var(--menu-pad));
-		}
-		.menu-content-grouped:has(> .menu-group:nth-child(5)) .menu-stop {
-			width: 12px;
-			height: 12px;
-			margin-top: calc(0.75em - 6px);
-		}
-		.menu-content-grouped:has(> .menu-group:nth-child(5)) .menu-line {
-			left: 5px;
-			top: calc(var(--menu-pad) + 0.75em + 6px);
-		}
-	}
-	@media (min-width: 1280px) {
-		.menu-content-grouped:has(> .menu-group:nth-child(5)) {
-			--menu-column-gap: 2rem;
-			grid-template-columns: repeat(var(--menu-group-count, 5), minmax(0, 1fr));
-			inline-size: min(100%, 92rem);
-		}
-	}
-	.menu-item {
-		position: relative;
-		display: flex;
-		align-items: flex-start;
-		gap: 20px;
-		--menu-pad: 14px;
-		padding-block: var(--menu-pad);
-		font-size: var(--text-menu-label-mobile);
-		text-decoration: none;
-		opacity: 1;
-		transform: translateY(0);
-		-webkit-tap-highlight-color: transparent;
-		/* No per-item entrance: the panel's 150ms reveal shows the items with it. */
-		transition: color var(--duration-fast) var(--ease-default);
-	}
-	.menu-item:focus-visible {
-		outline: 2px solid var(--ring);
-		outline-offset: 4px;
-		border-radius: var(--radius-xs);
-	}
-	.menu-overlay.closing .menu-item {
-		opacity: 0;
-		transform: translateY(-8px);
-		transition:
-			opacity 0.12s ease-in min(calc(var(--item-index) * 10ms), 50ms),
-			transform 0.12s ease-in min(calc(var(--item-index) * 10ms), 50ms);
-	}
-
-	.menu-stop {
-		position: relative;
-		flex-shrink: 0;
-		width: 14px;
-		height: 14px;
-		margin-top: 5px;
-		border: 2px solid var(--border-subtle);
-		border-radius: 50%;
-		transition: border-color var(--duration-fast);
-	}
-	.menu-stop-active {
-		border-color: var(--primary);
-		box-shadow: 0 0 12px color-mix(in srgb, var(--glow) 40%, transparent);
-	}
-	.menu-stop-fill {
-		position: absolute;
-		inset: 2px;
-		border-radius: 50%;
-		background: var(--primary);
-	}
-	/* Centred on the label's first line (line-height 1.5). */
-	.menu-item :global(.menu-icon) {
-		flex-shrink: 0;
-		width: 24px;
-		height: 24px;
-		margin-top: calc(0.75em - 12px);
-		color: var(--primary);
-		object-fit: contain;
-		stroke-width: 1.75;
-		transition:
-			color var(--duration-fast) var(--ease-default),
-			fill var(--duration-fast) var(--ease-default);
-	}
-	.menu-item :global(.menu-icon-image) {
-		border-radius: var(--radius-xs);
-	}
-	.menu-item-active :global(.menu-icon) {
-		color: var(--primary);
-		fill: color-mix(in srgb, var(--primary) 25%, transparent);
-		filter: drop-shadow(0 0 6px color-mix(in srgb, var(--glow) 50%, transparent));
-	}
-	.menu-line {
-		position: absolute;
-		left: 6px;
-		top: calc(var(--menu-pad) + 19px);
-		bottom: calc(-1 * var(--menu-pad));
-		width: 2px;
-		background: color-mix(in srgb, var(--foreground) 6%, transparent);
-		transition: background-color var(--duration-fast) var(--ease-default);
-	}
-	.menu-item:has(> :global(.menu-icon)) .menu-line {
-		left: 11px;
-		top: calc(var(--menu-pad) + 0.75em + 12px);
-		bottom: calc(12px - 0.75em - var(--menu-pad));
-	}
-	.menu-line-active {
-		background: linear-gradient(
-			to bottom,
-			color-mix(in srgb, var(--primary) 40%, transparent),
-			color-mix(in srgb, var(--foreground) 6%, transparent)
-		);
-	}
-
-	.menu-text {
-		display: block;
-		min-width: 0;
-		overflow-wrap: anywhere;
-	}
-	/* Inline fragment painting with box-decoration-break: clone keeps the hand-drawn subline
-	   tight to each wrapped line's own words rather than spanning the full column width. */
-	.menu-label {
-		display: inline;
-		font-family: var(--font-heading);
-		font-weight: 600;
-		line-height: 1.5;
-		color: var(--secondary-foreground);
-		padding-bottom: 4px;
-		background-image: var(--menu-ink-stroke);
-		background-repeat: no-repeat;
-		background-position: 0 100%;
-		background-size: 0% 6px;
-		-webkit-box-decoration-break: clone;
-		box-decoration-break: clone;
-		transition:
-			color var(--duration-fast) var(--ease-default),
-			text-shadow var(--duration-fast) var(--ease-default),
-			background-size var(--duration-normal) cubic-bezier(0.22, 1, 0.36, 1);
-	}
-	@media (min-width: 768px) {
-		.menu-item {
-			font-size: var(--menu-grouped-label-size, var(--text-menu-label-desktop));
-		}
-	}
-	.menu-item-active .menu-label {
-		color: var(--primary);
-		text-shadow: 0 0 8px color-mix(in srgb, var(--glow) 50%, transparent);
-		background-size: 100% 6px;
-	}
-	.menu-item:focus-visible .menu-label {
-		background-size: 100% 6px;
-	}
-	/* Hover recolours the label and draws its hand-drawn subline; it never adds a halo (owner ruling, 15 November 2026). */
-	@media (hover: hover) {
-		.menu-item:hover .menu-label {
-			color: var(--primary);
-			background-size: 100% 6px;
-		}
-		.menu-item:hover .menu-stop {
-			border-color: var(--primary);
-		}
-		.menu-item:hover :global(.menu-icon) {
-			color: var(--primary-hover);
-		}
-		.menu-item:hover .menu-line {
-			background: color-mix(in srgb, var(--primary) 30%, transparent);
-		}
-	}
-	.menu-subtitle {
-		display: block;
-		margin-top: 2px;
-		font-family: var(--font-mono);
-		font-size: var(--text-menu-subtitle);
-		color: var(--muted-foreground);
-		letter-spacing: 0;
-	}
-	.menu-subtitle:empty {
-		display: none;
-	}
-
-	/* In flow, so it never overlaps the last item. */
-	.menu-footer {
-		display: flex;
-		flex-shrink: 0;
-		align-items: center;
-		gap: 16px;
-		margin-bottom: auto;
-		padding-top: 24px;
-	}
-	.menu-footer-line {
-		width: 40px;
-		height: 1px;
-		background: color-mix(in srgb, var(--primary) 20%, transparent);
-	}
-	.menu-footer-label {
-		font-family: var(--font-mono);
-		font-size: var(--text-menu-subtitle);
-		letter-spacing: 0;
-		text-transform: uppercase;
-		color: color-mix(in srgb, var(--primary) 85%, transparent);
-		white-space: nowrap;
-	}
-
-	@media (max-height: 720px) {
-		.menu-item {
-			min-height: 44px;
-			--menu-pad: 10px;
-			font-size: var(--menu-grouped-label-size, clamp(1.5rem, 2vw, 1.75rem));
-		}
-	}
-
 	@media (prefers-reduced-motion: reduce) {
 		.nav-root,
 		.nav-pill.nav-hydrated,
 		.nav-hydrated .nav-collapsible,
 		.nav-hydrated .nav-network,
-		.menu-toggle-line,
-		.menu-overlay,
-		.menu-content-grouped .menu-group,
-		.menu-item,
-		.menu-label,
-		.menu-item :global(.menu-icon),
-		.menu-line,
-		.menu-group-toggle,
-		.menu-group-count,
-		.menu-group-chevron,
-		.menu-group-panel,
-		.menu-group-panel-inner > ul {
+		.menu-toggle-line {
 			transition: none;
-		}
-		.menu-group-panel-inner > ul {
-			transform: none;
 		}
 	}
 </style>

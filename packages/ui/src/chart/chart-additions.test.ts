@@ -107,6 +107,16 @@ describe('ChartTooltip', () => {
 	it('flips from top to bottom near the top viewport edge and clamps horizontally', async () => {
 		Object.defineProperty(window, 'innerWidth', { configurable: true, value: 320 });
 		Object.defineProperty(window, 'innerHeight', { configurable: true, value: 480 });
+		const origRect = HTMLElement.prototype.getBoundingClientRect;
+		vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+			if (this.dataset.slot === 'chart-tooltip-wrap') {
+				return { left: 10, top: 10, right: 310, bottom: 210, width: 300, height: 200, x: 10, y: 10, toJSON: () => ({}) } as DOMRect;
+			}
+			if (this.dataset.slot === 'chart-tooltip') {
+				return { left: 0, top: 0, right: 160, bottom: 60, width: 160, height: 60, x: 0, y: 0, toJSON: () => ({}) } as DOMRect;
+			}
+			return origRect.call(this);
+		});
 
 		const view = render(ChartTooltip, {
 			props: {
@@ -121,10 +131,7 @@ describe('ChartTooltip', () => {
 			},
 		});
 
-		const wrap = view.container.querySelector<HTMLElement>('[data-slot="chart-tooltip-wrap"]')!;
-		const tip = document.getElementById('tip-flip')!;
-		mockRect(wrap, { left: 10, top: 10, width: 300, height: 200 });
-		mockRect(tip, { left: 0, top: 0, width: 160, height: 60 });
+		expect(document.getElementById('tip-flip')).toBeNull();
 
 		await view.rerender({
 			id: 'tip-flip',
@@ -137,6 +144,7 @@ describe('ChartTooltip', () => {
 			children: createRawSnippet(() => ({ render: () => '<div>Plot</div>' })),
 		});
 
+		const tip = document.getElementById('tip-flip')!;
 		expect(tip.dataset.side).toBe('bottom');
 		expect(tip.dataset.avoidsAnchor).toBe('true');
 		expect(tip.classList.contains('chart-tooltip--open')).toBe(true);
@@ -150,6 +158,16 @@ describe('ChartTooltip', () => {
 	it('moves to a clear side instead of overlaying the datum when top and bottom are tight', async () => {
 		Object.defineProperty(window, 'innerWidth', { configurable: true, value: 600 });
 		Object.defineProperty(window, 'innerHeight', { configurable: true, value: 140 });
+		const origRect = HTMLElement.prototype.getBoundingClientRect;
+		vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+			if (this.dataset.slot === 'chart-tooltip-wrap') {
+				return { left: 0, top: 0, right: 600, bottom: 140, width: 600, height: 140, x: 0, y: 0, toJSON: () => ({}) } as DOMRect;
+			}
+			if (this.dataset.slot === 'chart-tooltip') {
+				return { left: 0, top: 0, right: 150, bottom: 80, width: 150, height: 80, x: 0, y: 0, toJSON: () => ({}) } as DOMRect;
+			}
+			return origRect.call(this);
+		});
 
 		const view = render(ChartTooltip, {
 			props: {
@@ -165,10 +183,7 @@ describe('ChartTooltip', () => {
 			},
 		});
 
-		const wrap = view.container.querySelector<HTMLElement>('[data-slot="chart-tooltip-wrap"]')!;
-		const tip = document.getElementById('tip-side')!;
-		mockRect(wrap, { left: 0, top: 0, width: 600, height: 140 });
-		mockRect(tip, { left: 0, top: 0, width: 150, height: 80 });
+		expect(document.getElementById('tip-side')).toBeNull();
 
 		await view.rerender({
 			id: 'tip-side',
@@ -182,6 +197,7 @@ describe('ChartTooltip', () => {
 			children: createRawSnippet(() => ({ render: () => '<div>Plot</div>' })),
 		});
 
+		const tip = document.getElementById('tip-side')!;
 		expect(tip.dataset.side).toBe('right');
 		expect(tip.dataset.avoidsAnchor).toBe('true');
 		// Anchor right edge is 180 + 24 = 204; gap is 12 -> left must be 216 (zero overlap with anchor).

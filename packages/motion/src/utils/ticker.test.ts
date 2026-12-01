@@ -18,6 +18,9 @@ describe('motion/utils/ticker', () => {
 			internalCallback = callback;
 			return callback;
 		});
+		vi.spyOn(gsap.ticker, 'remove').mockImplementation((callback) => {
+			if (internalCallback === callback) internalCallback = null;
+		});
 		ticker = await import('./ticker.js');
 	});
 
@@ -109,5 +112,32 @@ describe('motion/utils/ticker', () => {
 
 		expect(callback).toHaveBeenCalledOnce();
 		expect(callback).toHaveBeenCalledWith(6, 16.67);
+	});
+
+	it('removes the GSAP ticker callback when the last subscriber leaves and re-registers on next subscribe', () => {
+		const first = vi.fn();
+		const second = vi.fn();
+		const disposeFirst = ticker.subscribe('a', first);
+		ticker.subscribe('b', second);
+		const registeredCallback = internalCallback;
+
+		disposeFirst();
+		expect(gsap.ticker.remove).not.toHaveBeenCalled();
+
+		ticker.unsubscribe('b');
+		expect(gsap.ticker.remove).toHaveBeenCalledTimes(1);
+		expect(gsap.ticker.remove).toHaveBeenCalledWith(registeredCallback);
+		expect(internalCallback).toBeNull();
+
+		const third = vi.fn();
+		const disposeThird = ticker.subscribe('c', third);
+		expect(gsap.ticker.add).toHaveBeenCalledTimes(2);
+		internalCallback?.(7, 16.67, 7, 16.67);
+		expect(third).toHaveBeenCalledWith(7, 16.67);
+
+		const secondRegistered = internalCallback;
+		disposeThird();
+		expect(gsap.ticker.remove).toHaveBeenCalledTimes(2);
+		expect(gsap.ticker.remove).toHaveBeenLastCalledWith(secondRegistered);
 	});
 });

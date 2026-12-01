@@ -4,7 +4,7 @@ import { expectAccessible, expectNoHorizontalOverflow, expectTapTargets } from '
 
 import { HOME, LABELS } from '../../src/lib/gallery/site-header-fixture.js';
 import { copy } from '../../src/routes/data-page/fixture.js';
-import { openGallery } from './gallery.js';
+import { openGallery, overlaps } from './gallery.js';
 
 const routes = [
 	'/',
@@ -66,9 +66,10 @@ test.describe('accessibility', { tag: '@theme' }, () => {
 });
 
 for (const route of routes) {
-	test(`${route} fits the viewport with full-size tap targets`, async ({ page }) => {
+	test(`${route} fits the viewport with full-size tap targets`, async ({ page }, testInfo) => {
 		await page.goto(route);
-		await expectAccessible(page);
+		// Desktop (1440x900 dark) is already scanned by the @theme dark project above.
+		if (testInfo.project.name !== 'desktop') await expectAccessible(page);
 		await expectNoHorizontalOverflow(page);
 		// The catalogue shows every size variant, dense ones included.
 		if (route !== '/') await expectTapTargets(page);
@@ -90,9 +91,6 @@ test('catalogue families at their default size keep full-size tap targets', asyn
 	await expectTapTargets(page, { exclude: [`[data-gallery-family]${others}`] });
 });
 
-type Box = { x: number; y: number; width: number; height: number };
-const overlaps = (a: Box, b: Box) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
-
 test('at 320 px the grown tap targets keep clear of their neighbours', async ({ page }, { project }) => {
 	test.skip(project.name !== 'phone', 'one width is enough');
 	await page.setViewportSize({ width: 320, height: 640 });
@@ -109,7 +107,8 @@ test('at 320 px the grown tap targets keep clear of their neighbours', async ({ 
 	expect(overlaps(close, (await sheet.getByRole('heading', { name: 'Operational detail' }).boundingBox())!)).toBe(false);
 });
 
-test('tap targets: sentence links are exempt, a lone row control needs 24px, other controls the token', async ({ page }) => {
+test('tap targets: sentence links are exempt, a lone row control needs 24px, other controls the token', async ({ page }, testInfo) => {
+	test.skip(testInfo.project.name !== 'desktop', 'synthetic fixture is viewport-independent');
 	const verdict = async (body: string) => {
 		await page.setContent(`<style>:root { --size-tap-min: 44px; } .row { display: block; height: 24px; }</style>${body}`);
 		return expectTapTargets(page).then(() => 'pass', () => 'fail');

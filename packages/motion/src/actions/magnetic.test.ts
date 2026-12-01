@@ -34,7 +34,7 @@ describe('magnetic action', () => {
 		const el = document.createElement('a');
 		document.body.appendChild(el);
 
-		// Mock bounding rect at (100, 100, 50x50) — centre at (125, 125).
+		// Mock bounding rect at (100, 100, 50x50), centre at (125, 125).
 		vi.spyOn(el, 'getBoundingClientRect').mockReturnValue({
 			left: 100,
 			top: 100,
@@ -47,13 +47,44 @@ describe('magnetic action', () => {
 			toJSON: () => ({})
 		});
 
-		magnetic(el, { strength: 3, radius: 50 });
+		const action = magnetic(el, { strength: 3, radius: 50 });
 
 		// Move cursor 20px to the right of centre (within radius).
 		el.dispatchEvent(new MouseEvent('mousemove', { clientX: 145, clientY: 125 }));
 
 		expect(el.style.transform).toContain('translate');
+		action.destroy();
 		document.body.removeChild(el);
+	});
+
+	it('caches bounding rect across mousemove events and invalidates on scroll, resize and leave', async () => {
+		const { magnetic } = await import('./magnetic.js');
+		const el = document.createElement('a');
+
+		const rectSpy = vi.spyOn(el, 'getBoundingClientRect').mockReturnValue({
+			left: 100, top: 100, width: 50, height: 50,
+			right: 150, bottom: 150, x: 100, y: 100, toJSON: () => ({})
+		});
+
+		const action = magnetic(el, { strength: 3, radius: 50 });
+		el.dispatchEvent(new PointerEvent('pointerenter'));
+		el.dispatchEvent(new MouseEvent('mousemove', { clientX: 140, clientY: 125 }));
+		el.dispatchEvent(new MouseEvent('mousemove', { clientX: 145, clientY: 125 }));
+		expect(rectSpy).toHaveBeenCalledTimes(1);
+
+		window.dispatchEvent(new Event('scroll'));
+		el.dispatchEvent(new MouseEvent('mousemove', { clientX: 145, clientY: 125 }));
+		expect(rectSpy).toHaveBeenCalledTimes(2);
+
+		window.dispatchEvent(new Event('resize'));
+		el.dispatchEvent(new MouseEvent('mousemove', { clientX: 145, clientY: 125 }));
+		expect(rectSpy).toHaveBeenCalledTimes(3);
+
+		el.dispatchEvent(new MouseEvent('mouseleave'));
+		el.dispatchEvent(new MouseEvent('mousemove', { clientX: 145, clientY: 125 }));
+		expect(rectSpy).toHaveBeenCalledTimes(4);
+
+		action.destroy();
 	});
 
 	it('clears transform on mouseleave', async () => {
@@ -65,11 +96,12 @@ describe('magnetic action', () => {
 			right: 150, bottom: 150, x: 100, y: 100, toJSON: () => ({})
 		});
 
-		magnetic(el, { strength: 3, radius: 50 });
+		const action = magnetic(el, { strength: 3, radius: 50 });
 		el.dispatchEvent(new MouseEvent('mousemove', { clientX: 145, clientY: 125 }));
 		el.dispatchEvent(new MouseEvent('mouseleave'));
 
 		expect(el.style.transform).toBe('');
+		action.destroy();
 	});
 
 	it('clears transform on destroy', async () => {

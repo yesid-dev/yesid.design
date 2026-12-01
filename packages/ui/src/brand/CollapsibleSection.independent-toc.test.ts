@@ -6,7 +6,7 @@ import TocNav from './TocNav.svelte';
 import TocPill from './TocPill.svelte';
 import { createSectionJump } from './section-jump.js';
 import IndependentPanel from './test-fixtures/IndependentPanel.svelte';
-import { sections } from '../state/sections.svelte.js';
+import { sections } from '../state/sections.js';
 import { openSection, openSectionContaining } from './sections-registry.js';
 
 const entries = ['first', 'second'].map((id) => ({ id, title: id, level: 2, children: [] }));

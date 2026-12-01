@@ -28,6 +28,30 @@ describe('cursorGlow', () => {
 		action.destroy();
 	});
 
+	it('caches bounding rect across pointermove events and invalidates on scroll, resize and pointerleave', () => {
+		const rectSpy = vi.mocked(node.getBoundingClientRect);
+		const action = cursorGlow(node);
+
+		node.dispatchEvent(new PointerEvent('pointerenter'));
+		node.dispatchEvent(new PointerEvent('pointermove', { clientX: 10, clientY: 20 }));
+		node.dispatchEvent(new PointerEvent('pointermove', { clientX: 30, clientY: 40 }));
+		expect(rectSpy).toHaveBeenCalledTimes(1);
+
+		window.dispatchEvent(new Event('scroll'));
+		node.dispatchEvent(new PointerEvent('pointermove', { clientX: 50, clientY: 60 }));
+		expect(rectSpy).toHaveBeenCalledTimes(2);
+
+		window.dispatchEvent(new Event('resize'));
+		node.dispatchEvent(new PointerEvent('pointermove', { clientX: 70, clientY: 80 }));
+		expect(rectSpy).toHaveBeenCalledTimes(3);
+
+		node.dispatchEvent(new PointerEvent('pointerleave'));
+		node.dispatchEvent(new PointerEvent('pointermove', { clientX: 90, clientY: 10 }));
+		expect(rectSpy).toHaveBeenCalledTimes(4);
+
+		action.destroy();
+	});
+
 	it('resets CSS vars on pointerleave', () => {
 		const action = cursorGlow(node);
 		node.dispatchEvent(new PointerEvent('pointermove', { clientX: 100, clientY: 50 }));

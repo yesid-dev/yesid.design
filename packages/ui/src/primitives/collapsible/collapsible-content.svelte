@@ -1,5 +1,5 @@
 <!--
-  CollapsibleContent — bits-ui Content wrapper with the yesid.dev open/close idiom.
+  CollapsibleContent - bits-ui Content wrapper with the yesid.dev open/close idiom.
 
   Smooth height + opacity transition on open/close, driven by bits-ui's
   data-state and the grid-template-rows 0fr → 1fr trick (no fixed height, no

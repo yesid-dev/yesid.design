@@ -16,7 +16,7 @@ it('renders the four original construction artworks without exposing decorative 
 });
 
 it('tracks scroll position in both directions in the active viewport and cleans up', async () => {
-	vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} });
+	vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
 	const viewport = document.createElement('div'), marker = document.createElement('div');
 	Object.defineProperty(viewport, 'clientHeight', { value: 800 });
 	viewport.getBoundingClientRect = () => new DOMRect(0, 0, 1200, 800);
@@ -36,7 +36,7 @@ it('tracks scroll position in both directions in the active viewport and cleans 
 });
 
 it('skips scroll layout reads while revealAt is off screen and resumes on proximity', async () => {
-	vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} });
+	vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
 	let onIntersect: IntersectionObserverCallback | undefined;
 	vi.stubGlobal('IntersectionObserver', class {
 		constructor(cb: IntersectionObserverCallback) { onIntersect = cb; }
