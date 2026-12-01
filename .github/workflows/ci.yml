@@ -117,6 +117,7 @@ jobs:
           retention-days: 3
           path: |
             DESIGN.md
+            packages/tokens/src/surface.ts
             packages/tokens/theme.css
             packages/motion/src/tokens.ts
             packages/tokens/tokens.css
@@ -228,6 +229,7 @@ jobs:
           retention-days: 3
           path: |
             DESIGN.md
+            packages/tokens/src/surface.ts
             packages/tokens/theme.css
             packages/motion/src/tokens.ts
             packages/tokens/tokens.css
@@ -251,6 +253,7 @@ jobs:
         run: |
           files=(
             DESIGN.md
+            packages/tokens/src/surface.ts
             packages/tokens/theme.css
             packages/motion/src/tokens.ts
             packages/tokens/tokens.css

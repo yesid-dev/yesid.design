@@ -26,7 +26,7 @@ explain them and name the release they were checked against.
 | [`@yesid/motion`](packages/motion/README.md) | Svelte actions, reduced-motion policy and GSAP helpers |
 | [`@yesid/gates`](packages/gates/README.md) | Brand and contrast checks that run as a product's lint script |
 | [`@yesid/seo-kit`](packages/seo-kit/README.md) | JSON-LD, sitemap and robots, share cards, favicon mark, security headers, server-side code highlighting |
-| [`@yesid/analytics`](packages/analytics/README.md) | Cookieless Plausible pageviews and events, web-vitals collection |
+| [`@yesid/analytics`](packages/analytics/README.md) | Cookieless Plausible pageviews, events and same-origin relay |
 | [`@yesid/i18n-core`](packages/i18n-core/README.md) | Locale routing, cached Intl formatting, typed copy |
 | [`@yesid/config`](packages/config/README.md) | Shared TypeScript, Svelte and Turborepo configuration |
 
@@ -72,7 +72,7 @@ and Gallery unit tests. `dev` serves the Gallery. For the browser suite, run
 `bun run browser:install` once, then `bun run test:browser`.
 
 Token values live in `packages/tokens/tokens.json`. `bun run tokens:build` regenerates
-`tokens.css`, `theme.css`, the motion tokens and `DESIGN.md` from it, and `bun run ci:tokens`
+`tokens.css`, `theme.css`, `src/surface.ts`, the motion tokens and `DESIGN.md` from it, and `bun run ci:tokens`
 fails when a generated file has drifted.
 
 Use `--measure-listing` (`46rem`) for a single listing or results column, such as search results or
