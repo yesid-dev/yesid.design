@@ -272,4 +272,168 @@ describe('createAnalytics', () => {
 		});
 		expect(transform({ ...payload, u: 'https://example.test/x' })).toBeNull();
 	});
+
+	it('attaches document theme and locale automatically, with consumer context and preset allowlists taking precedence', () => {
+		const root = {
+			lang: 'fr-CA',
+			dataset: { theme: 'dark' },
+		};
+		vi.stubGlobal('location', { hostname: 'example.test' });
+		vi.stubGlobal('document', { documentElement: root, addEventListener: vi.fn() });
+
+		createAnalytics(defineAnalyticsPreset({ events: [] }), { domain: 'example.test' });
+		const defaultProps = vi.mocked(init).mock.calls[0]?.[0].customProperties;
+		if (typeof defaultProps !== 'function') throw new Error('Expected custom properties');
+		expect(defaultProps('pageview')).toEqual({ locale: 'fr', theme: 'dark' });
+
+		root.lang = 'ES';
+		root.dataset.theme = 'light';
+		expect(defaultProps('pageview')).toEqual({ locale: 'es', theme: 'light' });
+
+		vi.mocked(init).mockClear();
+		createAnalytics(
+			defineAnalyticsPreset({ events: [], props: { locale: ['en', 'fr'], provider: ['stm'] } }),
+			{
+				domain: 'example.test',
+				context: () => ({ provider: 'stm' }),
+			},
+		);
+		const narrowerProps = vi.mocked(init).mock.calls[0]?.[0].customProperties;
+		if (typeof narrowerProps !== 'function') throw new Error('Expected custom properties');
+		// Preset narrows locale to en|fr, so document lang "ES" is dropped while theme and provider remain.
+		expect(narrowerProps('pageview')).toEqual({ theme: 'light', provider: 'stm' });
+
+		vi.mocked(init).mockClear();
+		createAnalytics(
+			defineAnalyticsPreset({ events: [], props: { locale: ['en', 'fr', 'es'] } }),
+			{
+				domain: 'example.test',
+				context: () => ({ locale: 'en' }),
+			},
+		);
+		const overrideProps = vi.mocked(init).mock.calls[0]?.[0].customProperties;
+		if (typeof overrideProps !== 'function') throw new Error('Expected custom properties');
+		expect(overrideProps('pageview')).toEqual({ locale: 'en', theme: 'light' });
+	});
+
+	it('keeps safe document defaults when consumer context throws', () => {
+		vi.stubGlobal('location', { hostname: 'example.test' });
+		vi.stubGlobal('document', {
+			documentElement: { lang: 'fr', dataset: { theme: 'dark' } },
+			addEventListener: vi.fn(),
+		});
+		createAnalytics(defineAnalyticsPreset({ events: [], props: { locale: ['en', 'fr'] } }), {
+			domain: 'example.test',
+			context: () => {
+				throw new Error('router not ready');
+			},
+		});
+		const customProperties = vi.mocked(init).mock.calls[0]?.[0].customProperties;
+		if (typeof customProperties !== 'function') throw new Error('Expected custom properties');
+
+		expect(customProperties('pageview')).toEqual({ locale: 'fr', theme: 'dark' });
+	});
+
+	it('tracks theme_switch on actual theme transitions while ignoring initial mount notifications', () => {
+		const listeners = new Map<string, (event: Event) => void>();
+		const root: { lang: string; dataset: { theme?: string } } = {
+			lang: 'en',
+			dataset: { theme: 'dark' },
+		};
+		vi.stubGlobal('location', { hostname: 'example.test' });
+		vi.stubGlobal('document', {
+			documentElement: root,
+			addEventListener: vi.fn((type: string, listener: (event: Event) => void) => {
+				listeners.set(type, listener);
+			}),
+		});
+
+		createAnalytics(defineAnalyticsPreset({ events: [] }), { domain: 'example.test' });
+		const onThemeChange = listeners.get('themechange');
+		const transformRequest = vi.mocked(init).mock.calls[0]?.[0].transformRequest;
+		if (!onThemeChange || !transformRequest) throw new Error('Expected themechange listener and transform');
+
+		// theme.init() dispatches themechange with the already-applied initial theme on mount.
+		onThemeChange(new CustomEvent('themechange', { detail: { theme: 'dark' } }));
+		expect(track).not.toHaveBeenCalled();
+
+		// Switching dark -> light tracks one theme_switch event.
+		root.dataset.theme = 'light';
+		onThemeChange(new CustomEvent('themechange', { detail: { theme: 'light' } }));
+		expect(track).toHaveBeenCalledTimes(1);
+		expect(track).toHaveBeenLastCalledWith('theme_switch', { props: { theme: 'light' } });
+
+		// Repeated same-theme notification does not double-count.
+		onThemeChange(new CustomEvent('themechange', { detail: { theme: 'light' } }));
+		expect(track).toHaveBeenCalledTimes(1);
+
+		// Switching light -> dark tracks again.
+		root.dataset.theme = 'dark';
+		onThemeChange(new CustomEvent('themechange', { detail: { theme: 'dark' } }));
+		expect(track).toHaveBeenCalledTimes(2);
+		expect(track).toHaveBeenLastCalledWith('theme_switch', { props: { theme: 'dark' } });
+
+		// Built-in theme_switch and theme/locale props pass transformRequest without needing preset declarations.
+		expect(
+			transformRequest({
+				n: 'theme_switch',
+				d: 'example.test',
+				u: 'https://example.test/',
+				r: null,
+				p: { theme: 'dark', locale: 'en', private: 'drop-me' },
+			}),
+		).toEqual({
+			n: 'theme_switch',
+			d: 'example.test',
+			u: 'https://example.test/',
+			r: null,
+			p: { theme: 'dark', locale: 'en' },
+		});
+	});
+
+	it('does not track a theme_switch on the first themechange when no initial data-theme existed', () => {
+		const listeners = new Map<string, (event: Event) => void>();
+		const root: { lang: string; dataset: { theme?: string } } = {
+			lang: 'en',
+			dataset: {},
+		};
+		vi.stubGlobal('location', { hostname: 'example.test' });
+		vi.stubGlobal('document', {
+			documentElement: root,
+			addEventListener: vi.fn((type: string, listener: (event: Event) => void) => {
+				listeners.set(type, listener);
+			}),
+		});
+
+		createAnalytics(defineAnalyticsPreset({ events: [] }), { domain: 'example.test' });
+		const onThemeChange = listeners.get('themechange');
+		if (!onThemeChange) throw new Error('Expected themechange listener');
+
+		root.dataset.theme = 'dark';
+		onThemeChange(new CustomEvent('themechange', { detail: { theme: 'dark' } }));
+		expect(track).not.toHaveBeenCalled();
+
+		root.dataset.theme = 'light';
+		onThemeChange(new CustomEvent('themechange', { detail: { theme: 'light' } }));
+		expect(track).toHaveBeenCalledOnce();
+		expect(track).toHaveBeenLastCalledWith('theme_switch', { props: { theme: 'light' } });
+	});
+
+	it('does not attach a themechange listener when silent or when init throws', () => {
+		const addEventListener = vi.fn();
+		vi.stubGlobal('location', { hostname: 'other.test' });
+		vi.stubGlobal('document', {
+			documentElement: { lang: 'en', dataset: { theme: 'dark' } },
+			addEventListener,
+		});
+		createAnalytics(preset, { domain: 'example.test' });
+		expect(addEventListener).not.toHaveBeenCalled();
+
+		vi.stubGlobal('location', { hostname: 'example.test' });
+		vi.mocked(init).mockImplementationOnce(() => {
+			throw new Error('plausible.init() can only be called once');
+		});
+		expect(() => createAnalytics(preset, { domain: 'example.test' })).toThrow();
+		expect(addEventListener).not.toHaveBeenCalled();
+	});
 });

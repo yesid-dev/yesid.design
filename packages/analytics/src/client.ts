@@ -132,12 +132,86 @@ function requestFilter(
 	};
 }
 
+const BUILTIN_THEMES = ['dark', 'light'] as const;
+const BUILTIN_LOCALES = ['en', 'fr', 'es'] as const;
+const THEME_SWITCH_EVENT = 'theme_switch';
+
+const BUILTIN_PROPS: AnalyticsProps = {
+	theme: BUILTIN_THEMES,
+	locale: BUILTIN_LOCALES,
+};
+
+type AnalyticsTheme = (typeof BUILTIN_THEMES)[number];
+
+function isAnalyticsTheme(value: unknown): value is AnalyticsTheme {
+	return value === 'dark' || value === 'light';
+}
+
+function readDocumentTheme(): AnalyticsTheme | undefined {
+	const root = globalThis.document?.documentElement;
+	const value = root?.dataset?.theme ?? root?.getAttribute?.('data-theme');
+	return isAnalyticsTheme(value) ? value : undefined;
+}
+
+function readDocumentLocale(): string | undefined {
+	const raw = globalThis.document?.documentElement?.lang?.trim();
+	if (!raw) return undefined;
+	return raw.split(/[-_]/, 1)[0]?.toLowerCase() || undefined;
+}
+
+function readDocumentContext(): Record<string, string> {
+	const theme = readDocumentTheme();
+	const locale = readDocumentLocale();
+	return {
+		...(locale && { locale }),
+		...(theme && { theme }),
+	};
+}
+
+function readCustomProperties(
+	allowed: AnalyticsProps,
+	context: (() => AnalyticsPropValues<AnalyticsProps>) | undefined,
+): Record<string, string> {
+	const merged: Record<string, unknown> = { ...readDocumentContext() };
+	if (context) {
+		try {
+			for (const [key, value] of Object.entries(context() ?? {})) {
+				if (value !== undefined) merged[key] = value;
+			}
+		} catch {
+			// The tracker calls customProperties inside history.pushState, so a failing context must not throw.
+		}
+	}
+	return allowAnalyticsProps(allowed, merged) ?? {};
+}
+
+function watchThemeChanges(allowed: AnalyticsProps): void {
+	const doc = globalThis.document;
+	if (!doc?.addEventListener) return;
+	let lastTheme = readDocumentTheme();
+	doc.addEventListener('themechange', (event: Event) => {
+		const detailTheme = (event as CustomEvent<{ theme?: unknown }>).detail?.theme;
+		const next = isAnalyticsTheme(detailTheme) ? detailTheme : readDocumentTheme();
+		if (!next) return;
+		if (lastTheme === undefined) {
+			lastTheme = next;
+			return;
+		}
+		if (next === lastTheme) return;
+		lastTheme = next;
+		const kept = allowAnalyticsProps(allowed, { theme: next });
+		track(THEME_SWITCH_EVENT, kept ? { props: kept } : {});
+	});
+}
+
 /**
- * Starts cookieless Plausible measurement: pageviews, including client-side navigation, and
- * `trackEvent` for the preset's events. Nothing is sent unless `domain` is one site and the page
- * is served from it or one of its subdomains, so local, preview and fork hosts stay silent;
- * without a browser location it returns a no-op. Call it once per page load: a second start
- * throws, as does an `endpoint` that isn't a same-origin path.
+ * Starts cookieless Plausible measurement: pageviews (including client-side navigation),
+ * automatic `theme` and `locale` properties from the document (overridable via `context`),
+ * automatic `theme_switch` events on `themechange` transitions, and `trackEvent` for the preset's
+ * events. Nothing is sent unless `domain` is one site and the page is served from it or one of
+ * its subdomains, so local, preview and fork hosts stay silent; without a browser location it
+ * returns a no-op. Call it once per page load: a second start throws, as does an `endpoint` that
+ * isn't a same-origin path.
  */
 export function createAnalytics<
 	const EventName extends string,
@@ -148,20 +222,18 @@ export function createAnalytics<
 ): Analytics<EventName, Props> {
 	assertEndpoint(endpoint);
 	if (!servesSite(domain, globalThis.location?.hostname)) return { trackEvent() {} };
-	const allowed: AnalyticsProps = preset.props ?? {};
+	const allowed: AnalyticsProps = { ...BUILTIN_PROPS, ...preset.props };
 	init({
 		domain,
 		...(endpoint && { endpoint }),
-		// The tracker calls this inside history.pushState, so a failing context must not throw.
-		customProperties: () => {
-			try {
-				return allowAnalyticsProps(allowed, context?.()) ?? {};
-			} catch {
-				return {};
-			}
-		},
-		transformRequest: requestFilter(new Set(['pageview', ...preset.events]), allowed, reducePath),
+		customProperties: () => readCustomProperties(allowed, context),
+		transformRequest: requestFilter(
+			new Set(['pageview', THEME_SWITCH_EVENT, ...preset.events]),
+			allowed,
+			reducePath,
+		),
 	});
+	watchThemeChanges(allowed);
 	return {
 		trackEvent(name, props) {
 			const kept = allowAnalyticsProps(allowed, props);
