@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.73.0-rc.1
+## 0.73.0
 
 <!-- release-fragment: analytics-theme-locale-tracking -->
 - `@yesid/analytics` (minor): Automatically attach `theme` (`dark` | `light`, from `document.documentElement.dataset.theme`) and default `locale` (primary subtag of `document.documentElement.lang`, defaulting to allowlist `en` | `fr` | `es`) on every pageview and custom event, and emit a built-in `theme_switch` event whenever `document` fires `themechange` with a new theme (ignoring initial mount notifications from `theme.init()`).
