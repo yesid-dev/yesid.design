@@ -42,9 +42,17 @@ const analytics = createAnalytics(preset, {
 analytics.trackEvent('signup_click', { placement: 'hero' });
 ```
 
-`context` is read on every pageview and event. Keys or values outside the preset are dropped
-before anything is sent. Referrer reduction and property filtering are private implementation
-helpers behind `createAnalytics`; they are not standalone exports. Register the keys under Custom properties in Plausible to see them.
+`context` is read on every pageview and event. `createAnalytics` also attaches two built-in document
+properties automatically: `theme` (`dark` or `light`, read from `document.documentElement.dataset.theme`)
+and `locale` (primary subtag of `document.documentElement.lang`, allowed by default for `en`, `fr`,
+and `es`). Values returned by `context` take precedence over document defaults, and declaring `locale`
+or `theme` in `preset.props` overrides the built-in allowlist (for example, narrowing `locale` to
+`['en', 'fr']`). It also listens to `themechange` events on `document` and emits a `theme_switch`
+event carrying the new `theme` whenever the active theme actually changes (initial mount notifications
+are ignored). Keys or values outside the merged allowlist are dropped before anything is sent. Referrer
+reduction and property filtering are private implementation helpers behind `createAnalytics`; they are
+not standalone exports. Register `theme`, `locale`, and any product-specific keys under Custom properties
+(and `theme_switch` under Goals) in Plausible to see them.
 
 It sends nothing unless `domain` is set and the page is served from that host or a subdomain,
 so local, preview and fork deployments stay silent. Call it once per page load in the browser,
@@ -139,8 +147,8 @@ relay doesn't time out a slow request body itself; Vercel and Workers bound requ
 - URLs and referrers are reduced before they leave the browser. A URL that can't be reduced drops
   the event instead of throwing into navigation.
 - No cookies or storage writes; the tracker only reads its own `plausible_ignore` opt-out.
-- Only pageviews, engagement and the preset's custom events are sent, never revenue. Custom
-  properties are limited to the preset's allowlisted keys and values.
+- Only pageviews, engagement, `theme_switch`, and the preset's custom events are sent, never revenue.
+  Custom properties are limited to the built-in (`theme`, `locale`) and preset allowlisted keys and values.
 - Delivery is fire-and-forget, and the relay sends each event upstream at most once. Products own
   any monitoring of it.
 
