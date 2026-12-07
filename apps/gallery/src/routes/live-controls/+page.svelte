@@ -24,6 +24,14 @@
 	<p><Stamp kind="live" {paused} label={paused ? 'Paused · last updated at 2 p.m.' : 'Live · last updated at 2 p.m.'} /></p>
 </section>
 
+<section aria-labelledby="narrow-rail">
+	<h2 id="narrow-rail">Narrow rail</h2>
+	<div class="narrow-rail" data-testid="narrow-rail">
+		<Switch label="Suspendre les mises à jour" stateLabels={{ on: 'Oui', off: 'Non' }} class="w-full" />
+		<Switch label="Pause" stateLabels={{ on: 'On', off: 'Off' }} class="w-full" />
+	</div>
+</section>
+
 <section aria-labelledby="live-age">
 	<h2 id="live-age">Live age</h2>
 	<div class="age-row" data-testid="live-age-row">
@@ -38,6 +46,12 @@
 	h2 { margin-block-end: 0.75rem; font-size: var(--text-heading); }
 	section { margin-block: 1.5rem; min-inline-size: 0; }
 	p { margin-block-start: 0.75rem; }
+	.narrow-rail {
+		display: grid;
+		gap: 0.75rem;
+		inline-size: 233px;
+		max-inline-size: 100%;
+	}
 	.age-row {
 		display: flex;
 		flex-wrap: wrap;

@@ -67,7 +67,9 @@ test('trigger activation dismisses the hint while the button keeps focus', async
 	await openGallery(page);
 	const button = page.getByRole('button', { name: 'Service alerts' });
 	const guide = page.getByRole('link', { name: 'Service guide' });
-	const tooltip = page.getByRole('tooltip');
+	// Each trigger's own hint: the guide's hint is still closing when the button's opens.
+	const guideTip = page.getByRole('tooltip', { name: hint });
+	const buttonTip = page.getByRole('tooltip', { name: 'Check for active disruptions and delays.' });
 
 	for (const activate of [
 		() => page.keyboard.press('Enter'),
@@ -76,19 +78,20 @@ test('trigger activation dismisses the hint while the button keeps focus', async
 		() => button.click(),
 	]) {
 		await guide.focus();
-		await expect(tooltip).toHaveText(hint);
+		await expect(guideTip).toBeVisible();
 		await page.keyboard.press('Shift+Tab');
 		await expect(button).toBeFocused();
-		await expect(tooltip).toHaveText('Check for active disruptions and delays.');
+		await expect(buttonTip).toBeVisible();
 		await activate();
 		await expect(button).toBeFocused();
-		await expect(tooltip).toBeHidden();
+		await expect(buttonTip).toBeHidden();
+		await expect(guideTip).toBeHidden();
 		await scrollPage(page);
-		await expect(tooltip).toBeHidden();
+		await expect(buttonTip).toBeHidden();
 	}
 	await page.mouse.move(0, 0, { steps: 12 });
 	await button.hover();
-	await expect(tooltip).toBeVisible();
+	await expect(buttonTip).toBeVisible();
 });
 
 test('touch activation leaves the hint closed', async ({ page }, testInfo) => {

@@ -197,9 +197,11 @@ test('an overflowing hint leaves caret keys to an input and still scrolls from a
 	await openGallery(page);
 	const input = page.getByRole('textbox', { name: 'Service name' });
 	const button = page.getByRole('button', { name: 'Service alerts' });
-	const tooltip = page.getByRole('tooltip');
-	const measure = () => tooltip.evaluate(node => node.scrollTop);
-	const makeOverflow = async () => {
+	// Each trigger's own hint: a hint that is still closing stays in the DOM beside the next one.
+	const inputTip = page.getByRole('tooltip', { name: /^Use the name displayed in the service directory/ });
+	const buttonTip = page.getByRole('tooltip', { name: 'Check for active disruptions and delays.' });
+	const measure = (tooltip: Locator) => tooltip.evaluate(node => node.scrollTop);
+	const makeOverflow = async (tooltip: Locator) => {
 		await expect(tooltip).toBeVisible();
 		await tooltip.evaluate(node => Object.assign(node.style, { width: '200px', maxBlockSize: '32px' }));
 		expect(await tooltip.evaluate(node => node.scrollHeight)).toBeGreaterThan(32);
@@ -208,10 +210,10 @@ test('an overflowing hint leaves caret keys to an input and still scrolls from a
 	const middle = () => input.evaluate((node: HTMLInputElement) => node.setSelectionRange(4, 4));
 	const keys = ['ArrowUp', 'ArrowDown', 'Home', 'End'];
 	await input.focus();
-	await makeOverflow();
+	await makeOverflow(inputTip);
 	await page.keyboard.type('Central service');
 	await page.keyboard.press('Escape');
-	await expect(tooltip).toBeHidden();
+	await expect(inputTip).toBeHidden();
 	const baseline = [];
 	for (const key of keys) {
 		await middle();
@@ -220,21 +222,21 @@ test('an overflowing hint leaves caret keys to an input and still scrolls from a
 	}
 	await button.focus();
 	await input.focus();
-	await makeOverflow();
+	await makeOverflow(inputTip);
 	for (const [index, key] of keys.entries()) {
 		await middle();
 		await page.keyboard.press(key);
 		expect(await selection()).toEqual(baseline[index]);
-		expect(await measure()).toBe(0);
+		expect(await measure(inputTip)).toBe(0);
 	}
 	await page.keyboard.press('Escape');
 	await expect(input).toBeFocused();
-	await expect(tooltip).toBeHidden();
+	await expect(inputTip).toBeHidden();
 
 	await button.focus();
-	await makeOverflow();
+	await makeOverflow(buttonTip);
 	await page.keyboard.press('ArrowDown');
-	await expect.poll(measure).toBeGreaterThan(0);
+	await expect.poll(() => measure(buttonTip)).toBeGreaterThan(0);
 	await page.keyboard.press('Home');
-	await expect.poll(measure).toBe(0);
+	await expect.poll(() => measure(buttonTip)).toBe(0);
 });
