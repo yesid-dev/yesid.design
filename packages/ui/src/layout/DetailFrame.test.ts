@@ -53,11 +53,11 @@ describe('layout order', () => {
 			slot(view, 'detail-shell-center').parentElement!,
 			view.getByTestId('after'),
 		];
-		order.slice(1).forEach((node, index) => expect(precedes(order[index], node)).toBe(true));
+		order.slice(1).forEach((node, index) => expect(precedes(order[index]!, node)).toBe(true));
 		for (const [slotName, id] of [
 			['detail-shell-toolbar', 'toolbar'],
 			['detail-shell-mobile-summary', 'mobile-summary'],
-		]) {
+		] as Array<[string, string]>) {
 			expect(slot(view, slotName).contains(view.getByTestId(id))).toBe(true);
 		}
 		expect(article(view).contains(view.getByTestId('after'))).toBe(true);
@@ -112,7 +112,9 @@ describe('layout order', () => {
 
 	it('puts left, center and right in their own cells in that order', () => {
 		const view = frame({ left: part('left'), right: part('right') });
-		const [left, center, right] = ['left', 'center', 'right'].map((name) => slot(view, `detail-shell-${name}`));
+		const left = slot(view, 'detail-shell-left');
+		const center = slot(view, 'detail-shell-center');
+		const right = slot(view, 'detail-shell-right');
 		expect([left.tagName, right.tagName]).toEqual(['ASIDE', 'ASIDE']);
 		expect(left.contains(view.getByTestId('left'))).toBe(true);
 		expect(center.contains(view.getByTestId('center'))).toBe(true);
@@ -240,7 +242,7 @@ describe('active toc entry', () => {
 		await view.rerender({ toc: tocProps });
 		await vi.waitFor(() => expect(observers).toHaveLength(1));
 		view.unmount();
-		expect(observers[0].disconnect).toHaveBeenCalled();
+		expect(observers[0]!.disconnect).toHaveBeenCalled();
 	});
 	it('does not observe without toc', async () => {
 		frame({ children: targets });

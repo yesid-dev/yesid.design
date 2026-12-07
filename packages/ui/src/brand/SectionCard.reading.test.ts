@@ -12,7 +12,7 @@ const css = compile(readFileSync(resolve('src/brand/SectionCard.svelte'), 'utf8'
 }).css!.code
 	.replace(/\/\*[\s\S]*?\*\//g, '')
 	.replace(/:where\(\.svelte-[\w-]+\)|\.svelte-[\w-]+/g, '');
-const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, selector, body]) => ({ selector: selector.trim(), body }));
+const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, selector = '', body = '']) => ({ selector: selector.trim(), body }));
 
 const children = createRawSnippet(() => ({ render: () => '<p>Body</p>' }));
 const card = (props: Partial<CollapsibleSectionProps> = {}) =>

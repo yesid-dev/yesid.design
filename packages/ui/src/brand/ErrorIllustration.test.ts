@@ -23,10 +23,11 @@ describe('ErrorIllustration', () => {
 	});
 
 	it('gives two instances on one page different pattern ids, each referenced by its own barriers', () => {
-		const [first, second] = [scene(), scene()].map(({ container }) => ({
+		const scenes = [scene(), scene()].map(({ container }) => ({
 			id: container.querySelector('pattern')!.id,
 			fills: [...container.querySelectorAll('rect[fill]')].map((rect) => rect.getAttribute('fill')),
 		}));
+		const [first, second] = [scenes[0]!, scenes[1]!];
 
 		expect(first.id).not.toBe('');
 		expect(first.id).not.toBe(second.id);

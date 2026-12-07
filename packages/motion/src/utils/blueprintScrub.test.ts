@@ -11,7 +11,7 @@ function buildBand() {
 	const band = document.createElement('div');
 	const trigger = document.createElement('div');
 	band.innerHTML = '<div class="blueprint-bg"><svg><path /></svg></div><button><svg><path /></svg></button>';
-	const [artPath, iconPath] = band.querySelectorAll<SVGPathElement>('path');
+	const [artPath, iconPath] = [...band.querySelectorAll<SVGPathElement>('path')] as [SVGPathElement, SVGPathElement];
 	for (const path of [artPath, iconPath]) path.getTotalLength = () => 200;
 	let top = 100;
 	let height = 500;
@@ -22,7 +22,7 @@ function buildBand() {
 	return { band, trigger, artPath, iconPath, scroller, setTop: (value: number) => { top = value; }, setHeight: (value: number) => { height = value; } };
 }
 function drawnFraction(path: SVGPathElement) {
-	const [drawn, total] = path.style.strokeDasharray.split(',').map(parseFloat);
+	const [drawn = NaN, total = NaN] = path.style.strokeDasharray.split(',').map(parseFloat);
 	return drawn / total;
 }
 let cleanup: (() => void) | undefined;

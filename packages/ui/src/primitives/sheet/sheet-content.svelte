@@ -71,7 +71,8 @@
 		if (!detents) return;
 		if (side !== 'bottom') throw new Error('Sheet detents require side="bottom"');
 		validateDetents(detents);
-		if (!detents.some(d => d.id === detent)) detent = detents[0].id;
+		const first = detents[0];
+		if (first && !detents.some(d => d.id === detent)) detent = first.id;
 	});
 	function change(next: number) {
 		const id = detents?.[next]?.id;

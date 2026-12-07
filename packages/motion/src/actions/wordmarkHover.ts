@@ -74,7 +74,7 @@ export function wordmarkHover(node: HTMLElement, params: WordmarkHoverParams) {
 		if (destroyed || isAnimating || !splitInstance) return;
 		isAnimating = true;
 
-		const tl = effects[effectIndex](splitInstance.chars);
+		const tl = (effects[effectIndex] ?? effectBounce)(splitInstance.chars);
 		activeTimeline = tl;
 
 		tl.fromTo(

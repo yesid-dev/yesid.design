@@ -139,11 +139,11 @@ describe('groups', () => {
 	it('gives each group its own labelled navigation, in order, with its links in order', () => {
 		const view = footer();
 		expect(navs(view).map((nav) => nav.getAttribute('aria-label'))).toEqual(['Explore', 'System status', 'Legal', 'Connect']);
-		expect(links(navs(view)[0])).toEqual([
+		expect(links(navs(view)[0]!)).toEqual([
 			['Docs', '/docs'],
 			['Guides', '/guides'],
 		]);
-		expect(links(navs(view)[1])).toEqual([['Uptime', '/status']]);
+		expect(links(navs(view)[1]!)).toEqual([['Uptime', '/status']]);
 	});
 
 	it('keeps the group label as the visible heading when navLabel differs', () => {

@@ -68,7 +68,7 @@
 
 	function splitTail(text: string): { head: string; tail: string } {
 		const match = /^([\s\S]*\s)(\S+)$/.exec(text);
-		return match ? { head: match[1], tail: match[2] } : { head: '', tail: text };
+		return match ? { head: match[1] ?? '', tail: match[2] ?? text } : { head: '', tail: text };
 	}
 	const titleParts = $derived(splitTail(titleText));
 	const accentParts = $derived(splitTail(headingAccent ?? ''));

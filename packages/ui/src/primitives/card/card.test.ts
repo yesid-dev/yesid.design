@@ -10,7 +10,7 @@ const compiled = compile(readFileSync(cardPath, 'utf8'), { filename: 'card.svelt
 const css = compiled
 	.replace(/\/\*[\s\S]*?\*\//g, '')
 	.replace(/:where\(\.svelte-[\w-]+\)|\.svelte-[\w-]+/g, '');
-const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, selector, body]) => ({ selector: selector.trim(), body }));
+const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, selector = '', body = '']) => ({ selector: selector.trim(), body }));
 
 const card = (props: Record<string, unknown> = {}) =>
 	render(Card, { props }).container.querySelector<HTMLElement>('[data-slot="card"]')!;

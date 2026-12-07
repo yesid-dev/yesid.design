@@ -37,7 +37,7 @@ describe('TocPill', () => {
 		expect(items(view)).toHaveLength(0);
 		await fireEvent.click(pillOf(view));
 		expect(items(view).map((item) => item.textContent?.trim())).toEqual(['Overview', 'Scope', 'Sources']);
-		expect(items(view)[0].getAttribute('aria-current')).toBe('location');
+		expect(items(view)[0]!.getAttribute('aria-current')).toBe('location');
 		expect(document.activeElement).toBe(items(view)[0]);
 	});
 
@@ -49,7 +49,7 @@ describe('TocPill', () => {
 		const focus = vi.spyOn(pill, 'focus');
 
 		await fireEvent.click(pill);
-		await fireEvent.click(items(view)[1]);
+		await fireEvent.click(items(view)[1]!);
 		expect(onNavigate).toHaveBeenCalledWith('scope');
 		expect(focus).toHaveBeenCalledWith({ preventScroll: true });
 		expect(focusedWhenNavigating).toBe(pill);
@@ -64,7 +64,7 @@ describe('TocPill', () => {
 
 		const view = show();
 		await fireEvent.click(pillOf(view));
-		await fireEvent.click(items(view)[2]);
+		await fireEvent.click(items(view)[2]!);
 		await vi.waitFor(() => expect(target.scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' }));
 	});
 

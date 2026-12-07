@@ -93,7 +93,7 @@ describe('PageSections and PageSection (D22)', () => {
 		// Outside PageSections the Masthead still draws the tape it was asked for.
 		const outside = byId(v, 'outside').querySelectorAll<HTMLElement>('.dimension-line');
 		expect(outside).toHaveLength(1);
-		expect(hidden(outside[0])).toBe(false);
+		expect(hidden(outside[0]!)).toBe(false);
 	});
 
 	it('keeps document order when a section mounts later, and moves the boundary', async () => {

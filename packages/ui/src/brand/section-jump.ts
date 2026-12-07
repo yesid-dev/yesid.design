@@ -36,11 +36,12 @@ const LANDING_LINE = 0.25;
 const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function reconcile(active: string, previous: readonly string[], next: readonly string[]): string {
-	if (!next.length) return '';
+	const [first] = next;
+	if (first === undefined) return '';
 	if (next.includes(active)) return active;
 	const oldIndex = previous.indexOf(active);
-	if (oldIndex < 0) return next[0];
-	let winner = next[0];
+	if (oldIndex < 0) return first;
+	let winner = first;
 	let distance = Infinity;
 	for (const id of next) {
 		const index = previous.indexOf(id);

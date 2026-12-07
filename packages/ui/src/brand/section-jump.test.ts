@@ -250,7 +250,7 @@ it('tracks and reconciles active ids, refreshes on resize and releases observers
 	expect(jump.activeId).toBe('a');
 	expect(changed).toHaveBeenLastCalledWith('a');
 	window.dispatchEvent(new Event('resize'));
-	expect(observers[0].disconnect).toHaveBeenCalled();
+	expect(observers[0]!.disconnect).toHaveBeenCalled();
 	register(jump, ['b', 'c']);
 	await tick();
 	expect(jump.activeId).toBe('b');

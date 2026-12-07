@@ -36,7 +36,7 @@ function header(rootWidth: number, links: Array<[priority: 1 | 2 | 3, width: num
 	const row = pill.querySelector<HTMLElement>('.nav-links')!;
 	const divider = pill.querySelector<HTMLElement>('.nav-divider')!;
 	const items = [...row.children] as HTMLElement[];
-	items.forEach((item, i) => Object.defineProperty(item, 'offsetWidth', { get: () => links[i][1] }));
+	items.forEach((item, i) => Object.defineProperty(item, 'offsetWidth', { get: () => links[i]![1] }));
 	let width = rootWidth;
 	Object.defineProperty(root, 'clientWidth', { get: () => width });
 	pill.getBoundingClientRect = () => {
@@ -71,8 +71,8 @@ describe('linksFit', () => {
 		expect(view.shown()).toEqual(['1']);
 		expect(view.pill.hasAttribute('data-links-overflow')).toBe(false);
 		expect(view.items.filter((item) => item.hasAttribute('data-links-dropped')).map((item) => item.dataset.priority)).toEqual(['2', '2']);
-		expect(view.items[0].style.visibility).toBe('hidden');
-		expect(view.items[2].style.visibility).toBe('');
+		expect(view.items[0]!.style.visibility).toBe('hidden');
+		expect(view.items[2]!.style.visibility).toBe('');
 	});
 
 	it('drops priority 3 first and keeps lower numbers while they fit', () => {

@@ -251,6 +251,7 @@ export function placeFloatingSurface(input: FloatingPlacementInput): FloatingPla
 	// Tier 3: tight viewport fallback. Evaluate clamped cardinal + corner positions and
 	// pick zero (or minimum) anchor overlap first, then minimum obstacle overlap, then
 	// greatest distance from the anchor center so the point stays visible.
+	const topLeft: Candidate = { side: 'top', x: minX, y: minY };
 	const fallbackCandidates: Candidate[] = [
 		...sideOrder.map((side) => {
 			if (side === 'top') {
@@ -276,13 +277,13 @@ export function placeFloatingSurface(input: FloatingPlacementInput): FloatingPla
 				y: clamp(anchorCenterY - sh / 2, minY, maxY),
 			};
 		}),
-		{ side: 'top', x: minX, y: minY },
+		topLeft,
 		{ side: 'top', x: maxX, y: minY },
 		{ side: 'bottom', x: minX, y: maxY },
 		{ side: 'bottom', x: maxX, y: maxY },
 	];
 
-	let best = fallbackCandidates[0];
+	let best = fallbackCandidates[0] ?? topLeft;
 	let bestAnchorArea = Number.POSITIVE_INFINITY;
 	let bestObsArea = Number.POSITIVE_INFINITY;
 	let bestDist = -1;
