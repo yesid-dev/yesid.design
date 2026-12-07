@@ -235,6 +235,10 @@ function createNavigation() {
 			let disposed = false;
 			let observer: IntersectionObserver | undefined;
 			let stopLinks: (() => void) | undefined;
+			let syncAbove = () => {};
+			const onScroll = () => {
+				if (!disposed && window.scrollY <= 0 && ids[0] && active.current !== ids[0]) syncAbove();
+			};
 			const refresh = () => {
 				if (disposed) return;
 				observer?.disconnect();
@@ -244,16 +248,56 @@ function createNavigation() {
 					const target = targetFor(scope, id);
 					if (target) targets.add(target);
 				}
-				if (!targets.size || typeof IntersectionObserver === 'undefined') return;
-				const height = window.innerHeight;
+				if (!targets.size || typeof IntersectionObserver === 'undefined') {
+					syncAbove = () => {};
+					return;
+				}
+				const height = Math.max(1, Math.round(window.innerHeight));
+				const top = Math.min(height - 1, Math.max(0, Math.round(height * LANDING_LINE)));
+				const bottom = Math.max(0, height - top - 1);
+				const rootMargin = `${top > 0 ? -top : 0}px 0px ${bottom > 0 ? -bottom : 0}px 0px`;
+				const tracked = [...targets].filter((target) => !ids.length || !isIndependentTarget(target));
+				const firstTarget = (ids[0] ? targetFor(scope, ids[0]) : undefined) ?? tracked[0];
+				const firstId = ids[0] ?? (firstTarget ? targetId(firstTarget) : '');
+				syncAbove = () => {
+					if (disposed || !firstId) return;
+					let candidateId = '';
+					let candidateTarget: HTMLElement | undefined;
+					let candidateTop = -Infinity;
+					let anyBelow = false;
+					for (const target of tracked) {
+						const rect = target.getBoundingClientRect();
+						if (rect.top <= top) {
+							if (rect.height > 0 || rect.bottom > 0 || rect.top < 0) {
+								if (rect.top >= candidateTop) {
+									const id = targetId(target);
+									if (id) {
+										candidateTop = rect.top;
+										candidateId = id;
+										candidateTarget = target;
+									}
+								}
+							}
+						} else {
+							anyBelow = true;
+						}
+					}
+					if (candidateId) setActive(candidateId, candidateTarget);
+					else if (anyBelow) setActive(firstId, firstTarget ?? undefined);
+				};
 				observer = new IntersectionObserver((records) => {
 					if (disposed) return;
+					let matched = false;
 					for (const record of records) {
 						if (!record.isIntersecting) continue;
 						const id = targetId(record.target);
-						if (id) setActive(id, record.target);
+						if (id) {
+							matched = true;
+							setActive(id, record.target);
+						}
 					}
-				}, { rootMargin: '-' + height * LANDING_LINE + 'px 0px -' + (height * (1 - LANDING_LINE) - 1) + 'px 0px' });
+					if (!matched) syncAbove();
+				}, { rootMargin });
 				targets.forEach((target) => observer!.observe(target));
 			};
 			refreshCurrent = refresh;
@@ -261,6 +305,7 @@ function createNavigation() {
 				if (disposed) return;
 				refresh();
 				window.addEventListener('resize', refresh);
+				window.addEventListener('scroll', onScroll, { passive: true });
 				if (options.landFragments) stopLinks = fragmentLinks(scope, (id) => { void controller.jump(id); }, cancelRequest, () => request);
 			});
 			const stop = () => {
@@ -268,6 +313,7 @@ function createNavigation() {
 				disposed = true;
 				observer?.disconnect();
 				window.removeEventListener('resize', refresh);
+				window.removeEventListener('scroll', onScroll);
 				stopLinks?.();
 				if (lifetime === epoch) {
 					pageDisposed = true;

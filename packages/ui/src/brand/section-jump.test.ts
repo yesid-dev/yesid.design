@@ -513,3 +513,68 @@ it.each(['base target', 'reserved target casing'])('uses the effective link targ
 	link.remove();
 	base.remove();
 });
+
+it('rounds and clamps IntersectionObserver rootMargin to valid non-negative integers', async () => {
+	const originalHeight = window.innerHeight;
+	section('one');
+	try {
+		for (const [height, expected] of [
+			[845, '-211px 0px -633px 0px'],
+			[1, '0px 0px 0px 0px'],
+			[0, '0px 0px 0px 0px'],
+		] as const) {
+			Object.defineProperty(window, 'innerHeight', { configurable: true, value: height });
+			const jump = createSectionJump();
+			register(jump, ['one']);
+			await tick();
+			expect(observers.at(-1)!.margin).toBe(expected);
+		}
+	} finally {
+		Object.defineProperty(window, 'innerHeight', { configurable: true, value: originalHeight });
+	}
+});
+
+it('resets activeId to the first section when scrolling back above section 01 and picks the nearest section above a gap', async () => {
+	const one = section('one');
+	const two = section('two');
+	const six = section('six');
+	const mockTop = (element: HTMLElement, top: number, height = 200) => {
+		vi.spyOn(element, 'getBoundingClientRect').mockReturnValue({
+			x: 0, y: top, top, bottom: top + height, left: 0, right: 400, width: 400, height, toJSON: () => ({}),
+		} as DOMRect);
+	};
+	const jump = createSectionJump();
+	register(jump, ['one', 'two', 'six'], { activeId: 'six' });
+	await tick();
+	expect(jump.activeId).toBe('six');
+
+	// At scrollY === 0, all sections sit below the 25% tripwire (192px at innerHeight 768).
+	mockTop(one.target, 320);
+	mockTop(two.target, 560);
+	mockTop(six.target, 1600);
+	const sixRect = six.target.getBoundingClientRect();
+	observers.at(-1)!.report(
+		[{ target: six.target, isIntersecting: false, intersectionRatio: 0, boundingClientRect: sixRect, intersectionRect: sixRect, rootBounds: sixRect, time: 0 }],
+		{} as IntersectionObserver,
+	);
+	expect(jump.activeId).toBe('one');
+
+	// Leaving into a gap between section two and section six selects section two (last above the line).
+	mockTop(one.target, -300);
+	mockTop(two.target, 50, 100);
+	mockTop(six.target, 260);
+	const sixGapRect = six.target.getBoundingClientRect();
+	observers.at(-1)!.report(
+		[{ target: six.target, isIntersecting: false, intersectionRatio: 0, boundingClientRect: sixGapRect, intersectionRect: sixGapRect, rootBounds: sixGapRect, time: 1 }],
+		{} as IntersectionObserver,
+	);
+	expect(jump.activeId).toBe('two');
+
+	// Jumping to scrollY === 0 from a gap where no target was intersecting resets to the first section.
+	mockTop(one.target, 320);
+	mockTop(two.target, 560);
+	mockTop(six.target, 1600);
+	Object.defineProperty(window, 'scrollY', { configurable: true, value: 0 });
+	window.dispatchEvent(new Event('scroll'));
+	expect(jump.activeId).toBe('one');
+});

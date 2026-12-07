@@ -129,3 +129,23 @@ test('the router helper reveals an initial fragment after the real sections regi
 	await expect(page.getByRole('button', { name: 'Signals', exact: true })).toHaveAttribute('aria-expanded', 'false');
 	await expect.poll(async () => Math.abs((await page.locator('[data-toc="platforms"]').boundingBox())!.y - page.viewportSize()!.height * 0.25)).toBeLessThanOrEqual(2);
 });
+
+test('scrolling back to the top above section 01 resets the active TOC item to the first section', async ({ page }) => {
+	await page.goto('/detail-frame?sections=1');
+	await expect(page.locator('html')).toHaveAttribute('data-gallery-ready', 'true');
+	const pillName = page.getByTestId('toc-pill').locator('.toc-pill-name');
+	if (page.viewportSize()!.width < 1024) {
+		await page.getByTestId('toc-pill').getByRole('button', { expanded: false }).click();
+		await page.getByTestId('toc-pill').getByRole('button', { name: 'Platforms', exact: true }).click();
+	} else {
+		await page.getByRole('link', { name: 'Platforms', exact: true }).click();
+	}
+	await expect(pillName).toHaveText('Platforms');
+	await expect.poll(async () => Math.abs((await page.locator('[data-toc="platforms"]').boundingBox())!.y - page.viewportSize()!.height * 0.25)).toBeLessThanOrEqual(2);
+
+	await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+	// Confirm section 01 starts below the 25% landing line at scrollY === 0.
+	const signalsTop = await page.locator('[data-toc="signals"]').evaluate((el) => el.getBoundingClientRect().top);
+	expect(signalsTop).toBeGreaterThan(page.viewportSize()!.height * 0.25);
+	await expect(pillName).toHaveText('Signals');
+});

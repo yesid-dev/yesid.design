@@ -13,22 +13,35 @@ const copy = {
 		few: 'Peu de trajets', none: 'Aucun service', unmeasured: 'Non mesuré' },
 };
 
-async function expectTrailingSeparators(row: Locator) {
+async function expectTrailingSeparators(row: Locator, { requireWrap = false } = {}) {
 	const details = row.locator(':scope > :is(th, td):not([data-row-position])');
 	await expect(details.last().locator('.data-table-row-separator')).toHaveCount(0);
 	const separators = details.locator('.data-table-row-separator');
 	await expect(separators).toHaveCount((await details.count()) - 1);
-	const attached = await separators.evaluateAll((nodes) => nodes.map((dot) => {
+	const results = await details.evaluateAll((cells) => cells.slice(0, -1).map((cell, index) => {
+		const dot = cell.querySelector<HTMLElement>(':scope > .data-table-row-separator');
+		if (!dot) return { ok: false, wrapped: false };
 		const content = dot.previousElementSibling;
-		if (!content?.classList.contains('data-table-cell-content')) return false;
+		if (!content?.classList.contains('data-table-cell-content')) return { ok: false, wrapped: false };
+		const curr = cell.getBoundingClientRect();
+		const next = cells[index + 1]!.getBoundingClientRect();
+		const wrapped = next.top >= curr.bottom - 1;
+		const afterContent = getComputedStyle(dot, '::after').content;
+		if (wrapped) {
+			return { ok: afterContent === 'none', wrapped: true };
+		}
 		const range = document.createRange();
 		range.selectNodeContents(content);
 		const last = [...range.getClientRects()].filter((box) => box.width > 0).at(-1);
 		const mark = dot.getBoundingClientRect();
-		return !!last && mark.width === 0 && getComputedStyle(dot, '::after').content.includes('·')
-			&& mark.left >= last.right - 0.5 && mark.top < last.bottom && mark.bottom > last.top;
+		return {
+			ok: !!last && mark.width === 0 && afterContent.includes('·')
+				&& mark.left >= last.right - 0.5 && mark.top < last.bottom && mark.bottom > last.top,
+			wrapped: false,
+		};
 	}));
-	expect(attached.every(Boolean)).toBe(true);
+	expect(results.every((entry) => entry.ok), JSON.stringify(results)).toBe(true);
+	if (requireWrap) expect(results.some((entry) => entry.wrapped)).toBe(true);
 }
 
 test.describe('Record parts reflow', { tag: '@theme' }, () => {
@@ -106,7 +119,7 @@ test.describe('Record parts reflow', { tag: '@theme' }, () => {
 			await page.addStyleTag({ content: 'html { font-size: 200%; }' });
 			await expect(table).toHaveCSS('display', 'block');
 			await expect(table.getByRole('columnheader', { name: c.onTime })).toHaveCSS('word-break', 'normal');
-			await expectTrailingSeparators(first);
+			await expectTrailingSeparators(first, { requireWrap: true });
 			await expectNoHorizontalOverflow(page);
 			await expectAccessible(page);
 			await page.emulateMedia({ forcedColors: 'active' });

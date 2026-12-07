@@ -225,16 +225,46 @@
 		body?.rows[firstNew]?.focus();
 	}
 
+	let syncSeparators = () => {};
+
 	$effect(() => {
 		const element = scrollMode || reflows ? frameElement : null;
 		if (!element) {
 			scrollEdges = undefined;
 			handleScroll = undefined;
+			syncSeparators = () => {};
 			return;
 		}
 		const reflowTable = reflows ? element.firstElementChild : null;
 		let latestEdges: ScrollEdgeState = EMPTY_SCROLL_EDGES;
 		let reflowBlock = !reflowTable;
+		let destroyed = false;
+		const updateRowSeparators = () => {
+			if (destroyed || !rowLayout || hasRowDetail || !body) return;
+			for (const row of body.querySelectorAll<HTMLTableRowElement>(':scope > tr')) {
+				const details = Array.from(
+					row.querySelectorAll<HTMLElement>(':scope > :is(th, td):not([data-row-position]):not(.data-table-row-detail)'),
+				);
+				for (let i = 0; i < details.length; i += 1) {
+					const separator = details[i]?.querySelector<HTMLElement>(':scope > .data-table-row-separator');
+					if (!separator) continue;
+					if (!reflowBlock) {
+						separator.removeAttribute('data-wrapped');
+						continue;
+					}
+					const curr = details[i]!.getBoundingClientRect();
+					let wrapped = true;
+					for (let j = i + 1; j < details.length; j += 1) {
+						const next = details[j]!.getBoundingClientRect();
+						if (next.width === 0 && next.height === 0) continue;
+						wrapped = next.top >= curr.bottom - 1;
+						break;
+					}
+					separator.toggleAttribute('data-wrapped', wrapped);
+				}
+			}
+		};
+		syncSeparators = updateRowSeparators;
 		const applyEdges = () => {
 			const next = reflowBlock ? latestEdges : EMPTY_SCROLL_EDGES;
 			if (
@@ -273,14 +303,28 @@
 				if (reflowTable) {
 					reflowBlock = getComputedStyle(reflowTable).display === 'block';
 					applyEdges();
+					updateRowSeparators();
 				}
 			},
 		});
+		void document.fonts?.ready.then(() => {
+			if (!destroyed) updateRowSeparators();
+		});
 		handleScroll = controller.onScroll;
 		return () => {
+			destroyed = true;
+			syncSeparators = () => {};
 			controller.destroy();
 			handleScroll = undefined;
 		};
+	});
+
+	$effect(() => {
+		void visibleRows;
+		void loading;
+		void rowLayout;
+		void hasRowDetail;
+		syncSeparators();
 	});
 
 	const onFrameScroll: HTMLAttributes<HTMLDivElement>['onscroll'] = (event) => {
@@ -981,6 +1025,9 @@
 			content: '·';
 			line-height: 1;
 			pointer-events: none;
+		}
+		.data-table-frame[data-responsive='rows'] .data-table-row-separator:global([data-wrapped])::after {
+			content: none;
 		}
 		.data-table-frame[data-responsive='rows'] > .data-table > tbody > tr > [data-row-position='value'] .data-table-stack-label,
 		.data-table-frame[data-responsive='rows'] > .data-table > tbody > tr > :is(th, td):not([data-row-position]) .data-table-stack-label {

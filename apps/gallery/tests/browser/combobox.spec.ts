@@ -198,3 +198,26 @@ test('a combobox with clearable={false} keeps its value through the keyboard', a
 	await expect(demo.getByRole('button')).toHaveCount(1);
 	await expectAccessible(page, { include: demoSelector });
 });
+
+test('a clearable searchable combobox reserves the second tap target only while the clear button is mounted', async ({ page }) => {
+	await page.goto('/combobox');
+	await expect(page.locator('html')).toHaveAttribute('data-gallery-ready', 'true');
+	const panel = page.getByTestId('combobox-panel');
+	const input = panel.getByRole('combobox', { name: 'Measure' });
+	const clear = panel.locator('[data-slot="combobox-clear"]');
+	const paddingEnd = () => input.evaluate((node) => Number.parseFloat(getComputedStyle(node).paddingInlineEnd));
+
+	await expect(input).toHaveValue('');
+	await expect(clear).toHaveCount(0);
+	expect(await paddingEnd()).toBeCloseTo(44, 0);
+
+	await panel.getByRole('button', { name: 'Measure' }).click();
+	await page.getByRole('listbox', { name: 'Measure' }).getByRole('option', { name: 'Measure 1', exact: true }).click();
+	await expect(input).toHaveValue('Measure 1');
+	await expect(clear).toHaveCount(1);
+	expect(await paddingEnd()).toBeCloseTo(88, 0);
+
+	await clear.click();
+	await expect(clear).toHaveCount(0);
+	expect(await paddingEnd()).toBeCloseTo(44, 0);
+});

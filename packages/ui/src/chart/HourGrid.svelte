@@ -218,7 +218,8 @@
 		white-space: nowrap;
 		font-weight: 500;
 	}
-	thead th, td { padding-inline: 0; }
+	thead th { padding-inline: var(--hour-grid-header-padding-inline, 0.125rem); }
+	td { padding-inline: 0; }
 	tbody th {
 		position: sticky;
 		z-index: 1;
