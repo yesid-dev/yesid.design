@@ -126,7 +126,11 @@ test.describe('Switch and Stamp', { tag: '@theme' }, () => {
 
 test.describe('Switch in a narrow rail', () => {
 	for (const textSize of [100, 200]) {
-		test(`keeps the state chip beside the label's first line at ${textSize}% text`, async ({ page }) => {
+		const contract =
+			textSize === 100
+				? "keeps the state chip beside the label's first line"
+				: 'keeps words whole without horizontal overflow';
+		test(`${contract} at ${textSize}% text`, async ({ page }) => {
 			await openRoute(page, '/live-controls');
 			await page.addStyleTag({ content: `html { font-size: ${textSize}%; }` });
 			await page.evaluate(() => document.fonts.ready);
