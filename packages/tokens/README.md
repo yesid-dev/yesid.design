@@ -68,7 +68,7 @@ copy: apply the reading roles to prose and code in the consumer, keeping compact
 | `./generators/design-md` | the `DESIGN.md` generator |
 
 The exact interface is in
-[`api-reports/tokens.api.md`](https://github.com/yesid-dev/yesid.design/blob/v0.73.0/api-reports/tokens.api.md).
+[`api-reports/tokens.api.md`](https://github.com/yesid-dev/yesid.design/blob/v0.73.1/api-reports/tokens.api.md).
 
 ## Rules
 
@@ -88,7 +88,7 @@ bun run --cwd packages/tokens check
 
 Text links use `primary` as AA text, including inside `.theme-dark` islands. Yellow is
 wayfinding, hazard and highlight; only the conversion button is clickable yellow. See
-[the doctrine](https://github.com/yesid-dev/yesid.design/blob/v0.73.0/docs/DOCTRINE.md) for registers and colour roles.
+[the doctrine](https://github.com/yesid-dev/yesid.design/blob/v0.73.1/docs/DOCTRINE.md) for registers and colour roles.
 
 Use `--skeleton` or `bg-skeleton` for decorative loading placeholders. The solid fill is
 defined separately for light and dark themes to read against both `--card` and `--background`.
