@@ -22,9 +22,9 @@ shadcn-svelte under MIT, with no CLI, registry, or external UI runtime.
 | `@yesid/ui/reporting` | `FactList`, `FactRow`, `CiteBlock`, `splitCitationParts`, `MethodCard`, `ReportCard`, `ReportActionGroup`, `ReportPending`, `ReportPatience`, `ReportSkeleton`, `AboutFigures` |
 | Stylesheets & metadata | `@yesid/ui/base.css`, `@yesid/ui/article-body.css`, `@yesid/ui/station-tabs.css`, `@yesid/ui/chart/severity-scale.css`, `@yesid/ui/boot.json` |
 
-See the [API report](https://github.com/yesid-dev/yesid.design/blob/v0.73.1/api-reports/ui.api.md)
+See the [API report](https://github.com/yesid-dev/yesid.design/blob/v0.73.2-rc.1/api-reports/ui.api.md)
 for the complete generated surface and the
-[product guide](https://github.com/yesid-dev/yesid.design/blob/v0.73.1/docs/BUILD-A-YESID-PRODUCT.md)
+[product guide](https://github.com/yesid-dev/yesid.design/blob/v0.73.2-rc.1/docs/BUILD-A-YESID-PRODUCT.md)
 for full SvelteKit 3 setup.
 
 ## Source scanning and UI configuration
@@ -60,7 +60,7 @@ const result: ConfigureUiResult = configureUi({
 Decorative motion never loops endlessly (WCAG 2.2.2). `ErrorIllustration`, `StopLabel`,
 `TerminalCursor`, and gradient `Separator` remain still. `StatusDot.pulse`,
 `TerminalPanel.signal.live`, and `.led-pulse` are accepted for compatibility with no visual pulse
-(see [DEPRECATION.md](https://github.com/yesid-dev/yesid.design/blob/v0.73.1/DEPRECATION.md)).
+(see [DEPRECATION.md](https://github.com/yesid-dev/yesid.design/blob/v0.73.2-rc.1/DEPRECATION.md)).
 `Skeleton` animates only when `busy` is set or inside an `aria-busy="true"` ancestor, and stays
 still under `prefers-reduced-motion: reduce`.
 
@@ -84,7 +84,7 @@ renders a `<button>`/`<span>`, any string renders `<a>`, with element-accurate r
 ### Card
 
 `@yesid/ui/card` exports `Card` and its `Root` alias. Static cards never react to hover or focus
-([D21](https://github.com/yesid-dev/yesid.design/blob/v0.73.1/DECISIONS.md#d21-interactive-and-static-surfaces)).
+([D21](https://github.com/yesid-dev/yesid.design/blob/v0.73.2-rc.1/DECISIONS.md#d21-interactive-and-static-surfaces)).
 Pass `interactive` only when the card is or contains a link or control: hover and keyboard focus
 (`:has(:focus-visible)`) firm the border and lift 1px (no lift under reduced motion, no halo or
 shadow in either theme).
@@ -118,7 +118,7 @@ reduced motion).
 height, `--card` surface, `--input` border, 2px `--ring` focus outline, optional clear control, and
 inline invalid styling. All labels and validation copy stay caller-owned. For native form markup
 patterns, see the
-[labelled field recipe](https://github.com/yesid-dev/yesid.design/blob/v0.73.1/docs/recipes/labelled-field.md).
+[labelled field recipe](https://github.com/yesid-dev/yesid.design/blob/v0.73.2-rc.1/docs/recipes/labelled-field.md).
 
 ### Separator
 
@@ -191,7 +191,7 @@ without horizontal overflow (`[data-slot="answer-fit-measure"]` marks the measur
   to open a mounted section programmatically.
 - **`SectionsToggle`**: single Collapse all / Expand all button for pages with at least two content
   `CollapsibleSection` mounts
-  ([D15](https://github.com/yesid-dev/yesid.design/blob/v0.73.1/DECISIONS.md#d15-the-expand-all-control-remembers-one-site-wide-choice)).
+  ([D15](https://github.com/yesid-dev/yesid.design/blob/v0.73.2-rc.1/DECISIONS.md#d15-the-expand-all-control-remembers-one-site-wide-choice)).
   Persists `'collapsed' | 'expanded'` in origin-local `localStorage` under `sections-choice`; first
   visit starts expanded except `firstVisitClosed` sections; active collapsed state turns orange
   with `activeEffect="glow"` (default).
@@ -213,7 +213,7 @@ without horizontal overflow (`[data-slot="answer-fit-measure"]` marks the measur
   `houseStyle`, `productStyle`, and `dividerStyle`.
 - **`RailTitle` (Experimental)**: sticky rotated section heading on the left or right rail from
   1024px (horizontal below 1024px;
-  [D23](https://github.com/yesid-dev/yesid.design/blob/v0.73.1/DECISIONS.md#d23-rail-titles)).
+  [D23](https://github.com/yesid-dev/yesid.design/blob/v0.73.2-rc.1/DECISIONS.md#d23-rail-titles)).
   Auto-fits scrollport height down to a 12px horizontal fallback; pass `clipAtHeader={false}` for
   unclipped scroll departure or `decorative` beside a separate `h1`.
 - **`FilterGroup`**, **`FilterSection`**, **`FilterSummary`**, **`filterCountText`**,
@@ -285,7 +285,7 @@ always-visible artwork (`layout="spread" | "around-fixture"`).
 
 Places the page divider (`divider="dimension" | "hand-drawn" | "hazard"`, `stroke="segmented" |
 "continuous"`, ink `--page-boundary-color`) between registered sections and never before the footer
-([D22](https://github.com/yesid-dev/yesid.design/blob/v0.73.1/DECISIONS.md#d22-section-edges-and-the-footer-edge)).
+([D22](https://github.com/yesid-dev/yesid.design/blob/v0.73.2-rc.1/DECISIONS.md#d22-section-edges-and-the-footer-edge)).
 Automatically suppresses duplicate kit edge rules (`data-edge-rule`) inside registered sections.
 
 ### ListingFrame, ListingRail, DetailFrame, ArticleHeader, and ReadingFrame
@@ -341,7 +341,7 @@ Automatically suppresses duplicate kit edge rules (`data-edge-rule`) inside regi
   `LocaleFree` values.
 - **`SeoHead`**: meta, Open Graph, Twitter, canonical/alternates, JSON-LD `@graph`, and
   `resolveShareCopy` integration (see
-  [SEO kit README](https://github.com/yesid-dev/yesid.design/blob/v0.73.1/packages/seo-kit/README.md#content-derived-descriptions-and-share-cards)).
+  [SEO kit README](https://github.com/yesid-dev/yesid.design/blob/v0.73.2-rc.1/packages/seo-kit/README.md#content-derived-descriptions-and-share-cards)).
 - **`injectThemeBoot(html)`** and **`injectAnnouncementBannerBoot(html, id)`**: inject pre-paint
   head scripts whose SHA-256 CSP hashes ship in `@yesid/ui/boot.json`. Regenerate footer boot hashes
   with `bun tools/build-footer-boot.ts`.
@@ -357,7 +357,7 @@ All stylesheets are opt-in:
   `tw-animate-css`, and `@yesid/tokens/theme.css`.
 - **`@yesid/ui/article-body.css`**: `.reading-detail`, `.article-body` (70ch prose column),
   `.reading-support`, and `.heading-anchor` (import after `base.css`; see
-  [tokens README](https://github.com/yesid-dev/yesid.design/blob/v0.73.1/packages/tokens/README.md)
+  [tokens README](https://github.com/yesid-dev/yesid.design/blob/v0.73.2-rc.1/packages/tokens/README.md)
   for custom-media setup).
 - **`@yesid/ui/station-tabs.css`**: signage styling for `Tabs.List variant="station"` and native
   `<nav class="station-tabs">` links.
