@@ -423,8 +423,8 @@
 		padding: 0.5rem var(--size-tap-min) 0.5rem 0.75rem;
 		line-height: 1.4;
 	}
-	/* Reserve both targets even before the clear button appears. */
-	.combobox:not([data-clearable='false']) :global(.combobox-input) {
+	/* Reserve the second target only while the clear button is present so placeholders keep room in narrow rails. */
+	.combobox:has(> .combobox-clear) :global(.combobox-input) {
 		padding-inline-end: calc(2 * var(--size-tap-min));
 	}
 	:global(.combobox-input::placeholder),

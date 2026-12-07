@@ -18,6 +18,24 @@
 			return { text: String(value), level, name: `${day}, ${label}, ${value}% late` };
 		}),
 	}));
+	const dateColumns = [
+		{ id: 'd4', label: 'Dec 4' },
+		{ id: 'd5', label: 'Dec 5' },
+		{ id: 'd6', label: 'Dec 6' },
+		{ id: 'd7', label: 'Dec 7' },
+		{ id: 'd8', label: 'Dec 8' },
+		{ id: 'd9', label: 'Dec 9' },
+		{ id: 'd10', label: 'Dec 10' },
+	];
+	const dateRows = [{
+		id: 'service',
+		label: 'Service',
+		cells: dateColumns.map(({ label }, index): HourGridCell => ({
+			text: String(90 + index),
+			level: (index % 5) as NonNullable<HourGridCell['level']>,
+			name: `Service, ${label}, ${90 + index}%`,
+		})),
+	}];
 </script>
 
 <svelte:head><title>24-hour grid · yesid.design</title></svelte:head>
@@ -34,6 +52,11 @@
 			rows={[{ id: 'mon', label: 'Mon', cells: [rows[2]!.cells[0]!, { text: '-', level: null, state: 'none', name: 'No service' }] }]}
 			scale={{ label: '', steps: ['', '1-4', '  ', '5+'] }}
 			stateLabels={{ ...emptyStateLabels, none: 'No service' }} />
+	</Card>
+	<Card edge="neutral" textSize="inherit" class="p-3" data-testid="hour-grid-multiword-headers">
+		<h2>Grid with multi-word date headers</h2>
+		<HourGrid label="Daily readings by date" columns={dateColumns} rows={dateRows}
+			scale={{ label: '', steps: [] }} stateLabels={emptyStateLabels} />
 	</Card>
 </div>
 

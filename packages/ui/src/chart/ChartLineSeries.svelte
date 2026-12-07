@@ -8,10 +8,12 @@
 		reference?: boolean;
 	}
 
+	const REFERENCE_TICK_HALF = 7;
+
 	function segments(points: readonly ChartPoint[], plot: ChartPlot) {
-		const runs: string[][] = [];
+		const rawRuns: { x: number; y: number }[][] = [];
 		const markers: { x: number; y: number }[] = [];
-		let current: string[] | undefined;
+		let current: { x: number; y: number }[] | undefined;
 		for (const point of points) {
 			if (point.y === null || !Number.isFinite(point.x) || !Number.isFinite(point.y)) {
 				current = undefined;
@@ -19,14 +21,26 @@
 			}
 			if (!current) {
 				current = [];
-				runs.push(current);
+				rawRuns.push(current);
 			}
-			const x = plot.x(point.x);
-			const y = plot.y(point.y);
-			current.push(`${x},${y}`);
-			markers.push({ x, y });
+			const coord = { x: plot.x(point.x), y: plot.y(point.y) };
+			current.push(coord);
+			markers.push(coord);
 		}
-		return { runs, markers };
+		const runs: string[][] = [];
+		const singletons: { x1: number; x2: number; y: number }[] = [];
+		for (const run of rawRuns) {
+			runs.push(run.map(({ x, y }) => `${x},${y}`));
+			if (run.length === 1) {
+				const { x, y } = run[0]!;
+				singletons.push({
+					x1: Math.max(plot.left, x - REFERENCE_TICK_HALF),
+					x2: Math.min(plot.right, x + REFERENCE_TICK_HALF),
+					y,
+				});
+			}
+		}
+		return { runs, markers, singletons };
 	}
 </script>
 
@@ -39,7 +53,11 @@
 	{#each series.runs as run}
 		<polyline points={run.join(' ')} />
 	{/each}
-	{#if !reference}
+	{#if reference}
+		{#each series.singletons as tick}
+			<line data-slot="chart-reference-tick" x1={tick.x1} y1={tick.y} x2={tick.x2} y2={tick.y} />
+		{/each}
+	{:else}
 		{#each series.markers as point}
 			<circle cx={point.x} cy={point.y} r="2.5" />
 		{/each}
@@ -47,7 +65,8 @@
 </g>
 
 <style>
-	polyline {
+	polyline,
+	line {
 		fill: none;
 		stroke: var(--foreground);
 		stroke-width: 2;
@@ -56,12 +75,12 @@
 		vector-effect: non-scaling-stroke;
 	}
 	circle { fill: var(--foreground); }
-	[data-reference] > polyline {
+	[data-reference] > :is(polyline, line) {
 		stroke: var(--muted-foreground);
 		stroke-dasharray: 5 4;
 	}
 	@media (forced-colors: active) {
-		g polyline { stroke: CanvasText; }
+		g :is(polyline, line) { stroke: CanvasText; }
 		circle { fill: CanvasText; }
 	}
 </style>

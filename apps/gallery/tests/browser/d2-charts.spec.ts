@@ -65,6 +65,35 @@ test.describe('D2 service charts', { tag: '@theme' }, () => {
 		await expect(legend.getByRole('listitem').nth(1).locator('span')).toHaveAttribute('data-level', '3');
 	});
 
+	test('HourGrid keeps multi-word column headers visually separated at narrow widths', async ({ page }) => {
+		await page.setViewportSize({ width: 390, height: 850 });
+		await page.goto(`${path}/hour-grid`);
+		await page.evaluate(() => document.fonts.ready);
+		const card = page.getByTestId('hour-grid-multiword-headers');
+		const headers = card.locator('thead th');
+		const metrics = await headers.evaluateAll((cells) => {
+			const range = document.createRange();
+			const boxes = cells.map((cell) => {
+				range.selectNodeContents(cell);
+				const textRect = range.getBoundingClientRect();
+				const style = getComputedStyle(cell);
+				return {
+					text: cell.textContent?.trim() ?? '',
+					left: textRect.left,
+					right: textRect.right,
+					paddingStart: Number.parseFloat(style.paddingInlineStart),
+					paddingEnd: Number.parseFloat(style.paddingInlineEnd),
+				};
+			});
+			const gaps = boxes.slice(1).map((next, index) => next.left - boxes[index]!.right);
+			return { boxes, minGap: Math.min(...gaps) };
+		});
+		expect(metrics.boxes[0]!.paddingStart).toBeGreaterThan(0);
+		expect(metrics.boxes[0]!.paddingEnd).toBeGreaterThan(0);
+		// Adjacent multi-word headers ("Dec 4", "Dec 5") must separate clearly past the 2px border-spacing.
+		expect(metrics.minGap).toBeGreaterThanOrEqual(6);
+	});
+
 	test('reflows at 320px and scrolls the grid at 200% text', async ({ page }) => {
 		await page.setViewportSize({ width: 320, height: 850 });
 		await page.goto(path);
