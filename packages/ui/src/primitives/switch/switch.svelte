@@ -23,7 +23,7 @@
 
 <button type="button" role="switch" aria-checked={checked} {disabled}
 	class={cn('switch', className)} data-slot="switch" onclick={toggle}>
-	<span>{label}</span>
+	<span class="label">{label}</span>
 	<span class="state" aria-hidden="true">{checked ? stateLabels.on : stateLabels.off}</span>
 </button>
 
@@ -31,7 +31,8 @@
 	.switch {
 		display: inline-flex;
 		flex-wrap: wrap;
-		align-items: center;
+		align-items: baseline;
+		align-content: center;
 		justify-content: space-between;
 		gap: 0.25em 0.75em;
 		min-inline-size: var(--size-tap-min);
@@ -46,6 +47,13 @@
 		text-align: start;
 		overflow-wrap: anywhere;
 		cursor: pointer;
+	}
+	/* The label wraps between words beside the chip; the chip drops below only when a word cannot fit beside it. */
+	.label {
+		flex: 1 1 min-content;
+		min-inline-size: 0;
+		word-break: normal;
+		overflow-wrap: break-word;
 	}
 	.state {
 		padding-inline: 0.4em;

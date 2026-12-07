@@ -187,10 +187,13 @@
 	.typed-info-header:not(:has(.typed-info-meta)) {
 		justify-content: flex-end;
 	}
-	.typed-info-header--plain,
-	.typed-info-header--plain:not(:has(.typed-info-meta)) {
+	.typed-info-header--plain {
 		justify-content: space-between;
 		flex-direction: row-reverse;
+	}
+	.typed-info-header--plain:not(:has(.typed-info-meta)) {
+		justify-content: flex-start;
+		flex-direction: row;
 	}
 	.typed-info-meta {
 		color: var(--muted-foreground);

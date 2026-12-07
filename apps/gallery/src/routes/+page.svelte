@@ -33,6 +33,7 @@
 <p class="mt-4"><a class="inline-flex min-h-[var(--size-tap-min)] items-center underline" href="/app-frame/record-parts/en">Record layouts in a compact app frame</a></p>
 <p class="mt-4"><a class="inline-flex min-h-[var(--size-tap-min)] items-center underline" href="/chart-parts">Service charts</a></p>
 <p><a class="inline-flex min-h-[var(--size-tap-min)] items-center underline" href="/live-controls">Switch and live freshness stamp</a></p>
+<p><a class="inline-flex min-h-[var(--size-tap-min)] items-center underline" href="/typed-info-card">Typed information card headers</a></p>
 <p><a class="inline-flex min-h-11 items-center underline" href="/d1-record">Answer leads, stamps and paged records</a></p>
 <p><a class="inline-flex min-h-11 items-center underline" href="/app-frame/controls-rail">App frame controls rail and network slot</a></p>
 

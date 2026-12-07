@@ -109,6 +109,20 @@
     },
     {
       "specs": [
+        "live-controls.spec.ts",
+        "accessibility.spec.ts"
+      ],
+      "prefix": "apps/gallery/src/routes/live-controls/"
+    },
+    {
+      "specs": [
+        "typed-info-card.spec.ts",
+        "accessibility.spec.ts"
+      ],
+      "prefix": "apps/gallery/src/routes/typed-info-card/"
+    },
+    {
+      "specs": [
         "listing-rail.spec.ts",
         "accessibility.spec.ts"
       ],
