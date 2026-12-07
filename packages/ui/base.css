@@ -94,12 +94,20 @@ select {
 	--nav-network-clearance: calc(var(--size-tap-min) + 0.5rem);
 	--nav-clearance: calc(var(--nav-top) + var(--nav-control) + 2 * var(--nav-padding-y) + 2 * var(--nav-border) + var(--nav-extra-clearance, 0px));
 }
+/* Scope compact network-row clearance to the header and AppFrame as well as :root and recompute
+   --nav-clearance there. During streamed HTML parsing Chromium can resolve :root style before
+   AppFrame arrives and miss invalidating :root:has(...) until load, leaving inherited
+   --nav-clearance 52px short on the first paint. */
 @media (width < 1024px) {
-	:root:has([data-slot='site-header-network'] > *) { --nav-extra-clearance: var(--nav-network-clearance); }
+	:root:has([data-slot='site-header-network'] > *),
+	:is([data-slot='app-frame'], [data-slot='site-header']):has([data-slot='site-header-network'] > *) {
+		--nav-extra-clearance: var(--nav-network-clearance);
+	}
 }
 /* Match the network row's text-scaled breakpoint and document inset before hydration. */
 @supports (width: calc(1px * sign(1vw - 1px))) {
-	:root:has([data-slot='site-header-network'] > *) {
+	:root:has([data-slot='site-header-network'] > *),
+	:is([data-slot='app-frame'], [data-slot='site-header']):has([data-slot='site-header-network'] > *) {
 		--nav-extra-clearance: calc(
 			var(--nav-network-clearance) *
 			max(0, sign(max(1024px, 824px + 12.5rem) - (100vw - var(--site-header-inset-end, 0px))))
@@ -107,8 +115,14 @@ select {
 	}
 }
 /* The header container can be narrower than the viewport beside an inset panel. */
-:root:has([data-slot='site-header-network'][data-network-below] > *) {
+:root:has([data-slot='site-header-network'][data-network-below] > *),
+:is([data-slot='app-frame'], [data-slot='site-header']):has([data-slot='site-header-network'][data-network-below] > *) {
 	--nav-extra-clearance: var(--nav-network-clearance);
+}
+/* Custom properties resolve var() where they are declared, so these containers must recompute
+   --nav-clearance to pick up their own --nav-extra-clearance before :root catches up. */
+:is([data-slot='app-frame'], [data-slot='site-header']):has([data-slot='site-header-network'] > *) {
+	--nav-clearance: calc(var(--nav-top) + var(--nav-control) + 2 * var(--nav-padding-y) + 2 * var(--nav-border) + var(--nav-extra-clearance, 0px));
 }
 @media (max-width: 767px) {
 	:root {
