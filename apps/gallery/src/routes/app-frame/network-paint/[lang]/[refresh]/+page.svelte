@@ -2,7 +2,7 @@
 	import { getContext } from 'svelte';
 	import { ProductBrand, type NavigationLifecycle } from '@yesid/ui/brand';
 	import { Button } from '@yesid/ui/button';
-	import { AnnouncementBanner, AppFrame, NetworkPicker, SiteHeader } from '@yesid/ui/layout';
+	import { AnnouncementBanner, AppFrame, ArticleHeader, NetworkPicker, SiteHeader } from '@yesid/ui/layout';
 	import { LABELS, LANGUAGE_NAMES, LOCALES } from '#lib/gallery/site-header-fixture.js';
 	import type { PageProps } from './$types';
 
@@ -38,7 +38,14 @@
 
 <svelte:head><title>Network header first paint</title></svelte:head>
 
-<AppFrame mainLabel={french ? 'Espace de service' : 'Service workspace'}>
+{#snippet frameControls()}
+	<a href="#map">{french ? 'Dernier relevé' : 'Latest report'}</a>
+{/snippet}
+
+<AppFrame
+	mainLabel={french ? 'Espace de service' : 'Service workspace'}
+	controls={data.variant === 'article' ? undefined : frameControls}
+>
 	{#snippet header()}
 		<div class="frame-nav">
 			{#if data.variant === 'announcement'}
@@ -74,24 +81,43 @@
 			</SiteHeader>
 		</div>
 	{/snippet}
-	{#snippet controls()}
-		<a href="#map">{french ? 'Dernier relevé' : 'Latest report'}</a>
-	{/snippet}
-	<section class="report">
-		<h1 id="overview">{french ? 'Aperçu du réseau' : 'Service overview'}</h1>
-		<button class="pin-report" type="button" aria-pressed={pinned} onclick={() => (pinned = !pinned)}>
-			{french ? 'Épingler le relevé' : 'Pin report'}
-		</button>
-		<p id="map">{french ? 'Les derniers relevés du service.' : 'The latest service report.'}</p>
-		<table>
-			<thead><tr><th>{french ? 'Heure' : 'Hour'}</th><th>STM</th><th>OC Transpo</th></tr></thead>
-			<tbody>
-				{#each Array(24) as _, hour (hour)}
-					<tr><th scope="row">{String(hour).padStart(2, '0')}:00</th><td>{hour * 13}</td><td>{hour * 9}</td></tr>
-				{/each}
-			</tbody>
-		</table>
-	</section>
+	{#if data.variant === 'article'}
+		<section id="overview" class="report-article" data-testid="article-section">
+			<ArticleHeader
+				title={french ? 'Comment nous mesurons' : 'How we measure'}
+				category={french ? 'Méthode' : 'Method'}
+				subtitle={french ? 'Notes sur les relevés publiés et leur fréquence.' : 'Notes on published readings and cadence.'}
+				backHref="/"
+				backLabel={french ? 'Retour' : 'Back'}
+			/>
+			<div id="map" class="report">
+				<table>
+					<thead><tr><th>{french ? 'Heure' : 'Hour'}</th><th>A</th><th>B</th></tr></thead>
+					<tbody>
+						{#each Array(24) as _, hour (hour)}
+							<tr><th scope="row">{String(hour).padStart(2, '0')}:00</th><td>{hour * 13}</td><td>{hour * 9}</td></tr>
+						{/each}
+					</tbody>
+				</table>
+			</div>
+		</section>
+	{:else}
+		<section class="report">
+			<h1 id="overview">{french ? 'Aperçu du réseau' : 'Service overview'}</h1>
+			<button class="pin-report" type="button" aria-pressed={pinned} onclick={() => (pinned = !pinned)}>
+				{french ? 'Épingler le relevé' : 'Pin report'}
+			</button>
+			<p id="map">{french ? 'Les derniers relevés du service.' : 'The latest service report.'}</p>
+			<table>
+				<thead><tr><th>{french ? 'Heure' : 'Hour'}</th><th>STM</th><th>OC Transpo</th></tr></thead>
+				<tbody>
+					{#each Array(24) as _, hour (hour)}
+						<tr><th scope="row">{String(hour).padStart(2, '0')}:00</th><td>{hour * 13}</td><td>{hour * 9}</td></tr>
+					{/each}
+				</tbody>
+			</table>
+		</section>
+	{/if}
 </AppFrame>
 
 <style>
