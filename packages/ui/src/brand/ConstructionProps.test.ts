@@ -25,7 +25,7 @@ it('tracks scroll position in both directions in the active viewport and cleans 
 	const remove = vi.spyOn(viewport, 'removeEventListener');
 	const view = render(ConstructionProps, { props: { revealAt: marker, revealRoot: viewport } });
 	const floor = view.container.querySelector('[data-slot="construction-props"]')!;
-	for (const [position, progress] of [[800, 0], [710, .25], [660, .5], [560, 1], [660, .5], [800, 0], [560, 1]]) {
+	for (const [position, progress] of [[800, 0], [710, .25], [660, .5], [560, 1], [660, .5], [800, 0], [560, 1]] as Array<[number, number]>) {
 		top = position;
 		viewport.dispatchEvent(new Event('scroll'));
 		await tick();

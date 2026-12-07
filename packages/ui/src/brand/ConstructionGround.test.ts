@@ -87,7 +87,7 @@ describe('ConstructionGround structure and prop passthrough', () => {
 			[762, 0.5],
 			[662, 1],
 			[762, 0.5],
-		]) {
+		] as Array<[number, number]>) {
 			floor.getBoundingClientRect = () => new DOMRect(0, bottom - 240, 1200, 240);
 			root.dispatchEvent(new Event('scroll'));
 			await tick();

@@ -35,7 +35,7 @@ export function resolveTocCounter(
 	if (usesCanonicalNumbers) {
 		const activeEntry = entries.find((entry) => entry.id === activeId) ?? entries[0];
 		return {
-			current: activeEntry.badge?.kind === 'number' ? activeEntry.badge.value : activeIndex + 1,
+			current: activeEntry?.badge?.kind === 'number' ? activeEntry.badge.value : activeIndex + 1,
 			total: Math.max(
 				...entries.map((entry) => (entry.badge?.kind === 'number' ? entry.badge.value : 0)),
 			),

@@ -68,7 +68,9 @@
 	let inView = $state(false);
 	onMount(() => {
 		if (typeof IntersectionObserver === 'undefined') return;
-		const observer = new IntersectionObserver(([entry]) => (inView = entry.isIntersecting));
+		const observer = new IntersectionObserver(([entry]) => {
+			if (entry) inView = entry.isIntersecting;
+		});
 		observer.observe(footer);
 		return () => observer.disconnect();
 	});

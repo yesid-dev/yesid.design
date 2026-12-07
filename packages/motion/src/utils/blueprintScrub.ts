@@ -28,8 +28,9 @@ export function blueprintScrub(band: HTMLElement, trigger: HTMLElement = band): 
 		const total = window.innerHeight + rect.height;
 		const progress = total <= 0 ? 1 : Math.min(1, Math.max(0, (window.innerHeight - rect.top) / total));
 		paths.forEach((path, i) => {
-			if (lengths[i] <= 0) return;
-			path.style.strokeDasharray = `${lengths[i] * progress}px, ${lengths[i]}px`;
+			const length = lengths[i] ?? 0;
+			if (length <= 0) return;
+			path.style.strokeDasharray = `${length * progress}px, ${length}px`;
 			path.style.strokeDashoffset = '0';
 		});
 	}

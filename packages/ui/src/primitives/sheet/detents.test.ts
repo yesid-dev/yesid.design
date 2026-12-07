@@ -20,11 +20,11 @@ describe('Sheet detent math', () => {
 		expect(cssHeight([{ id: 'a', size: '30%', label: 'A' }, { id: 'b', size: '60%', label: 'B' }], 1)).toBe('60dvh');
 	});
 	it('rejects missing stops, duplicate ids, invalid sizes and descending heights', () => {
-		expect(() => validateDetents([detents[0]])).toThrow('at least two');
-		expect(() => validateDetents([detents[0], detents[0]])).toThrow('unique');
+		expect(() => validateDetents([detents[0]!])).toThrow('at least two');
+		expect(() => validateDetents([detents[0]!, detents[0]!])).toThrow('unique');
 		expect(() => parseSize('-1px')).toThrow('positive');
 		expect(() => validateDetents([...detents].reverse())).toThrow('smallest');
-		expect(() => validateDetents([detents[1], { id: 'x', size: '40%', label: 'X' }])).toThrow('smallest');
+		expect(() => validateDetents([detents[1]!, { id: 'x', size: '40%', label: 'X' }])).toThrow('smallest');
 		expect(() => validateDetents(detents)).not.toThrow();
 	});
 	it('selects nearest stops, directed flick stops and clamps at endpoints', () => {

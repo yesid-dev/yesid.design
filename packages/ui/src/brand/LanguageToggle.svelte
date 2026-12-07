@@ -39,7 +39,7 @@
 	}: LanguageToggleProps = $props();
 
 	const orderedLocales = $derived(orderLanguages(locales));
-	const next = $derived(orderedLocales[(Math.max(0, orderedLocales.indexOf(locale)) + 1) % orderedLocales.length]);
+	const next = $derived(orderedLocales[(Math.max(0, orderedLocales.indexOf(locale)) + 1) % orderedLocales.length] ?? locale);
 	const nextHref = $derived(href(next));
 	const name = $derived(names[locale]);
 	const nextName = $derived(names[next]);

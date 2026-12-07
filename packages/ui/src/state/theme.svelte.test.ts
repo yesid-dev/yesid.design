@@ -58,7 +58,7 @@ describe('theme', () => {
 		theme.set('dark');
 		theme.set('light');
 		expect(frames).toHaveLength(1);
-		frames[0](0);
+		frames[0]!(0);
 		expect(meta.getAttribute('content')).toBe('#f3f6fb');
 		document.documentElement.style.removeProperty('--background');
 	});
@@ -73,7 +73,7 @@ describe('theme', () => {
 		document.documentElement.style.setProperty('--primary', '#123456');
 
 		theme.set('light');
-		frames[0](0);
+		frames[0]!(0);
 		const href = link.getAttribute('href') ?? '';
 		expect(href.startsWith('data:image/svg+xml,')).toBe(true);
 		expect(decodeURIComponent(href)).toContain('#123456');

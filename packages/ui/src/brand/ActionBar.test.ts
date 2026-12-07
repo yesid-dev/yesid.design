@@ -178,12 +178,12 @@ describe('CopyButton', () => {
 		expect(resolvers).toHaveLength(2);
 
 		// Stale first resolution must be ignored.
-		resolvers[0]();
+		resolvers[0]!();
 		await vi.advanceTimersByTimeAsync(0);
 		expect(onCopy).not.toHaveBeenCalled();
 
 		// Latest resolution updates state once.
-		resolvers[1]();
+		resolvers[1]!();
 		await vi.advanceTimersByTimeAsync(0);
 		expect(onCopy).toHaveBeenCalledTimes(1);
 		expect(onCopy).toHaveBeenCalledWith('copied');
@@ -193,7 +193,7 @@ describe('CopyButton', () => {
 		await vi.advanceTimersByTimeAsync(0);
 		expect(resolvers).toHaveLength(3);
 		view.unmount();
-		resolvers[2]();
+		resolvers[2]!();
 		await vi.advanceTimersByTimeAsync(2000);
 		expect(onCopy).toHaveBeenCalledTimes(1);
 	});

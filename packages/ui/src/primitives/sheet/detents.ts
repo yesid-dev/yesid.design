@@ -39,7 +39,8 @@ export function cssSize(size: SheetDetent['size']): string {
 /** CSS height for stop `index`, floored by every earlier stop, matching resolveHeights. */
 export function cssHeight(detents: readonly SheetDetent[], index: number): string {
 	const units = new Set(detents.slice(0, index + 1).map(d => parseSize(d.size).unit));
-	if (units.size === 1) return cssSize(detents[index].size);
+	const detent = detents[index];
+	if (units.size === 1 && detent) return cssSize(detent.size);
 	return `max(${detents.slice(0, index + 1).map(d => cssSize(d.size)).join(', ')})`;
 }
 
@@ -53,10 +54,13 @@ export function snapIndex(heights: readonly number[], height: number, velocity: 
 		return next < 0 ? heights.length - 1 : next;
 	}
 	if (velocity < -FLICK_VELOCITY) {
-		for (let i = heights.length - 1; i >= 0; i--) if (heights[i] < height) return i;
+		for (let i = heights.length - 1; i >= 0; i--) {
+			const stop = heights[i];
+			if (stop !== undefined && stop < height) return i;
+		}
 		return 0;
 	}
-	return heights.reduce((best, stop, i) => Math.abs(stop - height) < Math.abs(heights[best] - height) ? i : best, 0);
+	return heights.reduce((best, stop, i) => Math.abs(stop - height) < Math.abs((heights[best] ?? Infinity) - height) ? i : best, 0);
 }
 
 /** Maps a keyboard key on a detent handle to the next stop index, or null if unhandled. */

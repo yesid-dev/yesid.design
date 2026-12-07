@@ -49,8 +49,7 @@ export function resetFocusAfterNavigation(): () => void {
 			});
 			setTimeout(() => {
 				if (selection.rangeCount !== ranges.length) return;
-				for (let i = 0; i < ranges.length; i++) {
-					const before = ranges[i];
+				for (const [i, before] of ranges.entries()) {
 					const after = selection.getRangeAt(i);
 					if (before.container !== after.commonAncestorContainer ||
 						before.start !== after.startContainer || before.startOffset !== after.startOffset ||

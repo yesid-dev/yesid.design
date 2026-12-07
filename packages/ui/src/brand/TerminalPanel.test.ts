@@ -62,7 +62,7 @@ describe('TerminalPanel', () => {
 		const { container } = render(TerminalPanel, { props: { title: 'Archive', children, rule } });
 		const rules = container.querySelectorAll<HTMLElement>('.terminal-rule');
 		expect(rules).toHaveLength(1);
-		const [line] = rules;
+		const line = rules[0]!;
 		expect(line.getAttribute('aria-hidden')).toBe('true');
 		expect(line.classList.contains('dimension-line')).toBe(drawn === 'dimension');
 		expect(line.getAttribute('data-variant')).toBe(drawn === 'dimension' ? 'dimension' : null);

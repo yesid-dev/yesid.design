@@ -25,7 +25,7 @@ describe('motion/utils/globalRipple', () => {
 		);
 
 		expect(document.body.children).toHaveLength(2);
-		const [outer, inner] = [...document.body.children] as HTMLElement[];
+		const [outer, inner] = [...document.body.children] as [HTMLElement, HTMLElement];
 		expect(outer.className).toBe('global-ripple');
 		expect(outer.style.left).toBe('123px');
 		expect(outer.style.top).toBe('456px');

@@ -34,7 +34,7 @@ export function hasBulkSectionsInHtml(html: string): boolean {
 			while (isSpace(html.charCodeAt(cursor)) || html[cursor] === '/') cursor++;
 			if (html[cursor] === '>') { cursor++; complete = true; break; }
 			const nameStart = cursor;
-			while (cursor < html.length && !isSpace(html.charCodeAt(cursor)) && !['=', '/', '>'].includes(html[cursor])) cursor++;
+			while (cursor < html.length && !isSpace(html.charCodeAt(cursor)) && !['=', '/', '>'].includes(html.charAt(cursor))) cursor++;
 			if (cursor === nameStart) { cursor++; continue; }
 			const name = html.slice(nameStart, cursor).toLowerCase();
 			bulk ||= name === 'data-section-bulk';

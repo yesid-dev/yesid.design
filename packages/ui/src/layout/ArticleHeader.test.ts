@@ -143,7 +143,7 @@ describe('title highlight', () => {
 		const heading = title(header({ title: text, highlight }));
 		const spans = heading.querySelectorAll('span');
 		expect(spans).toHaveLength(1);
-		expect(spans[0].textContent).toBe(wrapped);
+		expect(spans[0]!.textContent).toBe(wrapped);
 		expect(heading.textContent).toBe(text);
 	});
 
@@ -181,7 +181,7 @@ describe('title highlight', () => {
 		const heading = title(header({ title: text, highlight }));
 		const spans = heading.querySelectorAll('span');
 		expect(spans).toHaveLength(1);
-		expect(spans[0].textContent).toBe(wrapped);
+		expect(spans[0]!.textContent).toBe(wrapped);
 		expect(heading.textContent).toBe(text);
 	});
 

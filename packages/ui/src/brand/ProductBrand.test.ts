@@ -24,8 +24,8 @@ describe('ProductBrand', () => {
 		expect(links.map((link) => link.getAttribute('href'))).toEqual(['https://yesid.dev', '/?lang=en']);
 		expect(links[0]).toBe(view.getByRole('link', { name: /^yesid\s*\.$/ }));
 		expect(links[1]).toBe(view.getByRole('link', { name: 'Login' }));
-		expect(links[0].hasAttribute('target')).toBe(false);
-		expect(links[1].hasAttribute('aria-current')).toBe(false);
+		expect(links[0]!.hasAttribute('target')).toBe(false);
+		expect(links[1]!.hasAttribute('aria-current')).toBe(false);
 		const divider = view.container.querySelector('.product-brand-divider');
 		expect(divider?.getAttribute('aria-hidden')).toBe('true');
 		expect(divider?.previousElementSibling).toBe(links[0]);
