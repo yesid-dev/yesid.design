@@ -241,25 +241,32 @@
 		let destroyed = false;
 		const updateRowSeparators = () => {
 			if (destroyed || !rowLayout || hasRowDetail || !body) return;
+			const updates: { separator: HTMLElement; wrapped: boolean }[] = [];
 			for (const row of body.querySelectorAll<HTMLTableRowElement>(':scope > tr')) {
 				const details = Array.from(
 					row.querySelectorAll<HTMLElement>(':scope > :is(th, td):not([data-row-position]):not(.data-table-row-detail)'),
 				);
+				const rects = reflowBlock ? details.map((cell) => cell.getBoundingClientRect()) : [];
 				for (let i = 0; i < details.length; i += 1) {
 					const separator = details[i]?.querySelector<HTMLElement>(':scope > .data-table-row-separator');
 					if (!separator) continue;
 					if (!reflowBlock) {
-						separator.removeAttribute('data-wrapped');
+						updates.push({ separator, wrapped: false });
 						continue;
 					}
-					const curr = details[i]!.getBoundingClientRect();
+					const curr = rects[i]!;
 					let wrapped = true;
 					for (let j = i + 1; j < details.length; j += 1) {
-						const next = details[j]!.getBoundingClientRect();
+						const next = rects[j]!;
 						if (next.width === 0 && next.height === 0) continue;
 						wrapped = next.top >= curr.bottom - 1;
 						break;
 					}
+					updates.push({ separator, wrapped });
+				}
+			}
+			for (const { separator, wrapped } of updates) {
+				if (separator.hasAttribute('data-wrapped') !== wrapped) {
 					separator.toggleAttribute('data-wrapped', wrapped);
 				}
 			}

@@ -204,6 +204,7 @@ function createNavigation() {
 	let route = 0;
 	let lifetime = 0;
 	let pageDisposed = false;
+	let landedJump = false;
 	let notify: ((id: string) => void) | undefined;
 	let stopCurrent = () => {};
 	let refreshCurrent = () => {};
@@ -223,21 +224,29 @@ function createNavigation() {
 		register(entries, options = {}) {
 			if (typeof document === 'undefined') return () => {};
 			const scope = options.root ?? document;
-			if (root && root !== scope) cancelRequest();
+			if (root && root !== scope) {
+				cancelRequest();
+				landedJump = false;
+			}
 			stopCurrent();
 			const epoch = ++lifetime;
 			root = scope;
 			pageDisposed = false;
 			notify = options.onActiveChange;
 			const ids = flattenToc([...entries]).map((entry) => entry.id);
-			setActive(reconcile(options.activeId ?? untrack(() => active.current), previousIds, ids));
+			const nextActive = reconcile(options.activeId ?? untrack(() => active.current), previousIds, ids);
+			if (options.activeId !== undefined || nextActive !== untrack(() => active.current)) landedJump = false;
+			setActive(nextActive);
 			previousIds = ids;
 			let disposed = false;
 			let observer: IntersectionObserver | undefined;
 			let stopLinks: (() => void) | undefined;
 			let syncAbove = () => {};
 			const onScroll = () => {
-				if (!disposed && window.scrollY <= 0 && ids[0] && active.current !== ids[0]) syncAbove();
+				if (!disposed && window.scrollY <= 0 && ids[0] && active.current !== ids[0]) {
+					landedJump = false;
+					syncAbove();
+				}
 			};
 			const refresh = () => {
 				if (disposed) return;
@@ -285,18 +294,26 @@ function createNavigation() {
 					if (candidateId) setActive(candidateId, candidateTarget);
 					else if (anyBelow) setActive(firstId, firstTarget ?? undefined);
 				};
+				let firstCallback = true;
 				observer = new IntersectionObserver((records) => {
 					if (disposed) return;
+					const initial = firstCallback;
+					firstCallback = false;
 					let matched = false;
 					for (const record of records) {
 						if (!record.isIntersecting) continue;
 						const id = targetId(record.target);
 						if (id) {
 							matched = true;
+							landedJump = false;
 							setActive(id, record.target);
 						}
 					}
-					if (!matched) syncAbove();
+					if (!matched) {
+						if (initial && landedJump) return;
+						landedJump = false;
+						syncAbove();
+					}
 				}, { rootMargin });
 				targets.forEach((target) => observer!.observe(target));
 			};
@@ -352,6 +369,7 @@ function createNavigation() {
 				await settle(target, abort.signal);
 				if (pageDisposed || generation !== request || !target.isConnected) return false;
 				land(target, reducedMotion() ? 'auto' : options.behavior ?? 'smooth');
+				landedJump = true;
 				setActive(id, target);
 				return true;
 			} finally {

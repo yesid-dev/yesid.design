@@ -30,9 +30,8 @@
 		const runs: string[][] = [];
 		const singletons: { x1: number; x2: number; y: number }[] = [];
 		for (const run of rawRuns) {
-			if (run.length >= 2) {
-				runs.push(run.map(({ x, y }) => `${x},${y}`));
-			} else if (run.length === 1) {
+			runs.push(run.map(({ x, y }) => `${x},${y}`));
+			if (run.length === 1) {
 				const { x, y } = run[0]!;
 				singletons.push({
 					x1: Math.max(plot.left, x - REFERENCE_TICK_HALF),

@@ -514,24 +514,75 @@ it.each(['base target', 'reserved target casing'])('uses the effective link targ
 	base.remove();
 });
 
-it('rounds and clamps IntersectionObserver rootMargin to valid non-negative integers', async () => {
+it('rounds and clamps IntersectionObserver rootMargin to valid integer insets at fractional and tiny heights', async () => {
 	const originalHeight = window.innerHeight;
 	section('one');
 	try {
-		for (const [height, expected] of [
-			[845, '-211px 0px -633px 0px'],
-			[1, '0px 0px 0px 0px'],
-			[0, '0px 0px 0px 0px'],
-		] as const) {
+		for (const height of [845, 3, 2, 1, 0]) {
 			Object.defineProperty(window, 'innerHeight', { configurable: true, value: height });
 			const jump = createSectionJump();
 			register(jump, ['one']);
 			await tick();
-			expect(observers.at(-1)!.margin).toBe(expected);
+			const margin = observers.at(-1)!.margin ?? '';
+			expect(margin).not.toContain('--');
+			expect(margin).not.toContain('.');
+			const match = /^(-?\d+)px 0px (-?\d+)px 0px$/.exec(margin);
+			expect(match).not.toBeNull();
+			const top = Number(match![1]);
+			const bottom = Number(match![2]);
+			expect(top).toBeLessThanOrEqual(0);
+			expect(bottom).toBeLessThanOrEqual(0);
+			if (height <= 1) {
+				expect(top).toBe(0);
+				expect(bottom).toBe(0);
+			} else {
+				expect(-(top + bottom)).toBe(height - 1);
+				expect(Math.abs(-top / height - 0.25)).toBeLessThanOrEqual(1 / height);
+			}
 		}
 	} finally {
 		Object.defineProperty(window, 'innerHeight', { configurable: true, value: originalHeight });
 	}
+});
+
+it('keeps a landed jump to a short last section active across resize observer refreshes', async () => {
+	const one = section('one');
+	const two = section('two');
+	const six = section('six');
+	const mockTop = (element: HTMLElement, top: number, height = 160) => {
+		vi.spyOn(element, 'getBoundingClientRect').mockReturnValue({
+			x: 0, y: top, top, bottom: top + height, left: 0, right: 400, width: 400, height, toJSON: () => ({}),
+		} as DOMRect);
+	};
+	const jump = createSectionJump();
+	register(jump, ['one', 'two', 'six']);
+	await tick();
+
+	// Jump lands on the last section, which cannot reach the 25% line because the page is at bottom scroll.
+	await expect(jump.jump('six')).resolves.toBe(true);
+	expect(jump.activeId).toBe('six');
+	mockTop(one.target, -400);
+	mockTop(two.target, 50);
+	mockTop(six.target, 420);
+
+	// A resize (such as a phone URL bar showing/hiding) recreates the observer and fires its initial non-intersecting batch.
+	for (let step = 0; step < 2; step += 1) {
+		window.dispatchEvent(new Event('resize'));
+		const sixRect = six.target.getBoundingClientRect();
+		observers.at(-1)!.report(
+			[{ target: six.target, isIntersecting: false, intersectionRatio: 0, boundingClientRect: sixRect, intersectionRect: sixRect, rootBounds: sixRect, time: step }],
+			{} as IntersectionObserver,
+		);
+		expect(jump.activeId).toBe('six');
+	}
+
+	// Subsequent user scrolling still updates activeId normally.
+	const twoRect = two.target.getBoundingClientRect();
+	observers.at(-1)!.report(
+		[{ target: two.target, isIntersecting: true, intersectionRatio: 1, boundingClientRect: twoRect, intersectionRect: twoRect, rootBounds: twoRect, time: 2 }],
+		{} as IntersectionObserver,
+	);
+	expect(jump.activeId).toBe('two');
 });
 
 it('resets activeId to the first section when scrolling back above section 01 and picks the nearest section above a gap', async () => {
