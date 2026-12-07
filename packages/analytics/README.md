@@ -11,7 +11,7 @@ drop them.
 
 The root export and the `./config`, `./client`, and `./relay` subpaths are public. The exact
 interface is in
-[`api-reports/analytics.api.md`](https://github.com/yesid-dev/yesid.design/blob/v0.73.1/api-reports/analytics.api.md).
+[`api-reports/analytics.api.md`](https://github.com/yesid-dev/yesid.design/blob/v0.73.2/api-reports/analytics.api.md).
 
 ## Measurement
 

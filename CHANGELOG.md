@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.73.2
+
+<!-- release-fragment: streamed-nav-network-clearance -->
+- `@yesid/ui` (patch): Apply compact `SiteHeader` network-row clearance on the first streamed paint without waiting for `:root:has(...)` invalidation. `@yesid/ui/base.css` now also computes `--nav-extra-clearance` and `--nav-clearance` on `[data-slot='app-frame']` and `[data-slot='site-header']` when a populated `[data-slot='site-header-network']` is present, avoiding a 52px layout shift on `ArticleHeader` and other `--chrome-offset` consumers during streamed HTML loads. Settled values, `[data-network-below]` behaviour, and zero extra clearance without a network row are unchanged. No migration needed.
+
+  Rehearsal waived by the owner on 2026-12-07: the only API report change is the `base.css` asset hash (#460).
+
+<!-- release-fragment: switch-chip-and-plain-info-header -->
+- `@yesid/ui` (patch): `Switch` keeps its state chip on the first line of its label in a narrow container: the label now wraps between words beside the chip, and the chip drops below only when a single word cannot fit beside it. Single-line switches render as before. `TypedInfoCard` with `plain` and no `meta` now places its heading at the inline start instead of the inline end; with `meta`, and in card mode, the header is unchanged. No migration needed.
+
 ## 0.73.1
 
 <!-- release-fragment: no-unchecked-indexed-access -->
