@@ -17,6 +17,8 @@ export async function openGallery(page: Page, theme?: GalleryTheme): Promise<voi
 		}, theme);
 	}
 	await page.goto('/');
+	// Interactive steps need the hydrated page: before it, a tap reaches markup with no handlers.
+	await expect(page.locator('html')).toHaveAttribute('data-gallery-ready', 'true');
 	await expect(page).toHaveTitle('yesid.design - brand gallery');
 	if (theme) {
 		await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
