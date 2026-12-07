@@ -134,17 +134,24 @@ test('keeps settled clearance identical across widths, text sizes, inset and dat
 	await openRoute(page, '/app-frame/network-paint/en/article', { width: 390, height: 900 });
 
 	const cases = [
-		{ width: 320, clearance: 128, extra: 52 },
-		{ width: 390, clearance: 128, extra: 52 },
-		{ width: 480, clearance: 132, extra: 52 },
-		{ width: 768, clearance: 140, extra: 52 },
-		{ width: 1024, clearance: 88, extra: 0 },
-		{ width: 1280, clearance: 88, extra: 0 },
-		{ width: 1440, clearance: 88, extra: 0 },
+		{ width: 320, clearance: 128, extra: 52, below: true },
+		{ width: 390, clearance: 128, extra: 52, below: true },
+		{ width: 480, clearance: 132, extra: 52, below: true },
+		{ width: 768, clearance: 140, extra: 52, below: true },
+		{ width: 1024, clearance: 88, extra: 0, below: false },
+		{ width: 1280, clearance: 88, extra: 0, below: false },
+		{ width: 1440, clearance: 88, extra: 0, below: false },
 	];
 
-	for (const { width, clearance, extra } of cases) {
+	const networkSlot = page.locator('[data-slot="site-header-network"]');
+	for (const { width, clearance, extra, below } of cases) {
 		await page.setViewportSize({ width, height: 900 });
+		// Wait for SiteHeader's ResizeObserver (orderNetwork) to sync data-network-below after resize.
+		if (below) {
+			await expect(networkSlot).toHaveAttribute('data-network-below', '');
+		} else {
+			await expect(networkSlot).not.toHaveAttribute('data-network-below', '');
+		}
 		const root = await measureClearance(page, 'body');
 		const frame = await measureClearance(page, '[data-slot="app-frame"]');
 		expect({ width, ...root }).toMatchObject({ width, clearance, extra });
@@ -153,6 +160,7 @@ test('keeps settled clearance identical across widths, text sizes, inset and dat
 
 	// Inset and text-scaled breakpoint parity at 1280px.
 	await page.setViewportSize({ width: 1280, height: 900 });
+	await expect(networkSlot).not.toHaveAttribute('data-network-below', '');
 	await page.evaluate(() => {
 		document.documentElement.style.setProperty('--site-header-inset-end', '320px');
 	});
@@ -165,13 +173,16 @@ test('keeps settled clearance identical across widths, text sizes, inset and dat
 	expect(await measureClearance(page, 'body')).toMatchObject({ clearance: 164, extra: 60 });
 	expect(await measureClearance(page, '[data-slot="app-frame"]')).toMatchObject({ clearance: 164, extra: 60 });
 
-	// Clear inset/font-size and narrow the header container so SiteHeader sets [data-network-below].
+	// Clear inset/font-size first so desktop returns inline, then narrow the header container so SiteHeader sets [data-network-below].
 	await page.evaluate(() => {
 		document.documentElement.style.removeProperty('--site-header-inset-end');
 		document.documentElement.style.removeProperty('font-size');
+	});
+	await expect(networkSlot).not.toHaveAttribute('data-network-below', '');
+	await page.evaluate(() => {
 		(document.querySelector('[data-slot="site-header"]') as HTMLElement).style.width = '900px';
 	});
-	await expect(page.locator('[data-slot="site-header-network"]')).toHaveAttribute('data-network-below', '');
+	await expect(networkSlot).toHaveAttribute('data-network-below', '');
 	expect(await measureClearance(page, 'body')).toMatchObject({ clearance: 140, extra: 52 });
 	expect(await measureClearance(page, '[data-slot="app-frame"]')).toMatchObject({ clearance: 140, extra: 52 });
 });
