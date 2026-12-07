@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { ratio } from '@yesid/gates';
+import { openRoute } from './gallery.js';
 
 test('hovered station labels keep readable rendered contrast in both compositions @theme', async ({ page }, testInfo) => {
 	await page.goto('/station-tabs');
@@ -44,7 +45,8 @@ test('keyboard focus on inactive and active native links contrasts with their su
 });
 
 test('station signage shares native and Tabs styling while preserving selection and focus', async ({ page }) => {
-	await page.goto('/station-tabs');
+	// Arrow keys move focus only once Tabs has hydrated.
+	await openRoute(page, '/station-tabs');
 	const tabs = page.getByRole('tablist', { name: 'Station information' });
 	const links = page.getByRole('navigation', { name: 'Station pages' });
 	const overview = tabs.getByRole('tab', { name: '01 Overview' });
