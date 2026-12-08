@@ -3,6 +3,7 @@ import { afterEach, describe, expect, expectTypeOf, it } from 'vitest';
 import type { ComponentProps } from 'svelte';
 import type { Combobox, ComboboxSelectOnlyProps } from './index.js';
 import ComboboxFixture from './test-fixtures/ComboboxFixture.svelte';
+import DescribedFixture from './test-fixtures/DescribedFixture.svelte';
 import RequiredChoiceFixture from './test-fixtures/RequiredChoiceFixture.svelte';
 import SelectOnlyFixture from './test-fixtures/SelectOnlyFixture.svelte';
 
@@ -253,4 +254,27 @@ describe('select-only Combobox', () => {
 		expect(form.reportValidity()).toBe(true);
 		expect(new FormData(form).has('period')).toBe(false);
 	});
+});
+
+describe('Combobox describedBy', () => {
+	for (const disabled of [false, true]) {
+		it(`describes both modes through aria-describedby${disabled ? ' while disabled' : ''}`, () => {
+			render(DescribedFixture, { props: { disabled, describedBy: 'direction-hint' } });
+			for (const name of ['Direction', 'Line']) {
+				// The accessible description is computed from the referenced hint text.
+				const control = screen.getByRole('combobox', { name, description: 'Pick one line first.' });
+				expect(control.getAttribute('aria-describedby')).toBe('direction-hint');
+				expect(control.hasAttribute('disabled')).toBe(disabled);
+			}
+		});
+	}
+
+	for (const describedBy of [undefined, '', '   ']) {
+		it(`renders no aria-describedby for ${JSON.stringify(describedBy) ?? 'an omitted id'}`, () => {
+			render(DescribedFixture, { props: { describedBy } });
+			for (const name of ['Direction', 'Line']) {
+				expect(screen.getByRole('combobox', { name }).hasAttribute('aria-describedby')).toBe(false);
+			}
+		});
+	}
 });

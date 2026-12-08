@@ -98,6 +98,28 @@ test('select-only labels wrap at 200% and the list follows a fixed trigger', asy
 	}
 });
 
+test('Space opens the select-only list while the trigger is still pressed', async ({ page }, testInfo) => {
+	test.skip(Boolean(testInfo.project.use.hasTouch), 'Holds a mouse button on the trigger');
+	await openGallery(page);
+	const trigger = page.locator('[data-gallery-demo="combobox-select-only"]').getByRole('combobox', { name: 'Reporting period' });
+	const listbox = page.getByRole('listbox', { name: 'Reporting period' });
+	// A held press (or a touch tap that leaves the button :active) makes the Space keyup click the button.
+	await trigger.hover();
+	await page.mouse.down();
+	await expect(listbox).toBeVisible();
+	await page.keyboard.press('Escape');
+	await expect(listbox).toBeHidden();
+	await expect(trigger).toBeFocused();
+	expect(await trigger.evaluate((node) => node.matches(':active'))).toBe(true);
+	await page.keyboard.press('Space');
+	await expect(listbox).toBeVisible();
+	await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+	await page.mouse.up();
+	await expect(listbox).toBeVisible();
+	await page.keyboard.press('Escape');
+	await expect(listbox).toBeHidden();
+});
+
 test('typeahead opens the select-only list without committing until confirmed', async ({ page }) => {
 	await openGallery(page);
 	const demo = page.locator('[data-gallery-demo="combobox-select-only"]');

@@ -109,7 +109,10 @@ reduced motion).
 - `clearable` defaults to `true` (`clearLabel` required). Pass `clearable={false}` for a required
   choice that never commits `null` (`clearLabel` optional).
 - Pass `searchable={false}` for a fixed listbox opened from a labelled button with type-ahead,
-  arrow navigation, Enter/Space selection, and Escape dismissal.
+  arrow navigation, Enter/Space selection, and Escape dismissal. Its label wraps between words;
+  only a word wider than the field breaks.
+- `describedBy` takes the id of a hint element and sets it as `aria-describedby` on the input or
+  select-only trigger, also while disabled.
 - Callers supply all labels, folded search haystacks, `fold`, and localized copy.
 
 ### Input family

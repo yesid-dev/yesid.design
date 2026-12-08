@@ -35,6 +35,7 @@
 <p><a class="inline-flex min-h-[var(--size-tap-min)] items-center underline" href="/live-controls">Switch and live freshness stamp</a></p>
 <p><a class="inline-flex min-h-[var(--size-tap-min)] items-center underline" href="/typed-info-card">Typed information card headers</a></p>
 <p><a class="inline-flex min-h-[var(--size-tap-min)] items-center underline" href="/segmented-choice">SegmentedChoice joined grid</a></p>
+<p><a class="inline-flex min-h-[var(--size-tap-min)] items-center underline" href="/combobox-select-wrap">Select-only combobox wrapping</a></p>
 <p><a class="inline-flex min-h-11 items-center underline" href="/d1-record">Answer leads, stamps and paged records</a></p>
 <p><a class="inline-flex min-h-11 items-center underline" href="/app-frame/controls-rail">App frame controls rail and network slot</a></p>
 
