@@ -269,10 +269,12 @@ describe('Combobox describedBy', () => {
 		});
 	}
 
-	it('renders no aria-describedby when omitted', () => {
-		render(DescribedFixture);
-		for (const name of ['Direction', 'Line']) {
-			expect(screen.getByRole('combobox', { name }).hasAttribute('aria-describedby')).toBe(false);
-		}
-	});
+	for (const describedBy of [undefined, '', '   ']) {
+		it(`renders no aria-describedby for ${JSON.stringify(describedBy) ?? 'an omitted id'}`, () => {
+			render(DescribedFixture, { props: { describedBy } });
+			for (const name of ['Direction', 'Line']) {
+				expect(screen.getByRole('combobox', { name }).hasAttribute('aria-describedby')).toBe(false);
+			}
+		});
+	}
 });
