@@ -123,6 +123,13 @@
     },
     {
       "specs": [
+        "segmented-choice.spec.ts",
+        "accessibility.spec.ts"
+      ],
+      "prefix": "apps/gallery/src/routes/segmented-choice/"
+    },
+    {
+      "specs": [
         "listing-rail.spec.ts",
         "accessibility.spec.ts"
       ],

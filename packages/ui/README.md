@@ -220,7 +220,7 @@ without horizontal overflow (`[data-slot="answer-fit-measure"]` marks the measur
   **`SearchInput`**: listing filter controls with consistent filled orange selection, localized
   `Intl.NumberFormat` plural counts, and 2px focus rings.
 - **`SegmentedChoice`** (radio-group semantics, `variant="joined-grid" | "fit-row"`,
-  `--segmented-choice-font`) and **`ToggleChip`** (controlled `aria-pressed` pill).
+  `--segmented-choice-font`, `--segmented-choice-min-column`) and **`ToggleChip`** (controlled `aria-pressed` pill).
 - **`StatusDot`**, **`StatusMark`** (`early`, `on_time`, `late`, `unknown`), **`statusGlyph`**,
   **`statusGlyphSvg`**, **`RoutePlate`** (`size="lg"`, `scheduleOnly`), **`MetricDisplay`**
   (`tone="accent" | "reading"`, `labelRole="metric" | "reading"`, `layout="stacked" | "phone-row"`),
