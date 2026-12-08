@@ -73,7 +73,14 @@
 </Button>
 
 <style>
-	/* Wrapped labels grow the row; the 44px floor keeps short rows unchanged. */
+	/* Wrapped labels grow the row. Items start at the top and the box centres on the first line, so it
+	   stays beside the first line however far the label wraps. The block padding centres one line in
+	   the 44px floor (2px for the border). :where() keeps this at zero specificity: it still overrides
+	   the layered Button utilities, but a consumer class that sets its own alignment or padding wins. */
+	:global(:where(.dashboard-checkbox-row)) {
+		align-items: flex-start;
+		padding-block: max(0.125rem, calc((var(--size-tap-min) - 1lh - 2px) / 2));
+	}
 	:global(.dashboard-checkbox-row) {
 		inline-size: 100%;
 		block-size: auto;
@@ -115,6 +122,7 @@
 	}
 	.dashboard-checkbox-box {
 		flex: none;
+		margin-block-start: calc((1lh - 1rem) / 2);
 		inline-size: 1rem;
 		block-size: 1rem;
 		border: 1px solid var(--muted-foreground);

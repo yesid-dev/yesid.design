@@ -15,6 +15,7 @@
 	];
 	let express = $state(false);
 	let local = $state(true);
+	let chip = $state(false);
 </script>
 
 <svelte:head>
@@ -37,10 +38,33 @@
 </div>
 <div class="narrow" data-testid="narrow-plate"><RoutePlate code="1" /></div>
 
+<h2>Route plates in tables and min-content grids</h2>
+<table class="plates-table">
+	<tbody>
+		<tr>
+			<td class="nowrap" data-testid="cell-nowrap"><RoutePlate code="105" /></td>
+			<td>Downtown via the long river road</td>
+		</tr>
+	</tbody>
+</table>
+<table class="plates-table">
+	<tbody>
+		<tr>
+			<td class="shrink" data-testid="cell-shrink"><RoutePlate code="1" /></td>
+			<td>Downtown via the long river road</td>
+		</tr>
+	</tbody>
+</table>
+<div class="name-grid" data-testid="name-grid"><RoutePlate code="105" /><span>Riverside Heights</span></div>
+
 <h2>Checkbox rows</h2>
 <div class="rows" data-testid="checkbox-rows">
 	<CheckboxRow bind:checked={express} label="Express and limited-stop service" meta="12" />
 	<CheckboxRow bind:checked={local} label="Local" />
+</div>
+<!-- A consumer class that centres its own chip wins over the row defaults. -->
+<div class="rows" data-testid="centred-chip">
+	<CheckboxRow bind:checked={chip} label="Out of service" class="centred-chip" />
 </div>
 
 <style>
@@ -72,6 +96,32 @@
 		display: flex;
 		inline-size: 24px;
 		margin-block: 8px;
+	}
+	.plates-table {
+		inline-size: 100%;
+		border-collapse: collapse;
+	}
+	.plates-table td {
+		padding: 4px;
+	}
+	.nowrap {
+		white-space: nowrap;
+	}
+	/* A shrink-to-fit cell: the column takes only its content's minimum width. */
+	.shrink {
+		width: 1px;
+	}
+	.name-grid {
+		display: grid;
+		grid-template-columns: minmax(min-content, auto) 1fr;
+		gap: 8px;
+		inline-size: 160px;
+		margin-block: 8px;
+	}
+	:global(.centred-chip) {
+		align-items: center;
+		min-block-size: 56px;
+		padding-block: 0.375rem;
 	}
 	.rows {
 		display: grid;

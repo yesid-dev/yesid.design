@@ -29,7 +29,8 @@
 	   floor into that measurement too. */
 	.route-plate {
 		display: inline-grid;
-		grid-template-columns: minmax(0, max-content);
+		/* An auto track keeps the min-content floor, so table cells and min-content grids cannot crush it. */
+		grid-template-columns: auto;
 		place-content: center;
 		justify-items: center;
 		min-inline-size: min(2.9em, 100%);

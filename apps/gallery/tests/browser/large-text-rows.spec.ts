@@ -53,13 +53,26 @@ function plateWidths(page: Page): Promise<number[]> {
 		nodes.map((node) => Math.round(node.getBoundingClientRect().width * 10) / 10));
 }
 
+/** Each row's height and, measured from its top, where the label's first line, the meta and the box sit. */
 function rows(page: Page) {
 	return page.getByTestId('checkbox-rows').getByRole('checkbox').evaluateAll((nodes) => nodes.map((node) => {
-		const box = node.getBoundingClientRect();
+		const row = node.getBoundingClientRect();
+		const round = (value: number) => Math.round(value * 10) / 10;
+		const firstLine = (element: Element | null) => {
+			if (!element) return null;
+			const range = document.createRange();
+			range.selectNodeContents(element);
+			const line = range.getClientRects()[0]!;
+			return { top: round(line.top - row.top), middle: round(line.top + line.height / 2 - row.top) };
+		};
 		const content = node.querySelector('.dashboard-checkbox-content')!.getBoundingClientRect();
+		const box = node.querySelector('.dashboard-checkbox-box')!.getBoundingClientRect();
 		return {
-			height: Math.round(box.height * 10) / 10,
-			overflows: content.top < box.top - 0.5 || content.bottom > box.bottom + 0.5,
+			height: round(row.height),
+			overflows: content.top < row.top - 0.5 || content.bottom > row.bottom + 0.5,
+			label: firstLine(node.querySelector('.dashboard-checkbox-label'))!,
+			meta: firstLine(node.querySelector('.dashboard-checkbox-meta')),
+			box: { top: round(box.top - row.top), middle: round(box.top + box.height / 2 - row.top) },
 		};
 	}));
 }
@@ -102,11 +115,44 @@ test('a fit-content chip leaves room for the route plate floor', async ({ page }
 	expect(narrow).toEqual({ box: 24, plate: 24 });
 });
 
-test('a checkbox row grows with a wrapped label at 200% text and keeps 44px at 100%', async ({ page }) => {
-	await open(page, '200%');
-	const large = await rows(page);
-	expect(large.map(({ overflows }) => overflows)).toEqual([false, false]);
-	expect(large[0]!.height).toBeGreaterThan(56);
+test('route plates keep their floor in table cells and min-content grids', async ({ page }) => {
+	// The nowrap cell and the min-content grid match v0.73.4 at 100%; the 1px shrink-to-fit cell now
+	// keeps the 2.9em floor too (v0.73.4 gave it 26px).
+	for (const [text, widths] of [['100%', [44, 43.5, 44]], ['200%', [87, 87, 87]]] as const) {
+		await open(page, text);
+		const plates = await page.evaluate(() => ['cell-nowrap', 'cell-shrink', 'name-grid'].map((id) => {
+			const plate = document.querySelector<HTMLElement>(`[data-testid="${id}"] [data-slot="route-plate"]`)!;
+			return { width: Math.round(plate.getBoundingClientRect().width * 10) / 10, spills: plate.scrollWidth > plate.clientWidth };
+		}));
+		expect(plates, text).toEqual(widths.map((width) => ({ width, spills: false })));
+	}
+});
+
+test('a checkbox row grows with a wrapped label and keeps its box and meta on the first line', async ({ page }) => {
+	for (const text of ['100%', '200%'] as const) {
+		await open(page, text);
+		const rendered = await rows(page);
+		for (const [index, row] of rendered.entries()) {
+			expect(row.overflows, `${text} row ${index}`).toBe(false);
+			expect(Math.abs(row.box.middle - row.label.middle), `${text} row ${index} box`).toBeLessThanOrEqual(1);
+			if (row.meta) expect(Math.abs(row.meta.middle - row.label.middle), `${text} row ${index} meta`).toBeLessThanOrEqual(1);
+		}
+		if (text === '200%') expect(rendered[0]!.height).toBeGreaterThan(56);
+		else {
+			// A one-line row keeps the v0.73.4 geometry: 44px, box 14px and label 14.4px from the top.
+			expect(rendered[1]).toEqual({ height: 44, overflows: false, label: { top: 14.4, middle: 21.9 }, meta: null, box: { top: 14, middle: 22 } });
+		}
+	}
+});
+
+test('a consumer class that centres the row still centres the box', async ({ page }) => {
 	await open(page, '100%');
-	expect(await rows(page)).toEqual([{ height: 44, overflows: false }, { height: 44, overflows: false }]);
+	const chip = await page.getByTestId('centred-chip').getByRole('checkbox').evaluate((node) => {
+		const row = node.getBoundingClientRect();
+		const box = node.querySelector('.dashboard-checkbox-box')!.getBoundingClientRect();
+		return { row: row.top + row.height / 2, box: box.top + box.height / 2, height: row.height };
+	});
+	expect(chip.height).toBe(56);
+	// The box carries only its small first-line offset (half of 1lh - 1rem) off the centre.
+	expect(Math.abs(chip.box - chip.row)).toBeLessThanOrEqual(1);
 });
