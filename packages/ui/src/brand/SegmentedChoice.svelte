@@ -232,6 +232,10 @@
 		.segmented-choice--joined-grid .segmented-choice-segment--active {
 			border-color: Highlight;
 		}
+		.segmented-choice--joined-grid .segmented-choice-segment--active:focus-visible {
+			outline-color: HighlightText !important;
+			outline-offset: -4px;
+		}
 	}
 	.segmented-choice-segment:focus-visible {
 		outline: 2px solid var(--ring);

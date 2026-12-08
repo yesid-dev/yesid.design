@@ -186,26 +186,66 @@ test.describe('SegmentedChoice joined-grid themes and forced colors', { tag: '@t
 		await expectNoHorizontalOverflow(page);
 	});
 
-	test('preserves segment borders, active highlight, and focus outline in forced colors', async ({ page }) => {
-		await page.emulateMedia({ forcedColors: 'active' });
-		await openRoute(page, '/segmented-choice', { width: 320, height: 900 });
-		await page.addStyleTag({ content: 'html { font-size: 200%; }' });
-		await page.evaluate(() => document.fonts.ready);
+	for (const { width, textSize, expectedCols } of [
+		{ width: 320, textSize: 200, expectedCols: 1 },
+		{ width: 390, textSize: 100, expectedCols: 2 },
+	]) {
+		test(`preserves distinct active selection, drawn borders, and focus ring in forced colors (${expectedCols}-column)`, async ({ page }) => {
+			await page.emulateMedia({ forcedColors: 'active' });
+			await openRoute(page, '/segmented-choice', { width, height: 900 });
+			if (textSize !== 100) {
+				await page.addStyleTag({ content: `html { font-size: ${textSize}%; }` });
+				await page.evaluate(() => document.fonts.ready);
+			}
 
-		const group = page.locator('[data-fixture="en-4"] [data-slot="segmented-choice"]');
-		const active = group.getByRole('radio', { name: 'Last month' });
-		const inactive = group.getByRole('radio', { name: 'Yesterday' });
+			const group = page.locator('[data-fixture="en-4"] [data-slot="segmented-choice"]');
+			expect(await columnCount(group)).toBe(expectedCols);
 
-		await expect(inactive).toHaveCSS('border-top-style', 'solid');
-		await expect(inactive).toHaveCSS('border-top-width', '1px');
-		await expect(active).toHaveCSS('forced-color-adjust', 'none');
+			const active = group.getByRole('radio', { name: 'Last month' });
+			const inactive = group.getByRole('radio', { name: 'Yesterday' });
 
-		await active.focus();
-		await page.keyboard.press('ArrowRight');
-		const next = group.getByRole('radio', { name: 'All time' });
-		await expect(next).toBeFocused();
-		await expect(next).toHaveCSS('outline-style', 'solid');
-		await expect(next).toHaveCSS('outline-width', '2px');
-		await expect(next).toHaveCSS('outline-offset', '-3px');
-	});
+			// Unfocused enabled active segment stays visually distinct from inactive segments.
+			const unfocused = await group.evaluate((root) => {
+				const selected = root.querySelector<HTMLElement>('[role="radio"][aria-checked="true"]')!;
+				const other = root.querySelector<HTMLElement>('[role="radio"][aria-checked="false"]')!;
+				const s = getComputedStyle(selected);
+				const o = getComputedStyle(other);
+				return {
+					active: { bg: s.backgroundColor, color: s.color, adjust: s.forcedColorAdjust },
+					inactive: {
+						bg: o.backgroundColor,
+						color: o.color,
+						borderTopStyle: o.borderTopStyle,
+						borderTopWidth: o.borderTopWidth,
+						borderLeftStyle: o.borderLeftStyle,
+						borderLeftWidth: o.borderLeftWidth,
+					},
+				};
+			});
+			expect(unfocused.active.adjust).toBe('none');
+			expect(unfocused.active.bg).not.toBe(unfocused.inactive.bg);
+			expect(unfocused.active.color).not.toBe(unfocused.inactive.color);
+			// Separators are real drawn borders in forced colors, not background-only gaps.
+			expect(unfocused.inactive.borderTopStyle).toBe('solid');
+			expect(unfocused.inactive.borderTopWidth).toBe('1px');
+			expect(unfocused.inactive.borderLeftStyle).toBe('solid');
+			expect(unfocused.inactive.borderLeftWidth).toBe('1px');
+
+			// Focus remains clearly visible on top of the Highlight active fill.
+			await active.focus();
+			await page.keyboard.press('ArrowRight');
+			const next = group.getByRole('radio', { name: 'All time' });
+			await expect(next).toBeFocused();
+			await expect(next).toHaveAttribute('aria-checked', 'true');
+			await expect(next).toHaveCSS('outline-style', 'solid');
+			await expect(next).toHaveCSS('outline-width', '2px');
+			await expect(next).toHaveCSS('outline-offset', '-4px');
+			const focused = await next.evaluate((el) => {
+				const s = getComputedStyle(el);
+				return { bg: s.backgroundColor, color: s.color, outlineColor: s.outlineColor };
+			});
+			expect(focused.outlineColor).toBe(focused.color);
+			expect(focused.outlineColor).not.toBe(focused.bg);
+		});
+	}
 });
