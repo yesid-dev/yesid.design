@@ -73,8 +73,10 @@
 </Button>
 
 <style>
+	/* Wrapped labels grow the row; the 44px floor keeps short rows unchanged. */
 	:global(.dashboard-checkbox-row) {
 		inline-size: 100%;
+		block-size: auto;
 		min-block-size: var(--size-tap-min);
 		min-inline-size: var(--size-tap-min);
 		justify-content: flex-start;
