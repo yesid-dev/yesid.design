@@ -67,6 +67,13 @@
     },
     {
       "specs": [
+        "combobox-select-wrap.spec.ts",
+        "accessibility.spec.ts"
+      ],
+      "prefix": "apps/gallery/src/routes/combobox-select-wrap/"
+    },
+    {
+      "specs": [
         "d1-record.spec.ts",
         "accessibility.spec.ts"
       ],

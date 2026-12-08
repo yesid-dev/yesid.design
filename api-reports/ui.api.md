@@ -1233,6 +1233,7 @@ interface ComboboxProps extends ComboboxBehaviorProps {
     class?: string;
     clearable?: boolean;
     clearLabel: string;
+    describedBy?: string;
     emptyLabel: string;
     fold: (raw: string) => string;
     label: string;

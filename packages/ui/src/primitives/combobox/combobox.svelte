@@ -64,6 +64,8 @@
 		onValueChange?: (value: string | null) => void;
 		/** Accessible label for the combobox control. */
 		label: string;
+		/** Id of an element that describes the control, set as its `aria-describedby`, also while disabled. */
+		describedBy?: string;
 		/** Placeholder shown before a choice is made. */
 		placeholder?: string;
 		/**
@@ -134,6 +136,7 @@
 		loop,
 		scrollAlignment,
 		label,
+		describedBy,
 		placeholder,
 		clearable = true,
 		clearLabel,
@@ -269,6 +272,7 @@
 				data-slot="combobox-trigger"
 				class="combobox-select-trigger"
 				aria-label={label}
+				aria-describedby={describedBy}
 				aria-required={required || undefined}
 			>
 				{#snippet child({ props })}
@@ -340,6 +344,7 @@
 			data-slot="combobox-input"
 			class="combobox-input"
 			aria-label={label}
+			aria-describedby={describedBy}
 			aria-controls={listboxId}
 			{placeholder}
 			defaultValue={selectedLabel}
@@ -420,7 +425,8 @@
 		background: var(--card);
 		border: 1px solid var(--border);
 		border-radius: var(--radius-md);
-		padding: 0.5rem var(--size-tap-min) 0.5rem 0.75rem;
+		/* The start inset stops at 12px so 200% text keeps its line room; the end keeps the chevron target. */
+		padding: 0.5rem var(--size-tap-min) 0.5rem min(0.75rem, 12px);
 		line-height: 1.4;
 	}
 	/* Reserve the second target only while the clear button is present so placeholders keep room in narrow rails. */
@@ -494,9 +500,10 @@
 	:global(.combobox-select-trigger:disabled) {
 		cursor: default;
 	}
+	/* Lines break between words; a word wider than the field still breaks rather than overflow. */
 	.combobox-select-label {
 		min-width: 0;
-		overflow-wrap: anywhere;
+		overflow-wrap: break-word;
 	}
 
 	/* The portal-rendered listbox: a bordered card popover, capped height with
@@ -562,7 +569,7 @@
 	:global(.combobox-select-content) .combobox-item-label,
 	:global(.combobox-select-content) .combobox-item-sub {
 		white-space: normal;
-		overflow-wrap: anywhere;
+		overflow-wrap: break-word;
 	}
 	:global(.combobox-item-check) {
 		margin-left: auto;
