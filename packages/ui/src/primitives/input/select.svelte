@@ -55,7 +55,8 @@
 		data-slot="select"
 		aria-invalid={isInvalid ? true : undefined}
 		class={cn(
-			'yesid-select min-h-[var(--size-tap-min)] cursor-pointer appearance-none py-2.5 pl-3.5 pr-10',
+			// Inline padding and the chevron inset stop at their 100% px values, so 200% text keeps room for the value.
+			'yesid-select min-h-[var(--size-tap-min)] cursor-pointer appearance-none py-2.5 pl-[min(0.875rem,14px)] pr-[min(2.5rem,40px)]',
 			FIELD_BASE_CLASSES,
 			fieldTextClass(textSize),
 			isInvalid && FIELD_INVALID_CLASS,
@@ -76,7 +77,7 @@
 	<ChevronDown
 		size={16}
 		strokeWidth={2}
-		class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[var(--muted-foreground)]"
+		class="pointer-events-none absolute right-[min(0.75rem,12px)] top-1/2 -translate-y-1/2 text-[var(--muted-foreground)]"
 		aria-hidden="true"
 	/>
 </div>

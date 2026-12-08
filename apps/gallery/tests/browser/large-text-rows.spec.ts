@@ -139,20 +139,26 @@ test('a checkbox row grows with a wrapped label and keeps its box and meta on th
 		}
 		if (text === '200%') expect(rendered[0]!.height).toBeGreaterThan(56);
 		else {
-			// A one-line row keeps the v0.73.4 geometry: 44px, box 14px and label 14.4px from the top.
-			expect(rendered[1]).toEqual({ height: 44, overflows: false, label: { top: 14.4, middle: 21.9 }, meta: null, box: { top: 14, middle: 22 } });
+			// A one-line row keeps the v0.73.4 geometry: 44px, the 16px square centred 22px from the top and
+			// the label line 14.4px down. Engines round line boxes differently (WebKit gives 14.5), so the
+			// label allows half a pixel.
+			const [, line] = rendered;
+			expect({ height: line!.height, overflows: line!.overflows, box: line!.box.middle }).toEqual({ height: 44, overflows: false, box: 22 });
+			expect(Math.abs(line!.label.top - 14.4)).toBeLessThanOrEqual(0.5);
 		}
 	}
 });
 
-test('a consumer class that centres the row still centres the box', async ({ page }) => {
-	await open(page, '100%');
-	const chip = await page.getByTestId('centred-chip').getByRole('checkbox').evaluate((node) => {
-		const row = node.getBoundingClientRect();
-		const box = node.querySelector('.dashboard-checkbox-box')!.getBoundingClientRect();
-		return { row: row.top + row.height / 2, box: box.top + box.height / 2, height: row.height };
-	});
-	expect(chip.height).toBe(56);
-	// The box carries only its small first-line offset (half of 1lh - 1rem) off the centre.
-	expect(Math.abs(chip.box - chip.row)).toBeLessThanOrEqual(1);
+test('a consumer class that centres the row centres the checkbox square exactly', async ({ page }) => {
+	for (const text of ['100%', '200%'] as const) {
+		await open(page, text);
+		const chip = await page.getByTestId('centred-chip').getByRole('checkbox').evaluate((node) => {
+			const row = node.getBoundingClientRect();
+			const box = node.querySelector('.dashboard-checkbox-box')!.getBoundingClientRect();
+			return { row: row.top + row.height / 2, box: box.top + box.height / 2, height: row.height };
+		});
+		if (text === '100%') expect(chip.height).toBe(56);
+		// The square is centred in a one-line box, so it has no offset from the row centre.
+		expect(Math.abs(chip.box - chip.row), text).toBeLessThanOrEqual(0.5);
+	}
 });
