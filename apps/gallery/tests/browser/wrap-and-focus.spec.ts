@@ -42,20 +42,23 @@ test.describe('wrapping Button', () => {
 
 	test('keeps the v0.73.4 geometry where the label fits', async ({ page }) => {
 		await open(page);
+		// Font metrics differ by platform, so compare each box with the same button under v0.73.4's overflow-wrap.
 		const boxes = await page.getByTestId('row').getByRole('button').evaluateAll((nodes) =>
 			nodes.map((node) => {
-				const { width, height } = node.getBoundingClientRect();
-				return { width: Math.round(width * 10) / 10, height: Math.round(height * 10) / 10 };
+				const element = node as HTMLElement;
+				const measure = () => JSON.stringify(element.getBoundingClientRect());
+				const now = measure();
+				element.style.overflowWrap = 'anywhere';
+				const before = measure();
+				element.style.overflowWrap = '';
+				return { now, before, height: element.getBoundingClientRect().height };
 			}));
-		// Measured on v0.73.4 in this fixture.
-		expect(boxes).toEqual(BUTTON_BOXES);
+		for (const box of boxes) {
+			expect(box.now).toBe(box.before);
+			expect(box.height).toBe(44);
+		}
 	});
 });
-
-const BUTTON_BOXES = [
-	{ width: 119.3, height: 44 },
-	{ width: 82.7, height: 44 },
-];
 
 test.describe('TabsTrigger keyboard focus', { tag: '@theme' }, () => {
 	for (const variant of ['default', 'line']) {
