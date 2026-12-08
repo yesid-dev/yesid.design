@@ -49,6 +49,13 @@
 		{ key: 'annee', label: 'Dernière année', disabled: true },
 	];
 
+	const longWords: readonly SegmentedChoiceOption[] = [
+		{ key: 'cable', label: 'Téléphérique' },
+		{ key: 'slowdowns', label: 'Ralentissements' },
+		{ key: 'transfers', label: 'Correspondances' },
+		{ key: 'access', label: 'Accessibilité' },
+	];
+
 	let en2Value = $state('last-month');
 	let en3Value = $state('last-month');
 	let en4Value = $state('last-month');
@@ -59,6 +66,10 @@
 	let fr6Value = $state('mois');
 	let appEn4Value = $state('last-month');
 	let appFr4Value = $state('mois');
+	let longMonoValue = $state('cable');
+	let longAppValue = $state('cable');
+	let defaultValue = $state('last-month');
+	let fitRowValue = $state('last-month');
 </script>
 
 <svelte:head><title>SegmentedChoice joined grid · yesid.design</title></svelte:head>
@@ -105,6 +116,26 @@
 		</div>
 		<div class="case" data-fixture="app-fr-4" lang="fr">
 			<SegmentedChoice options={fr4} value={appFr4Value} label="App quatre choix" variant="joined-grid" onSelect={(key) => (appFr4Value = key)} />
+		</div>
+		<div class="case" data-fixture="app-long-words" lang="fr">
+			<SegmentedChoice options={longWords} value={longAppValue} label="Mots longs (app)" variant="joined-grid" onSelect={(key) => (longAppValue = key)} />
+		</div>
+	</section>
+
+	<section aria-labelledby="long-heading" lang="fr">
+		<h2 id="long-heading">Long words (mono font)</h2>
+		<div class="case" data-fixture="long-words">
+			<SegmentedChoice options={longWords} value={longMonoValue} label="Mots longs" variant="joined-grid" onSelect={(key) => (longMonoValue = key)} />
+		</div>
+	</section>
+
+	<section aria-labelledby="variants-heading">
+		<h2 id="variants-heading">Default and fit-row variants</h2>
+		<div class="case" data-fixture="variant-default">
+			<SegmentedChoice options={en3} value={defaultValue} label="Default variant choices" onSelect={(key) => (defaultValue = key)} />
+		</div>
+		<div class="case" data-fixture="variant-fit-row">
+			<SegmentedChoice options={en3} value={fitRowValue} label="Fit-row variant choices" variant="fit-row" onSelect={(key) => (fitRowValue = key)} />
 		</div>
 	</section>
 </div>

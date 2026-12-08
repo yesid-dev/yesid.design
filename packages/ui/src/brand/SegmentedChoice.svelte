@@ -186,9 +186,10 @@
 		font-family: var(--segmented-choice-font, var(--font-mono));
 		font-size: var(--text-small);
 		line-height: 1.2;
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
+		display: inline-grid;
+		grid-template-columns: minmax(0, 1fr);
+		align-content: center;
+		text-align: center;
 		min-inline-size: 0;
 		max-inline-size: 100%;
 		min-height: 44px;
@@ -214,6 +215,10 @@
 		background-color: var(--primary);
 		color: var(--primary-foreground);
 	}
+	.segmented-choice-segment:focus-visible {
+		outline: 2px solid var(--ring);
+		outline-offset: 2px;
+	}
 	@media (forced-colors: active) {
 		.segmented-choice--joined-grid {
 			gap: 0;
@@ -228,18 +233,19 @@
 			forced-color-adjust: none;
 			background-color: Highlight;
 			color: HighlightText;
+			box-shadow: none;
 		}
 		.segmented-choice--joined-grid .segmented-choice-segment--active {
 			border-color: Highlight;
 		}
+		.segmented-choice-segment--active:focus-visible {
+			outline-color: CanvasText;
+		}
 		.segmented-choice--joined-grid .segmented-choice-segment--active:focus-visible {
+			/* Beats base.css's !important CanvasText outline, which sits inside the Highlight fill here. */
 			outline-color: HighlightText !important;
 			outline-offset: -4px;
 		}
-	}
-	.segmented-choice-segment:focus-visible {
-		outline: 2px solid var(--ring);
-		outline-offset: 2px;
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.segmented-choice-segment {
