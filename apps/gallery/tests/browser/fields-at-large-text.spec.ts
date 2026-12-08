@@ -50,7 +50,8 @@ function joined(group: Locator) {
 				range.setEnd(text, index + 1);
 				return Math.round(range.getBoundingClientRect().top);
 			};
-			for (const match of text.data.matchAll(/\S+/g)) {
+			// A break after a hyphen is a word break, not a split.
+			for (const match of text.data.matchAll(/[^\s-]+-?/g)) {
 				if (top(match.index) !== top(match.index + match[0].length - 1)) split.push(match[0]);
 			}
 		}
@@ -77,6 +78,9 @@ test('a joined grid keeps a long word whole by dropping to one column', async ({
 	const wide = await joined(page.getByTestId('joined-wide').getByRole('radiogroup'));
 	expect(wide).toEqual(expect.objectContaining({ columns: 2, split: [], overflow: false }));
 	expect(wide.widths[0]).toBe(wide.widths[1]);
+	// Hyphenated names count only up to each hyphen, so the rail keeps two columns.
+	const hyphen = await joined(page.getByTestId('joined-hyphen').getByRole('radiogroup'));
+	expect(hyphen).toEqual(expect.objectContaining({ columns: 2, split: [], overflow: false }));
 });
 
 test('joined grids whose words fit keep their v0.73.4 two equal columns', async ({ page }) => {
