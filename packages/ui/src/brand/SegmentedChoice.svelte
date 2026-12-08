@@ -1,7 +1,8 @@
 <!--
   A segmented single choice with radio-group semantics: one tab stop, arrow keys move and select,
   disabled options are skipped. It is controlled: every pick, including the current option, calls
-  `onSelect` and the caller sets `value`. `joined-grid` lays the options out two per row as one block.
+  `onSelect` and the caller sets `value`. `joined-grid` lays the options out two per row as one
+  block and drops to one column when narrow or enlarged text would split words.
 -->
 <script module lang="ts">
 	import type { HTMLAttributes } from 'svelte/elements';
@@ -138,14 +139,18 @@
 	.segmented-choice--fit-row .segmented-choice-segment { flex: 1 1 auto; }
 	.segmented-choice--joined-grid {
 		display: grid;
-		grid-template-columns: repeat(2, minmax(0, 1fr));
+		font-size: var(--text-small);
+		grid-template-columns: repeat(
+			auto-fit,
+			minmax(min(100%, max(var(--segmented-choice-min-column, 7em), calc(50% - 1px))), 1fr)
+		);
 		grid-auto-rows: minmax(52px, auto);
 		width: 100%;
 		min-width: 0;
-		gap: 0;
+		gap: 1px;
 		padding: 0;
 		overflow: hidden;
-		background: color-mix(in srgb, var(--primary) 6%, var(--card));
+		background: var(--border);
 	}
 	.segmented-choice--joined-grid .segmented-choice-segment {
 		width: 100%;
@@ -154,19 +159,19 @@
 		padding-inline: 0.375rem;
 		border: 0;
 		border-radius: 0;
+		background-color: color-mix(in srgb, var(--primary) 6%, var(--card));
 		scale: 1 !important;
 		transform: none !important;
 	}
-	.segmented-choice--joined-grid .segmented-choice-segment:nth-child(even) {
-		border-inline-start: 1px solid var(--border);
+	.segmented-choice--joined-grid .segmented-choice-segment:disabled:not(.segmented-choice-segment--active) {
+		opacity: 1;
+		color: color-mix(in srgb, var(--muted-foreground) 40%, transparent);
 	}
-	.segmented-choice--joined-grid .segmented-choice-segment:nth-child(n + 3) {
-		border-block-start: 1px solid var(--border);
-	}
-	.segmented-choice--joined-grid[data-segment-count='3'] .segmented-choice-segment:last-child {
+	.segmented-choice--joined-grid .segmented-choice-segment:last-child:nth-child(odd) {
 		grid-column: 1 / -1;
 	}
 	.segmented-choice--joined-grid .segmented-choice-segment--active {
+		background-color: var(--primary);
 		box-shadow: inset 0 1px 0 var(--edge-highlight);
 	}
 	.segmented-choice--joined-grid .segmented-choice-segment:focus-visible {
@@ -188,7 +193,7 @@
 		max-inline-size: 100%;
 		min-height: 44px;
 		white-space: normal;
-		overflow-wrap: anywhere;
+		overflow-wrap: break-word;
 		padding: 0.375rem 0.8rem;
 		border-radius: var(--radius-md);
 		cursor: pointer;
@@ -196,7 +201,7 @@
 			background-color var(--duration-fast) var(--ease-default),
 			color var(--duration-fast) var(--ease-default);
 	}
-	.segmented-choice-segment:hover:not(:disabled) {
+	.segmented-choice-segment:hover:not(:disabled):not(.segmented-choice-segment--active) {
 		color: var(--foreground);
 	}
 	.segmented-choice-segment:disabled {
@@ -210,10 +215,22 @@
 		color: var(--primary-foreground);
 	}
 	@media (forced-colors: active) {
-		.segmented-choice-segment--active:disabled {
+		.segmented-choice--joined-grid {
+			gap: 0;
+			background: Canvas;
+		}
+		.segmented-choice--joined-grid .segmented-choice-segment {
+			background-color: ButtonFace;
+			border: 1px solid ButtonBorder;
+		}
+		.segmented-choice-segment--active,
+		.segmented-choice--joined-grid .segmented-choice-segment--active {
 			forced-color-adjust: none;
 			background-color: Highlight;
 			color: HighlightText;
+		}
+		.segmented-choice--joined-grid .segmented-choice-segment--active {
+			border-color: Highlight;
 		}
 	}
 	.segmented-choice-segment:focus-visible {

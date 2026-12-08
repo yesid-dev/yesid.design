@@ -46,9 +46,28 @@ describe('SegmentedChoice', () => {
 });
 
 it('keeps radio selection and arrow focus in fit-row layout', async () => {
- const onSelect = vi.fn();
- const view = render(SegmentedChoice, { props: { options, value: 'day', label: 'Period', variant: 'fit-row', onSelect } });
- await fireEvent.keyDown(view.getByRole('radio', { name: 'Day' }), { key: 'ArrowRight' });
- expect(onSelect).toHaveBeenCalledWith('month');
- expect(document.activeElement).toBe(view.getByRole('radio', { name: 'Month' }));
+	const onSelect = vi.fn();
+	const view = render(SegmentedChoice, { props: { options, value: 'day', label: 'Period', variant: 'fit-row', onSelect } });
+	await fireEvent.keyDown(view.getByRole('radio', { name: 'Day' }), { key: 'ArrowRight' });
+	expect(onSelect).toHaveBeenCalledWith('month');
+	expect(document.activeElement).toBe(view.getByRole('radio', { name: 'Month' }));
+});
+
+it('keeps radio selection, roving tabindex, and arrow focus in joined-grid layout', async () => {
+	const onSelect = vi.fn();
+	const view = render(SegmentedChoice, {
+		props: { options, value: 'day', label: 'Period', variant: 'joined-grid', onSelect },
+	});
+	expect(view.getByRole('radiogroup', { name: 'Period' }).getAttribute('data-variant')).toBe('joined-grid');
+	expect(options.map((option) => view.getByRole('radio', { name: option.label }).tabIndex)).toEqual([0, -1, -1]);
+
+	await fireEvent.keyDown(view.getByRole('radio', { name: 'Day' }), { key: 'ArrowDown' });
+	expect(onSelect).toHaveBeenLastCalledWith('month');
+	expect(document.activeElement).toBe(view.getByRole('radio', { name: 'Month' }));
+
+	await view.rerender({ options, value: 'month', label: 'Period', variant: 'joined-grid', onSelect });
+	expect(options.map((option) => view.getByRole('radio', { name: option.label }).tabIndex)).toEqual([-1, -1, 0]);
+	await fireEvent.keyDown(view.getByRole('radio', { name: 'Month' }), { key: 'ArrowUp' });
+	expect(onSelect).toHaveBeenLastCalledWith('day');
+	expect(document.activeElement).toBe(view.getByRole('radio', { name: 'Day' }));
 });
