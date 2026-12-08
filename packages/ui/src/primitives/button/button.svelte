@@ -90,10 +90,23 @@
 	}: ButtonProps = $props();
 	const classes = $derived(cn(
 		buttonVariants({ variant, size }),
-		wrap && 'h-auto min-h-[var(--size-tap-min)] min-w-[var(--size-tap-min)] max-w-full shrink whitespace-normal py-2 [overflow-wrap:break-word] [word-break:normal] [&>span]:min-w-0',
+		wrap && 'h-auto min-h-[var(--size-tap-min)] min-w-[var(--size-tap-min)] max-w-full shrink whitespace-normal py-2 [word-break:normal] [&>span]:min-w-0',
 		className,
 	));
 </script>
+
+<!--
+  A wrapping label sits in a span. Text alone becomes one shrinkable flex item that breaks between words
+  and inside a word only as a last resort. With element children (icons, plates, spans) the span is
+  display: contents, so they stay the button's own flex items as before.
+-->
+{#snippet label(children: ButtonProps['children'])}
+	{#if wrap}
+		<span class="button-label" data-slot="button-label">{@render children?.()}</span>
+	{:else}
+		{@render children?.()}
+	{/if}
+{/snippet}
 
 {#if elementProps.href != null}
 	{@const { href, disabled, children, ...anchorProps } = elementProps}
@@ -108,7 +121,7 @@
 		tabindex={disabled ? -1 : undefined}
 		use:pressBounce
 	>
-		{@render children?.()}
+		{@render label(children)}
 	</a>
 {:else}
 	{@const { href: _href, type = 'button', disabled, children, ...buttonProps } = elementProps}
@@ -121,6 +134,20 @@
 		{disabled}
 		use:pressBounce
 	>
-		{@render children?.()}
+		{@render label(children)}
 	</button>
 {/if}
+
+<style>
+	.button-label {
+		min-inline-size: 0;
+		overflow-wrap: break-word;
+	}
+	.button-label:has(> :global(*)) {
+		display: contents;
+		overflow-wrap: anywhere;
+	}
+	.button-label:has(> :global(*)) > :global(span) {
+		min-inline-size: 0;
+	}
+</style>

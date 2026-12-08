@@ -40,22 +40,42 @@ test.describe('wrapping Button', () => {
 		}
 	});
 
-	test('keeps the v0.73.4 geometry where the label fits', async ({ page }) => {
+	test('breaks a word wider than a fixed button inside the button', async ({ page }) => {
 		await open(page);
-		// Font metrics differ by platform, so compare each box with the same button under v0.73.4's overflow-wrap.
-		const boxes = await page.getByTestId('row').getByRole('button').evaluateAll((nodes) =>
+		for (const text of ['100%', '200%']) {
+			await page.locator('html').evaluate((node, size) => { node.style.fontSize = size; }, text);
+			for (const button of await page.getByTestId('columns').getByRole('button').all()) {
+				const fit = await button.evaluate((node) => ({
+					inside: node.scrollWidth <= node.clientWidth,
+					width: Math.round(node.getBoundingClientRect().width),
+				}));
+				expect(fit, `${text} ${await button.innerText()}`).toEqual({ inside: true, width: 117 });
+			}
+		}
+	});
+
+	test('keeps the v0.73.4 geometry where the label fits, with or without an icon', async ({ page }) => {
+		await open(page);
+		// Font metrics differ by platform, so compare each button with itself in v0.73.4's markup and
+		// overflow-wrap: the label's nodes moved back out of the span, as direct children of the button.
+		const results = await page.getByTestId('row').getByRole('button').evaluateAll((nodes) =>
 			nodes.map((node) => {
 				const element = node as HTMLElement;
-				const measure = () => JSON.stringify(element.getBoundingClientRect());
+				const measure = () => JSON.stringify(
+					[element, ...element.querySelectorAll('svg')].map((part) => part.getBoundingClientRect()),
+				);
 				const now = measure();
+				const label = element.querySelector('[data-slot="button-label"]')!;
+				const display = getComputedStyle(label).display;
+				label.replaceWith(...label.childNodes);
 				element.style.overflowWrap = 'anywhere';
 				const before = measure();
-				element.style.overflowWrap = '';
-				return { now, before, height: element.getBoundingClientRect().height };
+				return { now, before, display, height: element.getBoundingClientRect().height };
 			}));
-		for (const box of boxes) {
-			expect(box.now).toBe(box.before);
-			expect(box.height).toBe(44);
+		expect(results.map(({ display }) => display)).toEqual(['block', 'block', 'contents']);
+		for (const result of results) {
+			expect(result.now).toBe(result.before);
+			expect(result.height).toBe(44);
 		}
 	});
 });

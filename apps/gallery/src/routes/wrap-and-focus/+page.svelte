@@ -17,6 +17,15 @@
 <div class="row" data-testid="row">
 	<Button variant="outline" size="sm" wrap>Express service</Button>
 	<Button variant="outline" wrap>Near me</Button>
+	<Button variant="outline" wrap data-testid="icon-button">
+		<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="currentColor" /></svg>
+		Near me
+	</Button>
+</div>
+<!-- Fixed narrow columns: a word wider than the button breaks inside the button. -->
+<div class="columns" data-testid="columns">
+	<Button variant="outline" wrap>Réinitialiser</Button>
+	<Button variant="outline" wrap>Supercalifragilisticexpialidocious</Button>
 </div>
 
 <h2>Tabs</h2>
@@ -35,6 +44,12 @@
 	.narrowest {
 		display: grid;
 		grid-template-columns: min-content;
+		margin-block-end: 16px;
+	}
+	.columns {
+		display: grid;
+		grid-template-columns: repeat(2, 117px);
+		gap: 8px;
 		margin-block-end: 16px;
 	}
 	.row {

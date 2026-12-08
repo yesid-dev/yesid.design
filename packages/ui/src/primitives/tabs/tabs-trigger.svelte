@@ -17,8 +17,7 @@
 		'relative inline-flex min-h-[var(--size-tap-min)] flex-1 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-md border border-transparent px-3 py-2 text-small font-medium text-muted-foreground transition-colors hover:text-foreground group-data-[orientation=vertical]/tabs:w-full group-data-[orientation=vertical]/tabs:justify-start disabled:pointer-events-none disabled:opacity-50',
 		// Icon sizing + non-interactivity.
 		"[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
-		// Focus ring: the kit's 2px ring. outline-none sets the outline style to none, so focus sets it back to solid.
-		'outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+		// Focus ring: base.css draws the kit's 2px ring on :focus-visible, as for Button.
 		// default variant: unified primary active fill matching SegmentedChoice and ToggleChip.
 		'group-data-[variant=default]/tabs-list:data-[state=active]:bg-primary group-data-[variant=default]/tabs-list:data-[state=active]:text-primary-foreground group-data-[variant=default]/tabs-list:data-[state=active]:font-semibold',
 		// line variant: transparent rail with crisp 2px primary bottom indicator.
