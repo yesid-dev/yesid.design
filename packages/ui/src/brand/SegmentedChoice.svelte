@@ -43,13 +43,17 @@
 	}: SegmentedChoiceProps<K> = $props();
 
 	const refs: (HTMLButtonElement | null)[] = $state([]);
-	// The longest word in characters. The joined grid keeps each column at least that wide (in `ch` of
-	// the segment font) and drops to one column below it, so a word does not break mid-word.
+	// The longest unbreakable run in characters: words split at spaces and after hyphens, where a line
+	// may break, each part keeping its hyphen. The joined grid keeps each column at least that wide (in
+	// `ch` of the segment font) and drops to one column below it, so a word does not break mid-word.
 	const longestWord = $derived(
 		Math.max(
 			0,
 			...options.flatMap((option) =>
-				(option.compactLabel ?? option.label).split(/\s+/).map((word) => [...word].length),
+				(option.compactLabel ?? option.label)
+					.split(/\s+/)
+					.flatMap((word) => word.match(/[^-]*-|[^-]+$/g) ?? [])
+					.map((part) => [...part].length),
 			),
 		),
 	);

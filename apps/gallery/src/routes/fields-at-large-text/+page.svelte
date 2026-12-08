@@ -10,7 +10,12 @@
 		{ key: 'speed', label: 'Vitesses' },
 		{ key: 'slowdowns', label: 'Ralentissements' },
 	];
+	const directions: readonly SegmentedChoiceOption[] = [
+		{ key: 'north', label: 'Henri-Bourassa' },
+		{ key: 'south', label: 'Saint-Laurent' },
+	];
 	let rail = $state('slowdowns');
+	let direction = $state('north');
 	let wide = $state('slowdowns');
 	let railApp = $state('slowdowns');
 </script>
@@ -34,6 +39,10 @@
 	</div>
 	<div class="rail" data-family="app" data-testid="joined-rail-app">
 		<SegmentedChoice options={layers} value={railApp} label="Couche, rail (app)" variant="joined-grid" onSelect={(key) => (railApp = key)} />
+	</div>
+	<!-- Hyphenated names may break after the hyphen, so they still fit two columns in the rail. -->
+	<div class="rail" data-testid="joined-hyphen">
+		<SegmentedChoice options={directions} value={direction} label="Direction, rail" variant="joined-grid" onSelect={(key) => (direction = key)} />
 	</div>
 	<div class="wide" data-testid="joined-wide">
 		<SegmentedChoice options={layers} value={wide} label="Couche, large" variant="joined-grid" onSelect={(key) => (wide = key)} />
