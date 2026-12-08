@@ -88,6 +88,13 @@
     },
     {
       "specs": [
+        "wrap-and-focus.spec.ts",
+        "accessibility.spec.ts"
+      ],
+      "prefix": "apps/gallery/src/routes/wrap-and-focus/"
+    },
+    {
+      "specs": [
         "d1-record.spec.ts",
         "accessibility.spec.ts"
       ],
