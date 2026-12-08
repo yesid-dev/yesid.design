@@ -120,11 +120,20 @@
 		font-size: var(--text-caption);
 		font-variant-numeric: tabular-nums;
 	}
+	/* The box is one line tall and draws its square centred inside, so the square sits on the first
+	   line of a start-aligned row and exactly in the middle of a row a consumer centres. */
 	.dashboard-checkbox-box {
 		flex: none;
-		margin-block-start: calc((1lh - 1rem) / 2);
+		display: grid;
+		place-items: center;
+		inline-size: 1rem;
+		block-size: 1lh;
+	}
+	.dashboard-checkbox-box::before {
+		content: '';
 		inline-size: 1rem;
 		block-size: 1rem;
+		box-sizing: border-box;
 		border: 1px solid var(--muted-foreground);
 		border-radius: var(--radius-sm);
 		background: transparent;
@@ -132,18 +141,18 @@
 			background-color var(--duration-fast) var(--ease-default),
 			border-color var(--duration-fast) var(--ease-default);
 	}
-	:global(.dashboard-checkbox-row[aria-checked='true']) .dashboard-checkbox-box {
+	:global(.dashboard-checkbox-row[aria-checked='true']) .dashboard-checkbox-box::before {
 		background: var(--primary);
 		border-color: var(--primary);
 		box-shadow: inset 0 0 0 3px var(--card);
 	}
 	@media (prefers-reduced-motion: reduce) {
-		.dashboard-checkbox-box {
+		.dashboard-checkbox-box::before {
 			transition: none;
 		}
 	}
 	@media (forced-colors: active) {
-		:global(.dashboard-checkbox-row[aria-checked='true']) .dashboard-checkbox-box {
+		:global(.dashboard-checkbox-row[aria-checked='true']) .dashboard-checkbox-box::before {
 			background: Highlight;
 			border-color: Highlight;
 			box-shadow: inset 0 0 0 3px Canvas;
