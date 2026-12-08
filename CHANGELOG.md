@@ -1,5 +1,39 @@
 # Changelog
 
+## 0.74.0-rc.1
+
+<!-- release-fragment: button-wrap-tabs-focus -->
+- `@yesid/ui` (patch): `Button` with `wrap` renders its label in a `data-slot="button-label"` span. A text-only label breaks only between words (`overflow-wrap: break-word`), so a button in a column sized to its narrowest content keeps its words whole, and a single word wider than the button still breaks inside it as a last resort. With element children (an icon, a plate, spans) the span is `display: contents`, so they stay the button's own flex items as before. Buttons whose labels fit are unchanged.
+
+  `Tabs` triggers now show the kit's 2px focus ring (`--primary`, 2px offset) on keyboard focus, from the same base rule as `Button`. `outline-none` had left the outline style at `none`, so the ring never drew. Forced colours keep their system ring. The trigger box does not move.
+
+  Migration: a `Button` with `wrap` now has a `<span data-slot="button-label">` between the `<button>` (or `<a>`) and its children. `display: contents` keeps the layout, but it does not change selectors, so a direct-child selector on a wrapping button no longer matches its children. Change `> svg`, `> span` or `> *` on a `<Button wrap>` to a descendant selector (for example `.peek-button svg`), or target `[data-slot="button-label"] > svg`. Buttons without `wrap` render as before. The `[&>span]:min-w-0` class the wrapping button used to carry is gone; the label span now gives its own span children `min-width: 0`.
+
+<!-- release-fragment: combobox-wrap-and-description -->
+- `@yesid/ui` (minor): Select-only `Combobox` (`searchable={false}`) labels now wrap between words at narrow widths and 200% text instead of splitting a word across lines. The trigger label and the list option labels use `overflow-wrap: break-word`, so a single word wider than the field still breaks as a last resort instead of overflowing. Both field modes cap their start padding at `min(0.75rem, 12px)`, which leaves enlarged text more line room while the end padding keeps the chevron's 44px tap target. Nothing changes at 100% text.
+
+  `Combobox` takes an optional `describedBy` id in both modes and sets it as `aria-describedby` on the select-only trigger or the searchable input, including while the control is disabled, so a hint such as "Pick one line first." stays announced. Without it, or with a blank id, no attribute is rendered.
+
+  Space on a select-only trigger no longer closes the list it just opened when the button is still pressed or left active by a touch tap: the trigger now prevents the Space keyup click, since Space is handled on keydown.
+
+  No migration needed.
+
+<!-- release-fragment: large-text-rows -->
+- `@yesid/ui` (patch): Searchable `Combobox` option labels and sublabels now wrap between words instead of being cut with an ellipsis, as select-only options already do, and every option row is at least the 44px tap target (`--size-tap-min`), including a short row without a sublabel.
+
+  `RoutePlate` keeps its 2.9em minimum width when its container sizes itself to its content: a fit-content chip, a table cell or a min-content grid column. A chip holding a plate no longer comes out too narrow and splits the word beside it, and a plate in a shrink-to-fit table cell keeps the floor. The plate still never grows wider than a narrower container.
+
+  `CheckboxRow` grows with a label that wraps at large text instead of overflowing a fixed-height row. Its items start at the top, and the checkbox square and the meta sit beside the label's first line however far the label wraps. A row a consumer centres keeps its box exactly centred. A one-line row keeps its 44px height and layout at 100% text.
+
+  No migration needed.
+
+<!-- release-fragment: select-padding-joined-grid -->
+- `@yesid/ui` (patch): `Select` caps its inline padding and chevron inset at their 100% values (`min(0.875rem, 14px)` start, `min(2.5rem, 40px)` end, chevron at `min(0.75rem, 12px)`), so 200% text keeps room for the chosen value. Nothing changes at 100% text, and the 44px minimum height stays.
+
+  `SegmentedChoice` (`variant="joined-grid"`) keeps each column at least as wide as the longest word in its labels (words split at spaces and after hyphens, where a line may break), measured in `ch` of the segment font plus the segment padding. When two such columns do not fit, it drops to one column instead of breaking the word. A word that is wider than the whole grid still breaks as a last resort. Grids whose words already fit keep their two equal columns.
+
+  No migration needed.
+
 ## 0.73.4
 
 <!-- release-fragment: segmented-choice-word-wrap -->
