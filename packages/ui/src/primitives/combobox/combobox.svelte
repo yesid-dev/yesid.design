@@ -281,7 +281,10 @@
 					<!-- Space is handled on keydown. A button left :active by a touch tap or a held press
 					     still clicks on Space keyup, which would close the list it just opened. -->
 					<button {...props} onkeydown={(event) => handleSelectKeydown(event, props.onkeydown as (event: KeyboardEvent) => void)}
-						onkeyup={(event) => { if (event.key === ' ') event.preventDefault(); }}>
+						onkeyup={(event) => {
+							if (event.key === ' ') event.preventDefault();
+							(props.onkeyup as ((event: KeyboardEvent) => void) | undefined)?.(event);
+						}}>
 						<span class="combobox-select-label">{selectedLabel || placeholder}</span>
 						<span class="combobox-select-chevron" aria-hidden="true"><ChevronDown size={16} /></span>
 					</button>
