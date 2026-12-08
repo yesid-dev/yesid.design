@@ -535,10 +535,12 @@
 		width: min(var(--bits-select-anchor-width), var(--bits-select-content-available-width));
 		max-height: min(20rem, var(--bits-select-content-available-height));
 	}
+	/* Each option is one full tap target, however short its text. */
 	:global(.combobox-item) {
 		display: flex;
 		align-items: center;
 		gap: 0.5rem;
+		min-block-size: var(--size-tap-min);
 		padding: 0.5rem 0.625rem;
 		border-radius: var(--radius-sm);
 		font-size: var(--text-small);
@@ -561,22 +563,14 @@
 		flex-direction: column;
 		min-width: 0;
 	}
+	/* Option text wraps between words in both modes; only a word wider than the list breaks. */
 	.combobox-item-label {
 		font-weight: 600;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
+		overflow-wrap: break-word;
 	}
 	.combobox-item-sub {
 		font-size: var(--text-micro);
 		color: var(--muted-foreground);
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-	}
-	:global(.combobox-select-content) .combobox-item-label,
-	:global(.combobox-select-content) .combobox-item-sub {
-		white-space: normal;
 		overflow-wrap: break-word;
 	}
 	:global(.combobox-item-check) {

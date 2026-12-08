@@ -24,10 +24,15 @@
 >{code}</span>
 
 <style>
+	/* min-inline-size keeps the 2.9em floor in layout but drops it while a flex parent measures
+	   max-content (the % is unresolved there). An empty ::after in the same grid column carries the
+	   floor into that measurement too. */
 	.route-plate {
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
+		display: inline-grid;
+		/* An auto track keeps the min-content floor, so table cells and min-content grids cannot crush it. */
+		grid-template-columns: auto;
+		place-content: center;
+		justify-items: center;
 		min-inline-size: min(2.9em, 100%);
 		max-inline-size: 100%;
 		padding: 0.2em 0.5em;
@@ -38,6 +43,12 @@
 		font: 700 var(--text-small)/1.25 var(--font-mono);
 		font-variant-numeric: tabular-nums;
 		overflow-wrap: anywhere;
+	}
+	.route-plate::after {
+		content: '';
+		/* 2.9em border box: less 0.5em padding and 1px border on each side; never wider than the plate. */
+		inline-size: calc(1.9em - 2px);
+		max-inline-size: 100%;
 	}
 	.route-plate[data-size='lg'] { font-size: var(--text-heading); }
 	.route-plate[data-schedule-only] {
