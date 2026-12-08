@@ -43,6 +43,16 @@
 	}: SegmentedChoiceProps<K> = $props();
 
 	const refs: (HTMLButtonElement | null)[] = $state([]);
+	// The longest word in characters. The joined grid keeps each column at least that wide (in `ch` of
+	// the segment font) and drops to one column below it, so a word does not break mid-word.
+	const longestWord = $derived(
+		Math.max(
+			0,
+			...options.flatMap((option) =>
+				(option.compactLabel ?? option.label).split(/\s+/).map((word) => [...word].length),
+			),
+		),
+	);
 	const selectedIndex = $derived(options.findIndex((option) => option.key === value));
 	const checkedIndex = $derived(
 		selectedIndex >= 0
@@ -97,6 +107,7 @@
 	role="radiogroup"
 	aria-label={label}
 	data-segment-count={options.length}
+	style:--segmented-choice-word={variant === 'joined-grid' ? `${longestWord}ch` : undefined}
 >
 	{#each options as option, index (option.key)}
 		<button
@@ -137,12 +148,25 @@
 	}
 	.segmented-choice--fit-row { width: 100%; }
 	.segmented-choice--fit-row .segmented-choice-segment { flex: 1 1 auto; }
+	/* Each column is at least its longest word: `ch` in the segment font, which sets the root font too,
+	   plus the 0.375rem padding on each side. Two words that cannot fit side by side drop to one column. */
 	.segmented-choice--joined-grid {
 		display: grid;
+		font-family: var(--segmented-choice-font, var(--font-mono));
 		font-size: var(--text-small);
 		grid-template-columns: repeat(
 			auto-fit,
-			minmax(min(100%, max(var(--segmented-choice-min-column, 7em), calc(50% - 1px))), 1fr)
+			minmax(
+				min(
+					100%,
+					max(
+						var(--segmented-choice-min-column, 7em),
+						calc(50% - 1px),
+						calc(var(--segmented-choice-word, 0ch) + 0.75rem)
+					)
+				),
+				1fr
+			)
 		);
 		grid-auto-rows: minmax(52px, auto);
 		width: 100%;

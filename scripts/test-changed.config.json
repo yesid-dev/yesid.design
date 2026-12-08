@@ -81,6 +81,13 @@
     },
     {
       "specs": [
+        "fields-at-large-text.spec.ts",
+        "accessibility.spec.ts"
+      ],
+      "prefix": "apps/gallery/src/routes/fields-at-large-text/"
+    },
+    {
+      "specs": [
         "d1-record.spec.ts",
         "accessibility.spec.ts"
       ],
