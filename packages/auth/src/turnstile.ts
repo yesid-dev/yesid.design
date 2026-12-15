@@ -59,7 +59,8 @@ export async function verifyTurnstile(input: TurnstileVerification): Promise<boo
 		if (success !== true) return false;
 		if (typeof hostname !== 'string' || hostname.toLowerCase() !== expectedHostname) return false;
 		if (input.expectedAction !== undefined && action !== input.expectedAction) return false;
-		const actualCdata = typeof cdata === 'string' ? cdata : '';
+		if (cdata !== undefined && cdata !== null && typeof cdata !== 'string') return false;
+		const actualCdata = cdata ?? '';
 		if (input.expectedCdata !== undefined ? actualCdata !== input.expectedCdata : actualCdata !== '') return false;
 		return true;
 	} catch {

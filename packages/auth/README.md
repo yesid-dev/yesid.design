@@ -79,7 +79,8 @@ if (ok && needsRehash) await saveHash(account.id, await hashPassword(password));
 Better Auth takes `password: { hash: hashPassword, verify: async (data) => (await verifyPassword(data)).ok }`;
 the rehash runs in the product's sign-in hook, where the plain password is still in hand.
 `checkPasswordBreach(password, { fetch })` returns `'breached'`, `'clear'` or `'unavailable'`
-(any error, refusal, malformed reply or timeout, 2.5 s by default); the product decides whether
+(any error, refusal or timeout, 2.5 s by default, or a reply with any line that is not a
+`<suffix>:<count>` row); the product decides whether
 `'unavailable'` blocks the person. Minimum length is product policy; the maximum is
 `PASSWORD_MAX_LENGTH` (128).
 
@@ -100,7 +101,7 @@ and the shared `unknown` bucket when there is no address. Digest it before stori
 `redactAuthLogText(message)` keeps the first 240 characters of a log message with URLs (a
 rejected `Referer` or `callbackURL` can carry a capability token) and email addresses masked. It
 scans at most 1 024 characters with linear-time patterns, because the text can be request data
-of any length.
+of any length, and drops the token cut at that limit, which neither pattern could recognize.
 
 ### Turnstile and Telnyx
 

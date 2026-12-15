@@ -25,8 +25,15 @@ export async function fetchWithin<T>(
 		}, timeoutMs);
 	});
 	try {
-		const call = (fetchImpl ?? defaultFetch)(url, { ...init, signal: controller.signal });
-		return await Promise.race([call.then(read), expired]);
+		const call = (fetchImpl ?? defaultFetch)(url, { ...init, signal: controller.signal }).then(async (response) => {
+			try {
+				return await read(response);
+			} finally {
+				// An unread body holds its connection open; release it, also when the deadline won.
+				if (!response.bodyUsed) void response.body?.cancel().catch(() => {});
+			}
+		});
+		return await Promise.race([call, expired]);
 	} finally {
 		clearTimeout(timer);
 	}

@@ -106,9 +106,12 @@ describe('checkPasswordBreach', () => {
 		['a listed suffix in lowercase', `0000000000000000000000000000000000A:1\n${suffix.toLowerCase()}:3`, 'breached'],
 		['a padding row for the suffix', `${suffix}:0`, 'clear'],
 		['no row for the suffix', '0000000000000000000000000000000000A:12', 'clear'],
-		['an empty body', '', 'clear'],
+		['an empty body', '', 'unavailable'],
 		['a malformed count', `${suffix}:many`, 'unavailable'],
 		['a missing count', suffix, 'unavailable'],
+		['an HTML page', '<html><body>Maintenance</body></html>', 'unavailable'],
+		['a JSON error', '{"error":"rate limited"}', 'unavailable'],
+		['one malformed row among valid ones', `0000000000000000000000000000000000A:1\nnot a row\n${suffix}:0`, 'unavailable'],
 	] as const)('reads %s', async (_case, body, expected) => {
 		expect(await checkPasswordBreach(PASSWORD, { fetch: range(body) })).toBe(expected);
 	});

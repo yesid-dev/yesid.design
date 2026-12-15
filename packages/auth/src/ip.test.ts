@@ -25,7 +25,7 @@ describe('ipBucket', () => {
 		expect(ipBucket('2001:db8:1:2::a')).not.toBe(ipBucket('2001:db8:1:3::a'));
 	});
 
-	it.each([null, undefined, '', '   '])('shares the unknown bucket for the missing address %j', (ip) => {
+	it.each([null, undefined, '', '   ', '[]', '[   ]', '%eth0', '[%eth0]'])('shares the unknown bucket for the missing address %j', (ip) => {
 		expect(ipBucket(ip)).toBe('unknown');
 	});
 

@@ -13,5 +13,12 @@ const KEPT_CHARS = 240;
 
 /** The first 240 characters of a log message with every URL and email address masked. */
 export function redactAuthLogText(message: string): string {
-	return message.slice(0, SCAN_CHARS).replace(URL_PATTERN, '[url]').replace(EMAIL_PATTERN, '[email]').slice(0, KEPT_CHARS);
+	let text = message.slice(0, SCAN_CHARS);
+	if (message.length > SCAN_CHARS) {
+		// The token cut at the scan limit is incomplete, so neither pattern can recognize it: drop it.
+		let end = text.length;
+		while (end > 0 && !/\s/u.test(text[end - 1]!)) end -= 1;
+		text = `${text.slice(0, end)}[cut]`;
+	}
+	return text.replace(URL_PATTERN, '[url]').replace(EMAIL_PATTERN, '[email]').slice(0, KEPT_CHARS);
 }

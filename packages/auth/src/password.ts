@@ -128,14 +128,19 @@ export async function checkPasswordBreach(password: string, options: BreachCheck
 			options.timeoutMs ?? PWNED_TIMEOUT_MS,
 			async (response): Promise<BreachCheck> => {
 				if (!response.ok) return 'unavailable';
+				let result: BreachCheck | undefined;
 				for (const line of (await response.text()).split(/\r?\n/u)) {
-					const [candidate, countText] = line.trim().split(':');
-					if (candidate?.toUpperCase() !== suffix) continue;
-					if (countText === undefined || !/^\d+$/u.test(countText)) return 'unavailable';
+					const row = line.trim();
+					if (!row) continue;
+					// Anything but `<35 hex>:<count>` is not a range reply (a proxy page, an error body).
+					const match = /^([0-9A-Fa-f]{35}):(\d+)$/u.exec(row);
+					if (!match) return 'unavailable';
+					result ??= 'clear';
 					// Padding rows carry a zero count.
-					return Number(countText) > 0 ? 'breached' : 'clear';
+					if (match[1]!.toUpperCase() === suffix && Number(match[2]) > 0) result = 'breached';
 				}
-				return 'clear';
+				// A real reply always has rows, padding included.
+				return result ?? 'unavailable';
 			},
 		);
 	} catch {

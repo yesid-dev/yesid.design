@@ -30,7 +30,7 @@ export async function sendTelnyxSms(input: TelnyxSms): Promise<TelnyxResult> {
 	const from = input.from?.trim() ?? '';
 	if (!apiKey || !from || !input.to || !input.text) return { ok: false };
 	try {
-		const status = await fetchWithin(
+		return await fetchWithin(
 			input.fetch,
 			TELNYX_MESSAGES_URL,
 			{
@@ -39,9 +39,9 @@ export async function sendTelnyxSms(input: TelnyxSms): Promise<TelnyxResult> {
 				body: JSON.stringify({ from, to: input.to, text: input.text }),
 			},
 			input.timeoutMs ?? DEFAULT_TIMEOUT_MS,
-			async (response) => (response.ok ? 0 : response.status),
+			async (response): Promise<TelnyxResult> =>
+				response.ok ? { ok: true } : response.status > 0 ? { ok: false, status: response.status } : { ok: false },
 		);
-		return status === 0 ? { ok: true } : { ok: false, status };
 	} catch {
 		return { ok: false };
 	}

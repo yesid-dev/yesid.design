@@ -52,10 +52,11 @@ function expandIpv6(value: string): readonly number[] | undefined {
  */
 export function ipBucket(ip: string | null | undefined): string {
 	let value = (ip ?? '').trim().toLowerCase().slice(0, MAX_ADDRESS_LENGTH);
-	if (!value) return 'unknown';
 	if (value.startsWith('[') && value.endsWith(']')) value = value.slice(1, -1);
 	const zone = value.indexOf('%');
 	if (zone >= 0) value = value.slice(0, zone);
+	value = value.trim();
+	if (!value) return 'unknown';
 	if (!value.includes(':')) return value;
 	const hextets = expandIpv6(value);
 	if (!hextets) return value;

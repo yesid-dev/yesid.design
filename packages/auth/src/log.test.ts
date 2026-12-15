@@ -14,8 +14,16 @@ describe('redactAuthLogText', () => {
 		expect(redactAuthLogText(message)).toBe(redacted);
 	});
 
+	it('drops an address cut at the scan limit after a long URL', () => {
+		const message = `Invalid callbackURL: https://evil.example/${'a'.repeat(972)} ada@example.com`;
+		const redacted = redactAuthLogText(message);
+		expect(redacted).toBe('Invalid callbackURL: [url] [cut]');
+		expect(redacted).not.toContain('ada');
+	});
+
 	it('keeps at most 240 characters', () => {
-		expect(redactAuthLogText('a'.repeat(5000))).toBe('a'.repeat(240));
+		expect(redactAuthLogText('word '.repeat(1000))).toBe('word '.repeat(48));
+		expect(redactAuthLogText('a'.repeat(5000))).toBe('[cut]');
 	});
 
 	it('stays fast on a long hostile message', () => {

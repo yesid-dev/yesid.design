@@ -77,6 +77,9 @@ describe('totp', () => {
 		expect(otpauthUri({ issuer: 'yesid.dev', account: 'ada@example.com', secret: 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP' })).toBe(
 			'otpauth://totp/yesid.dev:ada%40example.com?secret=JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP&issuer=yesid.dev&algorithm=SHA1&digits=6&period=30',
 		);
+		expect(otpauthUri({ issuer: 'yesid.dev', account: 'a', secret: `${RFC_SECRET.toLowerCase()}====` })).toContain(
+			`?secret=${RFC_SECRET}&`,
+		);
 		expect(otpauthUri({ issuer: 'Pauso Studio', account: 'a:b', secret: RFC_SECRET })).toBe(
 			`otpauth://totp/Pauso%20Studio:a%3Ab?secret=${RFC_SECRET}&issuer=Pauso%20Studio&algorithm=SHA1&digits=6&period=30`,
 		);

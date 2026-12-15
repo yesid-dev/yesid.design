@@ -110,6 +110,8 @@ export interface OtpauthUriInput {
 /** What the enrollment QR code holds. */
 export function otpauthUri({ issuer, account, secret }: OtpauthUriInput): string {
 	decodeSecret(secret);
+	// The Key URI format expects uppercase, unpadded base32.
+	const canonical = secret.replace(/=+$/u, '').toUpperCase();
 	const label = `${encodeURIComponent(issuer)}:${encodeURIComponent(account)}`;
-	return `otpauth://totp/${label}?secret=${secret}&issuer=${encodeURIComponent(issuer)}&algorithm=SHA1&digits=${DIGITS}&period=${PERIOD_SECONDS}`;
+	return `otpauth://totp/${label}?secret=${canonical}&issuer=${encodeURIComponent(issuer)}&algorithm=SHA1&digits=${DIGITS}&period=${PERIOD_SECONDS}`;
 }

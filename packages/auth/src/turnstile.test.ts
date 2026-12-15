@@ -46,6 +46,8 @@ describe('verifyTurnstile', () => {
 		['another hostname', { ...passed, hostname: 'evil.example' }],
 		['a subdomain of the hostname', { ...passed, hostname: 'x.login.yesid.dev' }],
 		['a missing hostname', { success: true }],
+		['a non-string cdata', { ...passed, cdata: 12345 }],
+		['an object cdata', { ...passed, cdata: {} }],
 		['a non-object reply', 'ok'],
 		['a null reply', null],
 	])('refuses %s', async (_case, reply) => {

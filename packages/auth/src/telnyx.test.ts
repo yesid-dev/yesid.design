@@ -29,6 +29,19 @@ describe('sendTelnyxSms', () => {
 		expect(await sendTelnyxSms(sms({ fetch: telnyx(status) }))).toEqual({ ok: false, status });
 	});
 
+	it('maps a network error response (status 0) to a failure', async () => {
+		expect(await sendTelnyxSms(sms({ fetch: async () => Response.error() }))).toEqual({ ok: false });
+	});
+
+	it('releases the response body it does not read', async () => {
+		let response: Response | undefined;
+		const fetch = async () => (response = new Response(new ReadableStream({ pull() {} }), { status: 200 }));
+		expect(await sendTelnyxSms(sms({ fetch }))).toEqual({ ok: true });
+		await new Promise((resolve) => setTimeout(resolve, 0));
+		expect(response?.body?.locked).toBe(false);
+		await expect(response!.body!.getReader().closed).resolves.toBeUndefined();
+	});
+
 	it('maps a network error and a timeout to a failure without a status', async () => {
 		expect(await sendTelnyxSms(sms({ fetch: async () => Promise.reject(new TypeError('offline')) }))).toEqual({ ok: false });
 		const hang = () => new Promise<Response>(() => {});
