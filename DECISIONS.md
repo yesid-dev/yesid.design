@@ -17,9 +17,9 @@ an exact tag; the lockfile's integrity hash is the pin. The immutable GitHub Rel
 build-provenance attestation are the distribution: there is no vendored snapshot, adoption tool or
 manifest.
 
-## D3: Eight packages release in lockstep
+## D3: Nine packages release in lockstep
 
-The root version and all eight packages, `@yesid/config` included, move together and
+The root version and all nine packages, `@yesid/config` included, move together and
 nothing floats; the private Gallery stays outside. Sibling packages are peer dependencies pinned to
 the same release, so each app holds exactly one copy of each.
 
@@ -325,3 +325,20 @@ CSS that rotates or pins a heading. A page title stays horizontal at every width
 one size for every title on a page passes the same `size`. Pages whose content is narrower than
 the space between the rails need nothing more; full-bleed sections keep their backgrounds edge to
 edge around the layout.
+
+## D24: One sign-in security engine, separate sign-in products
+
+Products keep their own sign-in pages, session models and Better Auth configuration; there is no
+shared sign-in UI and no single sign-on. They share one security engine, `@yesid/auth`: TOTP,
+recovery and one-time codes, keyed digests, password hashing and breach screening, phone
+normalization, IP buckets, log redaction, Turnstile and Telnyx. The owner decided this on
+2026-12-15, starting with yesid.login and Pauso.
+
+**Why.** When cryptography or security practice moves, one package changes and every product
+follows through its next release, instead of each product carrying its own copy of the same
+primitives and drifting.
+
+**Consequences.** The package is framework-free WebCrypto that runs on workerd, Bun and Node 22+;
+it holds no Better Auth plugin, D1 table, session, cookie or UI. Products own storage, budgets,
+attempt counting and every reply. Stored formats are versioned in the value and follow the
+stored-format rules in [DEPRECATION.md](DEPRECATION.md#stored-formats).

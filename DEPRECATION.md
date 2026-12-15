@@ -1,7 +1,7 @@
 # Deprecation policy
 
 This policy applies to the public runtime, type and CSS
-contracts of the eight released packages. Private Gallery code, test helpers,
+contracts of the nine released packages. Private Gallery code, test helpers,
 and repository-only build internals are not public contracts unless a document
 explicitly says otherwise.
 
@@ -49,6 +49,24 @@ fragment must identify the corrected contract and the regression proof. If a
 contract is unsafe enough that compatibility cannot be preserved, stop release
 promotion, document the impact, and use an appropriately reviewed minor or
 major transition. There is no hidden patch exception.
+
+### Stored formats
+
+Values that `@yesid/auth` writes and products store (password hashes, keyed digests, TOTP
+secrets) are public contracts that outlive any release: a product's database still holds them
+after it upgrades. They follow these rules on top of the ones above:
+
+- A stored format is named in the value itself (`pbkdf2-sha256$...`, `kd1:...`). A change to the
+  preferred algorithm or parameters adds a new name beside the old one; it never redefines an
+  existing name.
+- Every name a release verifies keeps verifying in every later release until its removal passes
+  the Deprecated stage, and additionally until each consumer confirms that none of its stored
+  values still use it (for passwords, after rehashing on sign-in through `needsRehash`, plus a
+  forced reset or expiry for accounts that never sign in again).
+- A change to the preferred format is a minor release with migration notes, and its fragment
+  names the old and new format.
+- Formats a product stored before adopting the package (the yesid.login and Pauso legacy
+  digests) are read through explicitly named functions and follow the same removal rule.
 
 Removal evidence belongs in the pull request: the original deprecation release,
 dates, intervening minor, migration documentation, API report diff, and focused

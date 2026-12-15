@@ -2,7 +2,7 @@
 
 The design and product standard behind [yesid.dev](https://yesid.dev),
 [Transit](https://transit.yesid.dev) and [yesid.login](https://login.yesid.dev): design tokens, Svelte 5 components, motion, quality gates,
-SEO, analytics and locale mechanics, released as eight packages. A SvelteKit product built on it
+SEO, analytics, locale mechanics and the sign-in security engine, released as nine packages. A SvelteKit product built on it
 brings its own content and product logic; the look and the shared plumbing come from here.
 
 ## Documentation
@@ -28,6 +28,7 @@ explain them and name the release they were checked against.
 | [`@yesid/seo-kit`](packages/seo-kit/README.md) | JSON-LD, sitemap and robots, share cards, favicon mark, security headers, server-side code highlighting |
 | [`@yesid/analytics`](packages/analytics/README.md) | Cookieless Plausible pageviews, events and same-origin relay |
 | [`@yesid/i18n-core`](packages/i18n-core/README.md) | Locale routing, cached Intl formatting, typed copy |
+| [`@yesid/auth`](packages/auth/README.md) | Sign-in security engine: TOTP, recovery and one-time codes, keyed digests, password hashing and breach screening, phone numbers, IP buckets, log redaction, Turnstile, Telnyx |
 | [`@yesid/config`](packages/config/README.md) | Shared TypeScript, Svelte and Turborepo configuration |
 
 [`apps/gallery`](apps/gallery/README.md) is a private app that renders the packages and runs the
@@ -94,7 +95,7 @@ deployment. [DECISIONS.md](DECISIONS.md) records why the packages are shaped the
 
 ## Releases
 
-All eight packages share one version. [CHANGELOG.md](CHANGELOG.md) lists what changed in each
+All nine packages share one version. [CHANGELOG.md](CHANGELOG.md) lists what changed in each
 release, `api-reports/` records the public interface of every package but `@yesid/config`,
 [RELEASING.md](RELEASING.md) covers cutting a release, and [DEPRECATION.md](DEPRECATION.md) covers
 retiring a public export.
