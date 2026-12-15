@@ -198,6 +198,17 @@ The package holds no storage, so these stay in each product, written the same wa
   its key, so a code re-issued meanwhile survives.
 - **Anti-enumeration.** For an unknown address or number, store the digest of a value that is
   never sent, and answer every refusal the same way after the same minimum time.
+- **Authenticator enrollment, one winner.** Check the code against the pending secret with no
+  side effect. Then let one conditional write win: mark it confirmed `WHERE` not yet confirmed
+  `AND secret =` the secret that was checked, and store the recovery codes in the same batch only
+  if that write changed a row. Only the winner signs out other sessions (and rotates its own, if
+  the product rotates sessions); a loser changes nothing. A restarted enrollment never overwrites
+  a confirmed secret: guard the upsert with `WHERE confirmed_at IS NULL`, or refuse
+  `UPDATE OF secret` on a confirmed row with a trigger. Avoid flows that enable, rotate and
+  confirm as separate unconditional writes, as Better Auth's two-factor `verifyTOTP` and
+  `enableTwoFactor` restart do. References: yesid.login `src/second-factor.ts` (`startTwoStep`,
+  `confirmTwoStep`, `storeRecoveryCodes`); Pauso `auth/lib/instance.ts` (`totpEnrollment`) and
+  migration `0030`.
 - **Mailbox proof.** A person with no password and no two-step proves the current mailbox before
   adding a first password, enrolling TOTP, changing email, exporting or deleting.
 
