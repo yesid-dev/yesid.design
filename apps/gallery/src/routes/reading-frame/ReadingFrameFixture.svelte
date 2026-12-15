@@ -8,7 +8,7 @@
 	const sections = $derived(FRAME_SECTION_KEYS.map((id) => ({ id, title: copy.sections[id].title })));
 </script>
 
-<div lang={current} data-ripple-exempt>
+<div lang={current}>
 	<nav aria-label="Fixture languages" class="langs">
 		{#each LANGS as lang (lang)}
 			<a href={`/reading-frame/${lang}`} aria-current={lang === current ? 'page' : undefined}>{lang.toUpperCase()}</a>

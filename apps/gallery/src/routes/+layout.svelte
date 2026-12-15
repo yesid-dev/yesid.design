@@ -3,8 +3,6 @@
 	import { createNavigationLifecycle } from '@yesid/ui/brand';
 	import { setContext } from 'svelte';
 	import { page } from '$app/state';
-	import '@yesid/motion/ripple.css';
-	import { initGlobalRipple } from '@yesid/motion/utils/globalRipple';
 	import { SiteRoot } from '@yesid/ui/layout';
 	import { theme } from '@yesid/ui/state';
 	import { onMount } from 'svelte';
@@ -19,7 +17,6 @@
 	onMount(() => {
 		// Browser fixtures must wait for hydration before the first interactive click.
 		document.documentElement.dataset.galleryReady = 'true';
-		return initGlobalRipple();
 	});
 </script>
 

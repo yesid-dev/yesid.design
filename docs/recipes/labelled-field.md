@@ -9,7 +9,7 @@ Keep a visible sentence-case label linked with `for` and a unique field `id`. Pl
 beside it; a placeholder never replaces either. State which fields are required before the
 form, use native `required`, and include that guidance in each field's description.
 Use Inter at 16 to 17px, a minimum 44px field and action height, wrapping labels and errors,
-and no fixed text heights. Keep native scrolling, focus outlines and `data-ripple-exempt`.
+and no fixed text heights. Keep native scrolling and focus outlines.
 For the form action use Button's existing `size="cta"`, a 44px minimum and wrapping text.
 Disable its transitions and translation under reduced motion, as the Gallery does.
 

@@ -18,7 +18,7 @@ In this doctrine, slop means **a default standing in for a decision**: a device 
 - the signage vocabulary: the wordmark dot, the station-spine menu, route plates, departure-board readouts that carry real data;
 - the construction scene with its sliding props, and the other signatures the owner named (section 3);
 - Inter and JetBrains Mono, strong token contrast (body 16.84:1 dark, 16.28:1 light) and the focus outline with its forced-colours branch;
-- cards, collapsible sections and D15; DataTable; StateNotice and honest absence; the motion policy, reduced-motion handling and the ripple exemption for reading surfaces; 44 px targets;
+- cards, collapsible sections and D15; DataTable; StateNotice and honest absence; the motion policy and reduced-motion handling; 44 px targets;
 - real photographs, real screenshots beside their explanation, code shown as selectable highlighted text, the first-person plain voice, and the calm legal reading pages.
 
 ## 2. Core identity that does not change
@@ -237,7 +237,7 @@ A page title names the subject in plain words. A section heading says what the s
 
 ### Rule 8. Motion has a job; reading stays still
 
-Motion answers an action (open, close, confirm, navigate, a refresh result) or is one of the signatures in section 3. Reading and task surfaces stay still: no ambient loops, pulses, blinking or count-ups. A signature that loops on its own for more than five seconds has a visible control that pauses it and stops under reduced motion (WCAG 2.2.2). A scroll-linked signature, such as the construction props' slide, moves only while the visitor scrolls and appears whole under reduced motion. Reading surfaces keep native scrolling and carry `data-ripple-exempt` (D9). Under reduced motion nothing scales, slides or blinks, and every signature uses its still form.
+Motion answers an action (open, close, confirm, navigate, a refresh result) or is one of the signatures in section 3. Reading and task surfaces stay still: no ambient loops, pulses, blinking or count-ups. A signature that loops on its own for more than five seconds has a visible control that pauses it and stops under reduced motion (WCAG 2.2.2). A scroll-linked signature, such as the construction props' slide, moves only while the visitor scrolls and appears whole under reduced motion. Reading surfaces keep native scrolling. Under reduced motion nothing scales, slides or blinks, and every signature uses its still form.
 
 **Why.** Endless decorative motion competes with reading, and a pulsing lamp can imply a state nobody measured. Motion that answers an action or belongs to a named signature keeps a clear purpose.
 

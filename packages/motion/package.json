@@ -35,10 +35,6 @@
       "types": "./src/utils/device.ts",
       "default": "./src/utils/device.ts"
     },
-    "./utils/globalRipple": {
-      "types": "./src/utils/globalRipple.ts",
-      "default": "./src/utils/globalRipple.ts"
-    },
     "./utils/gsap": {
       "types": "./src/utils/gsap.ts",
       "default": "./src/utils/gsap.ts"
@@ -51,7 +47,6 @@
       "types": "./src/utils/viewTransition.ts",
       "default": "./src/utils/viewTransition.ts"
     },
-    "./ripple.css": "./ripple.css",
     "./tap-feedback.css": "./tap-feedback.css"
   },
   "scripts": {

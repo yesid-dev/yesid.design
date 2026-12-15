@@ -27,8 +27,8 @@ the same release, so each app holds exactly one copy of each.
 
 Package exports resolve source TypeScript and Svelte through explicit conditional exports.
 Imported CSS is declared as a side effect, but no package enables styling automatically.
-`@yesid/tokens/tokens.css`, `@yesid/motion/tap-feedback.css`, and
-`@yesid/motion/ripple.css` are deliberate public subpath imports. Consumers may keep a reviewed
+`@yesid/tokens/tokens.css` and `@yesid/motion/tap-feedback.css` are deliberate public subpath
+imports. Consumers may keep a reviewed
 copy only when their Tailwind layer or build boundary requires local ownership.
 
 ## D5: UI contracts match rendered ownership
@@ -66,20 +66,11 @@ copy and fallback policy; route exemptions; SvelteKit adapters; request fallback
 flags. The exception is the language signpost display and cycle order, owned by `@yesid/ui`
 under D18. i18n-core contains no framework import, virtual module or product locale registry.
 
-## D9: Global ripple is explicit and optional
+## D9: Global click ripple is retired
 
-`@yesid/motion/utils/globalRipple` exposes the shared pointer-feedback utility and
-`@yesid/motion/ripple.css` exposes its visual contract. Neither is a Svelte action, and neither
-runs or injects CSS on import. Consumers explicitly initialize the utility, import the
-stylesheet, and supply any live exclusion selector.
-
-Reading surfaces never ripple: anything inside `[data-ripple-exempt]` is skipped whether or not a
-consumer passes `exclude`, and `exclude` adds to that rule rather than replacing it. Products mark
-articles, editorial cards, charts and maps with the attribute so feedback stays on navigation and
-controls while people read or explore data.
-
-A reader who asks for reduced motion gets no ripple. The rings are decorative movement, and controls
-keep their own pressed states. The utility reads the preference at each pointerdown.
+The site-wide click ripple (`@yesid/motion/utils/globalRipple`, `@yesid/motion/ripple.css`,
+`--z-ripple`, and `data-ripple-exempt`) was retired by owner decision on 2026-12-15
+([DEPRECATION.md](DEPRECATION.md)). Controls keep their own pressed and hover states.
 
 ## D10: Fluid clamp tokens stay structured at the source
 

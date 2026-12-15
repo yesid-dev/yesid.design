@@ -60,6 +60,15 @@ None.
 
 ## Removals
 
+### Owner-approved global click ripple removal (2026-12-15, post-v0.74.0)
+
+The owner approved immediate removal of the global click ripple across the design system and
+consumer sites, waiving normal removal gates:
+
+- `@yesid/motion`: removed `./utils/globalRipple` (`initGlobalRipple`) and `./ripple.css`.
+- `@yesid/tokens`: removed `--z-ripple` (`--z-index-ripple`).
+- `@yesid/ui`: removed `data-ripple-exempt` from `ChartDetails` and `ChartTooltip`.
+
 ### Owner-approved consolidation (2026-12-01, post-v0.71.0 `1dd2c07f`)
 
 The owner approved immediate retirement and repatriation of single-consumer, zero-consumer, and

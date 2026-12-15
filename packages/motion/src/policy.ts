@@ -4,7 +4,7 @@
 //   opacity / color / border / filter / shadow changes, translations <= 4px,
 //   and user-initiated feedback < 400ms on small elements.
 //   Members and categories: boop, cursorGlow, pressBounce,
-//   morphHover, global click ripple, tap-press/tap-feedback, icon/letter/link
+//   morphHover, tap-press/tap-feedback, icon/letter/link
 //   draws, chip-settle pops and view-toggle arrow nudges.
 //
 // MOTION-GATED (must no-op under reduce):

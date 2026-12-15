@@ -7,7 +7,7 @@
   };
 </script>
 <svelte:head><title>Labelled field recipe</title></svelte:head>
-<div data-register="task" data-ripple-exempt>
+<div data-register="task">
   <h1 class="text-title">Labelled field recipe</h1>
   <p>Interactive demonstration only. These forms do not send messages. Submit empty fields to explore error recovery.</p>
   {#each Object.entries(examples) as [lang, copy]}<LabelledFieldForm {lang} {copy} />{/each}

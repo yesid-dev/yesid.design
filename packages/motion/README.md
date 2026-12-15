@@ -7,7 +7,7 @@ persisted state and art direction.
 ## Interface
 
 The root and `./actions` exports provide the shared actions. Policy, generated tokens,
-reduced-motion state, device, ticker, GSAP and ripple helpers each have their own subpath.
+reduced-motion state, device, ticker and GSAP helpers each have their own subpath.
 The exact interface is in
 [`api-reports/motion.api.md`](https://github.com/yesid-dev/yesid.design/blob/v0.74.0/api-reports/motion.api.md).
 
@@ -67,17 +67,6 @@ inner scrollers too, redraws when `trigger` resizes, and returns its cleanup. It
 reduced motion or at 1023px and below, where the art stays fully drawn. `ListingFrame`'s
 `onHeaderMount={blueprintScrub}` passes the header and the frame.
 
-## Global ripple
-
-`initGlobalRipple({ exclude? })` from `./utils/globalRipple` spawns the two-ring click ripple on
-every pointerdown and returns its cleanup; `@yesid/motion/ripple.css` styles the rings. Neither runs
-on import. While the reader asks for reduced motion (`prefers-reduced-motion: reduce`), no ripple
-spawns; the preference is read at each pointerdown, so a change applies without a reload.
-
-Mark reading surfaces (article bodies, editorial cards, charts, maps) with `data-ripple-exempt`.
-Clicks inside them never ripple, so feedback stays on navigation and controls. The rule always
-applies; `exclude` takes an extra selector for product-specific surfaces and adds to it.
-
 ## Develop
 
 ```sh
@@ -85,4 +74,4 @@ bun run --cwd packages/motion test
 bun run --cwd packages/motion check
 ```
 
-The Gallery exercises the actions and the global ripple in a browser.
+The Gallery exercises the actions in a browser.

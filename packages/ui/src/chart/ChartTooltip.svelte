@@ -171,7 +171,6 @@
 			data-slot="chart-tooltip"
 			data-side={resolvedSide}
 			data-avoids-anchor={avoidsAnchor ? 'true' : 'false'}
-			data-ripple-exempt
 			class:chart-tooltip--open={placed}
 			aria-hidden="false"
 			style:left={`${fixedLeft}px`}

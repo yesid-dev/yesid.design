@@ -39,7 +39,7 @@
 
 <!-- D22: the page draws no divider itself. PageSections ends every section but the last with the
      dimension line, across the wrapper around the last section, and SiteFooter draws its street edge. -->
-<main id="main" lang={data.lang} data-ripple-exempt>
+<main id="main" lang={data.lang}>
 	<PageSections data-register="expressive" data-testid="divider-sections" {divider} {stroke}>
 		<PageSection id={first.id} aria-labelledby="{first.id}-heading" class="divider-section">
 			<div class="mx-auto max-w-5xl px-6">
