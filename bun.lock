@@ -53,6 +53,15 @@
         "vitest": "^4.1.0",
       },
     },
+    "packages/auth": {
+      "name": "@yesid/auth",
+      "version": "0.74.0",
+      "devDependencies": {
+        "@types/node": "^22.0.0",
+        "typescript": "^5.5.0",
+        "vitest": "^4.1.0",
+      },
+    },
     "packages/config": {
       "name": "@yesid/config",
       "version": "0.74.0",
@@ -493,6 +502,8 @@
     "@vitest/utils": ["@vitest/utils@4.1.9", "", { "dependencies": { "@vitest/pretty-format": "4.1.9", "convert-source-map": "^2.0.0", "tinyrainbow": "^3.1.0" } }, "sha512-A51o8ymO5PpqlWNnBP9ZHPXDIpuMtTLlGSjN7la4US+LJzoUMyhwjA5QXlm39JexgwHKW4Xjs8Z2d3dLCXOeuA=="],
 
     "@yesid/analytics": ["@yesid/analytics@workspace:packages/analytics"],
+
+    "@yesid/auth": ["@yesid/auth@workspace:packages/auth"],
 
     "@yesid/config": ["@yesid/config@workspace:packages/config"],
 

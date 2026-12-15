@@ -19,6 +19,7 @@ export const RELEASE_PACKAGES = [
 	{ name: '@yesid/ui', directory: 'ui', apiReport: true, sideEffects: ['**/*.css'] },
 	{ name: '@yesid/analytics', directory: 'analytics', apiReport: true, sideEffects: false },
 	{ name: '@yesid/i18n-core', directory: 'i18n-core', apiReport: true, sideEffects: false },
+	{ name: '@yesid/auth', directory: 'auth', apiReport: true, sideEffects: false },
 	{ name: '@yesid/config', directory: 'config', apiReport: false, sideEffects: undefined },
 ] as const;
 
