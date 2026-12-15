@@ -1,4 +1,4 @@
-import { createHash, pbkdf2Sync } from 'node:crypto';
+import { pbkdf2Sync } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
 import { checkPasswordBreach, hashPassword, PASSWORD_MAX_LENGTH, verifyPassword } from './password';
 
@@ -83,7 +83,8 @@ describe('password hashing', () => {
 });
 
 describe('checkPasswordBreach', () => {
-	const sha1 = createHash('sha1').update(PASSWORD).digest('hex').toUpperCase();
+	/** SHA-1 of PASSWORD in uppercase hex, the form the range API uses (a fixed vector). */
+	const sha1 = 'ABF7AAD6438836DBE526AA231ABDE2D0EEF74D42';
 	const prefix = sha1.slice(0, 5);
 	const suffix = sha1.slice(5);
 

@@ -10,6 +10,8 @@ const DIGITS = 6;
 const BASE32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 /** RFC 4226 requires a shared secret of at least 128 bits. */
 const MIN_SECRET_BYTES = 16;
+/** Far above any real secret; bounds the work spent on a stored or typed value. */
+const MAX_SECRET_LENGTH = 256;
 
 /** The 30-second step that `now` (milliseconds since the epoch) falls in. */
 export function totpStep(now: number = Date.now()): number {
@@ -32,12 +34,20 @@ export function newTotpSecret(): string {
 	return out;
 }
 
+/** Uppercase base32 without trailing `=` padding; throws on an oversized value. */
+function canonicalSecret(secret: string): string {
+	if (secret.length > MAX_SECRET_LENGTH) throw new RangeError('A TOTP secret is too long');
+	let end = secret.length;
+	while (end > 0 && secret[end - 1] === '=') end -= 1;
+	return secret.slice(0, end).toUpperCase();
+}
+
 /** Decodes a base32 secret (case and trailing `=` forgiven); throws on anything else. */
 function decodeSecret(secret: string): Uint8Array<ArrayBuffer> {
 	const bytes: number[] = [];
 	let bits = 0;
 	let value = 0;
-	for (const character of secret.replace(/=+$/u, '').toUpperCase()) {
+	for (const character of canonicalSecret(secret)) {
 		const index = BASE32.indexOf(character);
 		if (index < 0) throw new RangeError('A TOTP secret must be base32');
 		value = ((value << 5) | index) & 0xfff;
@@ -111,7 +121,7 @@ export interface OtpauthUriInput {
 export function otpauthUri({ issuer, account, secret }: OtpauthUriInput): string {
 	decodeSecret(secret);
 	// The Key URI format expects uppercase, unpadded base32.
-	const canonical = secret.replace(/=+$/u, '').toUpperCase();
+	const canonical = canonicalSecret(secret);
 	const label = `${encodeURIComponent(issuer)}:${encodeURIComponent(account)}`;
 	return `otpauth://totp/${label}?secret=${canonical}&issuer=${encodeURIComponent(issuer)}&algorithm=SHA1&digits=${DIGITS}&period=${PERIOD_SECONDS}`;
 }

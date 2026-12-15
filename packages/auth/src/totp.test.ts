@@ -66,7 +66,7 @@ describe('totp', () => {
 		expect(await matchStep(RFC_SECRET, '000000', null, 59_000)).toBeUndefined();
 	});
 
-	it.each(['', 'GEZDGNBV', 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJ1', 'not base32!'])(
+	it.each(['', 'GEZDGNBV', 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJ1', 'not base32!', `${'='.repeat(50_000)}A`, 'A'.repeat(257)])(
 		'throws on the unusable secret %j rather than verifying against it',
 		async (secret) => {
 			await expect(matchStep(secret, '287082', null, 59_000)).rejects.toThrow(RangeError);
