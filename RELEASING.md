@@ -1,7 +1,7 @@
 # Releasing
 
 A release is an annotated `vX.Y.Z` (or `vX.Y.Z-rc.N`) tag on `main` and one immutable GitHub
-Release carrying eight package tarballs. Consumers install those tarballs by URL; nothing is
+Release carrying nine package tarballs. Consumers install those tarballs by URL; nothing is
 published to npm.
 
 ## Rules
@@ -9,8 +9,9 @@ published to npm.
 - Release only a commit that is already on `main`.
 - Let source PRs and their `.changes` fragments accumulate on `main` and cut one release per
   working session. Cut sooner only when a consumer is blocked by a bug.
-- The root manifest and the eight packages (`@yesid/tokens`, `@yesid/motion`, `@yesid/gates`,
-  `@yesid/seo-kit`, `@yesid/ui`, `@yesid/analytics`, `@yesid/i18n-core`, `@yesid/config`) share
+- The root manifest and the nine packages (`@yesid/tokens`, `@yesid/motion`, `@yesid/gates`,
+  `@yesid/seo-kit`, `@yesid/ui`, `@yesid/analytics`, `@yesid/i18n-core`, `@yesid/auth`,
+  `@yesid/config`) share
   one version. The private Gallery stays at `0.1.0`.
 - Every version move consumes at least one `.changes/*.md` fragment, except promoting a release
   candidate to its stable version, which reuses the candidate's changelog entry.
@@ -65,7 +66,7 @@ Release-only PRs take a light CI lane only with the exact title
 `chore(release): promote vX.Y.Z` (stable only). CI must reproduce the PR byte for byte in two
 independent runs of the merge base's `release:prepare`, using Bun matching that merge base's
 `.bun-version`. The light lane still runs API report approval, type checks, tests, Ubuntu token
-drift, build, `release:check` and packing all eight packages. It skips the `browser-shards` jobs, their `browser-authority` wrapper, `token-outputs-windows` and `token-byte-parity`. PRs that do not qualify use the normal CI policy, including its documentation-only browser exemption.
+drift, build, `release:check` and packing all nine packages. It skips the `browser-shards` jobs, their `browser-authority` wrapper, `token-outputs-windows` and `token-byte-parity`. PRs that do not qualify use the normal CI policy, including its documentation-only browser exemption.
 
 ## 2. Tag
 
@@ -88,13 +89,13 @@ The tag push runs [`release.yml`](.github/workflows/release.yml). It checks that
 annotated, on `main` and matches the prepared version, runs `check` and `test`, and packs each
 package with `bun pm pack`. Before packing, every sibling `workspace:*` peer is pointed at this
 release's own asset URL, so an install never asks the npm registry for an `@yesid` name. The
-workflow attests build provenance for the eight tarballs, then `gh release create` uploads them to
+workflow attests build provenance for the nine tarballs, then `gh release create` uploads them to
 a draft and publishes it only when all are attached; the repository's immutable releases lock it.
 
 Check the result:
 
 ```sh
-gh release view "$TAG" --json assets --jq '.assets[].name'   # the eight yesid-<pkg>-X.Y.Z.tgz
+gh release view "$TAG" --json assets --jq '.assets[].name'   # the nine yesid-<pkg>-X.Y.Z.tgz
 gh release verify "$TAG"
 gh release download "$TAG" --pattern 'yesid-ui-*.tgz' --dir /tmp/check
 gh attestation verify /tmp/check/yesid-ui-*.tgz --repo yesid-dev/yesid.design
@@ -113,7 +114,7 @@ source needs a new version. A published Release stays as it is.
 ## 4. Rehearse a contract change
 
 After the candidate release PR is merged, follow steps 2 and 3 with `TAG=vX.Y.Z-rc.1`.
-The workflow marks versions with a prerelease suffix as GitHub prereleases. Verify its eight
+The workflow marks versions with a prerelease suffix as GitHub prereleases. Verify its nine
 assets and provenance just as for stable. Do not install local packs, branch archives or assets
 outside a release tag in a consumer.
 
@@ -190,7 +191,7 @@ bun run test:repository tests/repository/tooling/release-core.test.ts tests/repo
 ```
 
 The release tests prepare and check isolated temporary fixtures, run real `bun pm pack` through
-`rc.1`, a fragment-backed `rc.2` and stable promotion, and inspect all eight asset names and packed
+`rc.1`, a fragment-backed `rc.2` and stable promotion, and inspect all nine asset names and packed
 sibling peer URLs. They restore checkout bytes after packing and never push tags or publish.
 This proves local tooling, not GitHub publication, provenance or consumer acceptance.
 
