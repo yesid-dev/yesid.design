@@ -8,7 +8,7 @@
   };
 </script>
 <svelte:head><title>Text links</title></svelte:head>
-<div data-register="reading" data-ripple-exempt>
+<div data-register="reading">
   <h1 class="text-title">Text links</h1>
   <p>Orange links stay underlined. Yellow highlights and the conversion button have separate jobs.</p>
   <Button variant="conversion" size="cta" href="#source">Talk to Yesid</Button>

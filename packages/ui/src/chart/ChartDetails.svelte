@@ -545,7 +545,6 @@
 			: undefined}
 		tabindex={readings.length ? 0 : undefined}
 		data-chart-details={readings.length ? '' : undefined}
-		data-ripple-exempt
 		onpointermove={handlePointerMove}
 		onpointerdown={notePointerDown}
 		onpointerup={notePointerUp}
@@ -574,7 +573,6 @@
 				data-placed={pinnedPlaced}
 				data-side={pinnedSide}
 				data-avoids-anchor={pinnedAvoidsAnchor ? 'true' : 'false'}
-				data-ripple-exempt
 				role="region"
 				aria-labelledby={headingId}
 				tabindex="-1"

@@ -13,7 +13,7 @@
 
 <svelte:head><title>Reading surfaces</title></svelte:head>
 
-<div data-register="reading" data-ripple-exempt class="reading-surfaces">
+<div data-register="reading" class="reading-surfaces">
 	<h1 class="text-title font-heading font-bold">Reading surfaces</h1>
 	<p>
 		Static cards keep still under the pointer; only a card that acts reacts. Demonstration fixture: no figure is a

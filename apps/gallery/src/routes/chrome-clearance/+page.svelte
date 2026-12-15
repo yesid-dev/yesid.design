@@ -23,7 +23,7 @@
 	<button type="button" class="rail-button">Weekends</button>
 {/snippet}
 
-<div data-register="reading" data-ripple-exempt class="clearance">
+<div data-register="reading" class="clearance">
 	<h1 id="clearance-title" class="text-title font-heading font-bold">Chrome clearance</h1>
 	<p>
 		This page puts <code>.chrome-clearance</code> on <code>&lt;html&gt;</code>. Below 1024px the contents pill stacks

@@ -18,7 +18,7 @@
 
 <svelte:head><title>Reading frame fill</title></svelte:head>
 
-<div lang="en" data-ripple-exempt>
+<div lang="en">
 	{#each cases as item (item.id)}
 		<div class={`case case--${item.layout}`} class:case--flush={item.flush} data-case={item.id}>
 			<ReadingFrame

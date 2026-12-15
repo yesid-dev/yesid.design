@@ -38,11 +38,6 @@
 - `types` → `./src/utils/device.ts`
 - `default` → `./src/utils/device.ts`
 
-### `./utils/globalRipple`
-
-- `types` → `./src/utils/globalRipple.ts`
-- `default` → `./src/utils/globalRipple.ts`
-
 ### `./utils/gsap`
 
 - `types` → `./src/utils/gsap.ts`
@@ -58,17 +53,12 @@
 - `types` → `./src/utils/viewTransition.ts`
 - `default` → `./src/utils/viewTransition.ts`
 
-### `./ripple.css`
-
-- `default` → `./ripple.css`
-
 ### `./tap-feedback.css`
 
 - `default` → `./tap-feedback.css`
 
 ## Direct public assets
 
-- `./ripple.css` - direct asset `./ripple.css` (`default`), sha256 `4e2ea9b31a40d4b56c74235359ba08cd237eb4ae3ab8c183c52cfe8c56781f7b`
 - `./tap-feedback.css` - direct asset `./tap-feedback.css` (`default`), sha256 `6ac705cba570a87fe9f08d3e86b69d0e9cb5f54db73a5039a9d812135a3e45ef`
 
 ## Declaration namespaces
@@ -80,7 +70,6 @@
 - `StoresReducedMotion` → `./src/stores/reducedMotion.ts` (`./stores/reducedMotion`)
 - `UtilsBlueprintScrub` → `./src/utils/blueprintScrub.ts` (`./utils/blueprintScrub`)
 - `UtilsDevice` → `./src/utils/device.ts` (`./utils/device`)
-- `UtilsGlobalRipple` → `./src/utils/globalRipple.ts` (`./utils/globalRipple`)
 - `UtilsGsap` → `./src/utils/gsap.ts` (`./utils/gsap`)
 - `UtilsTicker` → `./src/utils/ticker.ts` (`./utils/ticker`)
 - `UtilsViewTransition` → `./src/utils/viewTransition.ts` (`./utils/viewTransition`)
@@ -197,11 +186,6 @@ declare namespace Index {
     }
 }
 
-// @public (undocumented)
-function initGlobalRipple(options?: {
-    exclude?: string;
-}): () => void;
-
 // @public
 function initScrollTriggerConfig(): void;
 
@@ -290,12 +274,6 @@ declare namespace UtilsDevice {
     export {
         isTouchDevice,
         isViewportAtMost
-    }
-}
-
-declare namespace UtilsGlobalRipple {
-    export {
-        initGlobalRipple
     }
 }
 

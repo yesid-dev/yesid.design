@@ -37,7 +37,7 @@
  </section>
  <section><h2>{c.comparison}</h2>
   <!-- svelte-ignore a11y_no_noninteractive_tabindex (keyboard scrolling for the scoped comparison) -->
-  <div class="table-scroll" role="region" aria-label={c.comparison} tabindex="0" data-ripple-exempt>
+  <div class="table-scroll" role="region" aria-label={c.comparison} tabindex="0">
    <table><caption>{c.period}</caption><thead><tr><th scope="col">{c.direction}</th><th scope="col">{c.completed}</th><th scope="col">{c.scheduled}</th></tr></thead>
     <tbody><tr><th scope="row">{c.east}</th><td>42</td><td>45</td></tr><tr><th scope="row">{c.west}</th><td>42</td><td>45</td></tr></tbody>
    </table>

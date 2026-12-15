@@ -12,7 +12,7 @@
 
 <!-- D22 regression fixture for PageSections: a section a full-bleed positioned child paints over,
      a Masthead as a whole section, and a wrapped final Masthead section before the footer. -->
-<main id="main" data-ripple-exempt>
+<main id="main">
 	<PageSections {divider} data-testid="fixture-sections">
 		<PageSection id="painted" aria-labelledby="painted-heading" class="fixture-painted">
 			<!-- A full-bleed, positioned, opaque child that fills its section to the last pixel. -->
