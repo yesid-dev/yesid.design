@@ -8,12 +8,12 @@ motion doctrine and the visual rules the gates enforce. Report a mechanical prob
 as failing contrast or a generator mismatch, with reproducible evidence. Pull requests that swap in
 a different palette or direction are declined.
 
-Every change follows the [principles](README.md#principles). If it serves one product only, it
+Every change follows the [principles](../README.md#principles). If it serves one product only, it
 belongs in that product.
 
 ## Set up
 
-Use Bun from [`.bun-version`](.bun-version) and Node from [`.nvmrc`](.nvmrc), then run what CI runs:
+Use Bun from [`.bun-version`](../.bun-version) and Node from [`.nvmrc`](../.nvmrc), then run what CI runs:
 
 ```sh
 bun install --frozen-lockfile
@@ -58,10 +58,10 @@ What changed for consumers, and how to migrate.
 ```
 
 CI accepts a changed API report only with a fragment added in the same pull request. Removing or
-breaking a public contract follows [DEPRECATION.md](DEPRECATION.md).
+breaking a public contract follows [docs/DEPRECATION.md](../docs/DEPRECATION.md).
 
 A release whose API report or migration notes change must pass the
-[prerelease rehearsal on all three consumers](RELEASING.md#4-rehearse-a-contract-change) before stable
+[prerelease rehearsal on all three consumers](../docs/RELEASING.md#4-rehearse-a-contract-change) before stable
 promotion. Package and Gallery checks remain repository evidence; each app verifies the candidate
 tarballs through its own checks and affected callers.
 
@@ -83,5 +83,5 @@ fix(ui): keep the combobox label through the portal
 
 ## License
 
-The code is under the [MIT License](LICENSE). [NOTICE](NOTICE) covers third-party code and fonts,
-and [TRADEMARK.md](TRADEMARK.md) covers the yesid name and marks.
+The code is under the [MIT License](../LICENSE). [NOTICE](../NOTICE) covers third-party code and fonts,
+and [TRADEMARK.md](../TRADEMARK.md) covers the yesid name and marks.

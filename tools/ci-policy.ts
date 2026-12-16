@@ -5,16 +5,15 @@ import { releaseOnly } from './ci-release.js';
 // Exact repository documentation paths, never package or generated documentation.
 const DOCUMENTATION = new Set([
 	'README.md',
-	'CONTRIBUTING.md',
-	'DECISIONS.md',
-	'docs/DOCTRINE.md',
-	'GLOSSARY.md',
-	'RELEASING.md',
-	'DEPRECATION.md',
 	'AGENTS.md',
-	'SECURITY.md',
-	'SUPPORT.md',
-	'CODE_OF_CONDUCT.md',
+	'.github/CONTRIBUTING.md',
+	'.github/SECURITY.md',
+	'.github/SUPPORT.md',
+	'.github/CODE_OF_CONDUCT.md',
+	'docs/DECISIONS.md',
+	'docs/DOCTRINE.md',
+	'docs/RELEASING.md',
+	'docs/DEPRECATION.md',
 ]);
 
 export function selectBrowser(event: string, changedFiles: () => readonly string[]): boolean {

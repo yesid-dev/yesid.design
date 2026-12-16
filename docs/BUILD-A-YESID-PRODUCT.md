@@ -46,7 +46,7 @@ explicitly (`@yesid/ui` peers on `@yesid/tokens`, `@yesid/motion`, and `@yesid/s
 `@yesid/seo-kit` peers on `@yesid/tokens` and `satori`, pinned to `0.33.5`). Add `shiki >=4 <5`
 only if importing `@yesid/seo-kit/highlight`. Verify tarballs with
 `gh attestation verify <tarball> --repo yesid-dev/yesid.design` (see
-[RELEASING.md](../RELEASING.md#3-publish)).
+[RELEASING.md](RELEASING.md#3-publish)).
 
 ## 3. Load the tokens and fonts
 
@@ -477,7 +477,7 @@ To relay events through a same-origin endpoint instead of `https://plausible.io`
 ## 10. Bump and roll back deliberately
 
 Changes flow one direction: edit in `yesid.design`, cut a release via
-[`RELEASING.md`](../RELEASING.md), update every `@yesid/*` URL in the product's `package.json` to
+[`RELEASING.md`](RELEASING.md), update every `@yesid/*` URL in the product's `package.json` to
 the exact tag, run `bun install`, review `bun.lock`, and run the product's full checks. Roll back
 by pointing every URL to an earlier reviewed release in its own PR. Never use version ranges or
 patch installed files under `node_modules/@yesid`.
@@ -522,9 +522,9 @@ body { font-family: 'Inter Variable', sans-serif; background: var(--background);
 
 ## Page types, dividers and labelled fields
 
-Classify every route by page type ([D20](../DECISIONS.md#d20-page-types-and-product-family)):
+Classify every route by page type ([D20](DECISIONS.md#d20-page-types-and-product-family)):
 editorial, listing, marketing, contact, dashboard, or task. Set `SiteRoot family="marketing" | "app"`
 for the product default, declare `data-register`, and compose section dividers with `PageSections`
-and `PageSection` ([D22](../DECISIONS.md#d22-section-edges-and-the-footer-edge)) rather than page
+and `PageSection` ([D22](DECISIONS.md#d22-section-edges-and-the-footer-edge)) rather than page
 CSS. For native form labels, error summaries, and `--input` borders, follow the
 [labelled field recipe](recipes/labelled-field.md).

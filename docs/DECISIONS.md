@@ -110,7 +110,7 @@ moved file. Gallery has its own README because it is a private app that is never
 ## D14: Two consumers are enough to promote a component
 
 A component or composed pattern promotes once two independent products need the same contract
-([principle 4](README.md#principles), owner decision of 2026-10-26). Waiting for a third product
+([principle 4](../README.md#principles), owner decision of 2026-10-26). Waiting for a third product
 leaves every frame and composed component duplicated in Transit and yesid.dev, where the copies
 drift and each carries fixes the other lacks. Principle 1 still holds: a difference that cannot be a
 prop with a default stays in the app.
