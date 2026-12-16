@@ -1,6 +1,6 @@
-import { render } from '@testing-library/svelte';
+import { cleanup, render } from '@testing-library/svelte';
 import { createRawSnippet } from 'svelte';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import RailTitle from './RailTitle.svelte';
 
 const html = (markup: string) => createRawSnippet(() => ({ render: () => markup }));
@@ -68,5 +68,27 @@ describe('RailTitle', () => {
 		expect(title.getAttribute('aria-hidden')).toBe('true');
 		expect(title.querySelector('h1, h2, h3, h4, h5, h6')).toBeNull();
 		expect(title.textContent).toBe('Catalogue.');
+	});
+
+	describe('scroll following', () => {
+		afterEach(() => {
+			cleanup();
+			vi.restoreAllMocks();
+		});
+
+		const scrollListeners = (spy: { mock: { calls: unknown[][] } }) => spy.mock.calls.filter(([type]) => type === 'scroll');
+
+		it('follows the scroll only while it clips at the header', () => {
+			const add = vi.spyOn(window, 'addEventListener');
+			const plain = render(RailTitle, { props: { heading: 'Selected work', clipAtHeader: false } });
+			expect(scrollListeners(add)).toHaveLength(0);
+			plain.unmount();
+
+			const remove = vi.spyOn(window, 'removeEventListener');
+			const clipped = render(RailTitle, { props: { heading: 'Selected work' } });
+			expect(scrollListeners(add)).toEqual([['scroll', expect.any(Function), { passive: true }]]);
+			clipped.unmount();
+			expect(scrollListeners(remove)).toHaveLength(1);
+		});
 	});
 });

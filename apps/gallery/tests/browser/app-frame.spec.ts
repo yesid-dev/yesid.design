@@ -41,7 +41,9 @@ for (const theme of ['light', 'dark']) {
 				expect.soft(await paint(), position).toEqual(clear);
 				expect.soft(await controls.evaluate((element) => getComputedStyle(element).backgroundColor), position).toBe(ground);
 				await expect(pill).not.toHaveCSS('background-color', clear.backgroundColor);
-				await expect(pill).toHaveCSS('backdrop-filter', /^blur\([1-9]/);
+				// Touch screens get an opaque pill with no backdrop blur to redraw on every scrolled frame.
+				const coarse = await page.evaluate(() => matchMedia('(pointer: coarse)').matches);
+				await expect(pill).toHaveCSS('backdrop-filter', coarse ? 'none' : /^blur\([1-9]/);
 			};
 			await assertPaint('at the top');
 

@@ -54,6 +54,7 @@
 	import { untrack } from 'svelte';
 	import { cn } from '../cn/index.js';
 	import { observeSize } from '../internal/observe-size.js';
+	import { cancelFrame, requestFrame, scrollFrame } from '../internal/scroll-frame.js';
 
 	let {
 		heading,
@@ -112,18 +113,25 @@
 	let observed: HTMLElement | null = null;
 	let stopContainer: (() => void) | undefined;
 	let scrollTarget: HTMLElement | Window | undefined;
+	let stopScroll: (() => void) | undefined;
 	let wide: MediaQueryList | undefined;
 	let stickyTop: number | null = null;
 	let frame = 0;
-	let clipFrame = 0;
+	/** The rail and inset last written, so an unchanged clip writes no style. */
+	let clippedRail: HTMLElement | undefined;
+	let lastCut: number | null = null;
+	let measuredCut: number | null = null;
 
-	/** Follows the scrollport the title sticks in: observes its size and listens to its scrolling. */
+	/**
+	 * Follows the scrollport the title sticks in: observes its size and, while the title clips at the
+	 * header, follows its scrolling once per frame.
+	 */
 	function bindScrollport(rail: HTMLElement): void {
 		container = scrollContainer(rail);
-		const target: HTMLElement | Window = container ?? window;
+		const target: HTMLElement | Window | undefined = clipAtHeader ? (container ?? window) : undefined;
 		if (target !== scrollTarget) {
-			scrollTarget?.removeEventListener('scroll', scheduleClip);
-			target.addEventListener('scroll', scheduleClip, { passive: true });
+			stopScroll?.();
+			stopScroll = target ? scrollFrame(target, clipTask) : undefined;
 			scrollTarget = target;
 		}
 		if (container !== observed) {
@@ -133,6 +141,20 @@
 		}
 	}
 
+	function measureCut(rail: HTMLElement): number | null {
+		if (!clipAtHeader || stickyTop === null) return null;
+		const cut = scrollport(container).top + stickyTop - rail.getBoundingClientRect().top;
+		return cut > 0.5 ? Math.ceil(cut) : null;
+	}
+
+	function applyCut(rail: HTMLElement, cut: number | null): void {
+		if (rail === clippedRail && cut === lastCut) return;
+		clippedRail = rail;
+		lastCut = cut;
+		if (cut === null) rail.style.removeProperty('clip-path');
+		else rail.style.setProperty('clip-path', `inset(${cut}px 0 0 0)`);
+	}
+
 	/**
 	 * Keeps the departing title's painted text below the sticky clearance line, so it never slides
 	 * under the header pill (or anything above that line) as its section scrolls away. With
@@ -140,19 +162,18 @@
 	 */
 	function clip(): void {
 		const rail = railEl;
-		if (!rail) return;
-		if (!clipAtHeader) {
-			rail.style.removeProperty('clip-path');
-			return;
-		}
-		if (stickyTop === null) {
-			rail.style.removeProperty('clip-path');
-			return;
-		}
-		const cut = scrollport(container).top + stickyTop - rail.getBoundingClientRect().top;
-		if (cut > 0.5) rail.style.setProperty('clip-path', `inset(${Math.ceil(cut)}px 0 0 0)`);
-		else rail.style.removeProperty('clip-path');
+		if (rail) applyCut(rail, measureCut(rail));
 	}
+
+	/** The clip as a shared scroll frame task: measured with every other reader, then written. */
+	const clipTask = {
+		read() {
+			measuredCut = railEl ? measureCut(railEl) : null;
+		},
+		write() {
+			if (railEl) applyCut(railEl, measuredCut);
+		},
+	};
 
 	/**
 	 * Fits the rotated title to the room between the sticky clearance and the bottom of its actual
@@ -192,8 +213,7 @@
 	}
 
 	function scheduleClip(): void {
-		cancelAnimationFrame(clipFrame);
-		clipFrame = requestAnimationFrame(clip);
+		requestFrame(clipTask);
 	}
 
 	// Observes the scrollport, the title's own size, the breakpoint and the web font.
@@ -203,21 +223,23 @@
 		if (!rail || !title || typeof window === 'undefined') return;
 		wide = window.matchMedia('(min-width: 1024px)');
 		const stopTitle = observeSize(title, schedule);
-		// Content above may move the title without a scroll; the clip follows the page's size.
-		const stopPage = observeSize(document.documentElement, scheduleClip);
+		// Content above may move the title without a scroll; the clip follows the page's size. A title
+		// that does not clip at the header needs neither this nor a scroll listener.
+		const stopPage = clipAtHeader ? observeSize(document.documentElement, scheduleClip) : undefined;
 		window.addEventListener('resize', schedule);
 		wide.addEventListener('change', schedule);
 		document.fonts?.ready.then(schedule).catch(() => {});
 		fit();
 		return () => {
 			cancelAnimationFrame(frame);
-			cancelAnimationFrame(clipFrame);
+			cancelFrame(clipTask);
 			stopTitle();
-			stopPage();
+			stopPage?.();
 			stopContainer?.();
 			stopContainer = undefined;
 			observed = null;
-			scrollTarget?.removeEventListener('scroll', scheduleClip);
+			stopScroll?.();
+			stopScroll = undefined;
 			scrollTarget = undefined;
 			window.removeEventListener('resize', schedule);
 			wide?.removeEventListener('change', schedule);

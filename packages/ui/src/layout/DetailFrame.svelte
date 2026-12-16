@@ -355,6 +355,8 @@
 		.detail-shell-grid--scroll .detail-shell-rail {
 			max-height: calc(100dvh - var(--detail-rail-sticky-top));
 			overflow-y: auto;
+			/* Reaching the rail's end never hands the scroll on to the page. */
+			overscroll-behavior: contain;
 		}
 
 		.detail-shell-grid--pane-owned {

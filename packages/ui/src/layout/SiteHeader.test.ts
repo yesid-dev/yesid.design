@@ -320,6 +320,7 @@ describe('SiteHeader', () => {
 		const scrollToY = async (next: number) => {
 			scrollY = next;
 			window.dispatchEvent(new Event('scroll'));
+			await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
 			await tick();
 		};
 		try {
@@ -331,6 +332,13 @@ describe('SiteHeader', () => {
 			const network = view.container.querySelector<HTMLElement>('[data-slot="site-header-network"]')!;
 			const picker = view.getByRole('button', { name: 'MTL' });
 			expect(network.dataset.networkHidden).toBeUndefined();
+
+			// Inline beside the links it never hides.
+			await scrollToY(200);
+			expect(network.dataset.networkHidden).toBeUndefined();
+			await scrollToY(0);
+			// Below the pill on compact widths it follows the scroll direction.
+			network.toggleAttribute('data-network-below', true);
 
 			// Visible near top (<= 48px) and below hide threshold (<= 64px).
 			await scrollToY(40);
@@ -385,6 +393,7 @@ describe('SiteHeader', () => {
 		const scrollToY = async (next: number) => {
 			scrollY = next;
 			window.dispatchEvent(new Event('scroll'));
+			await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
 			await tick();
 		};
 		try {
@@ -394,6 +403,7 @@ describe('SiteHeader', () => {
 				})),
 			});
 			const network = view.container.querySelector<HTMLElement>('[data-slot="site-header-network"]')!;
+			network.toggleAttribute('data-network-below', true);
 			await scrollToY(400);
 			expect(network.dataset.networkHidden).toBe('true');
 

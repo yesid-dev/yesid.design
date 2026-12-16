@@ -5,6 +5,7 @@ import ConstructionProps from './ConstructionProps.svelte';
 
 afterEach(cleanup);
 afterEach(() => vi.unstubAllGlobals());
+const nextFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
 const props = ['sign', 'helmet', 'barricade', 'balise'];
 
 it('renders the four original construction artworks without exposing decorative images to AT', () => {
@@ -12,7 +13,16 @@ it('renders the four original construction artworks without exposing decorative 
 	for (const prop of props) expect(view.container.querySelector(`[data-construction-prop="${prop}"] svg`)).not.toBeNull();
 	expect(screen.queryByRole('img')).toBeNull();
 	expect(view.container.querySelector('a, button, [tabindex]')).toBeNull();
-	expect(view.container.querySelector('feDiffuseLighting')).toBeNull();
+	expect(view.container.querySelector('[data-construction-light]')).toBeNull();
+});
+
+it('lights each artwork with a masked gradient overlay rather than a lighting filter', () => {
+	const view = render(ConstructionProps, { props: { lighting: true } });
+	for (const prop of props) {
+		const art = view.container.querySelector(`[data-construction-prop="${prop}"] svg`)!;
+		expect(art.querySelector(':scope > [data-construction-light]')).not.toBeNull();
+	}
+	expect(view.container.querySelector('filter, feDiffuseLighting, [filter]')).toBeNull();
 });
 
 it('tracks scroll position in both directions in the active viewport and cleans up', async () => {
@@ -28,6 +38,7 @@ it('tracks scroll position in both directions in the active viewport and cleans 
 	for (const [position, progress] of [[800, 0], [710, .25], [660, .5], [560, 1], [660, .5], [800, 0], [560, 1]] as Array<[number, number]>) {
 		top = position;
 		viewport.dispatchEvent(new Event('scroll'));
+		await nextFrame();
 		await tick();
 		expect(Number(floor.getAttribute('data-progress'))).toBe(progress);
 	}
@@ -54,6 +65,7 @@ it('skips scroll layout reads while revealAt is off screen and resumes on proxim
 
 	onIntersect!([{ isIntersecting: false } as IntersectionObserverEntry], {} as IntersectionObserver);
 	viewport.dispatchEvent(new Event('scroll'));
+	await nextFrame();
 	expect(measure).not.toHaveBeenCalled();
 
 	measure.mockReturnValue(new DOMRect(0, 660, 1, 1));
@@ -72,11 +84,11 @@ it('keeps every clip and optional lighting reference local to its own instance',
 	for (const view of [first, second]) {
 		for (const prop of props) {
 			const art = view.container.querySelector(`[data-construction-prop="${prop}"] svg`)!;
-			const references = [...art.querySelectorAll('[filter], [clip-path]')];
+			const references = [...art.querySelectorAll('[clip-path], [mask], [fill^="url("], use[href]')];
 			expect(references.length).toBeGreaterThan(0);
 			for (const reference of references) {
-				const value = reference.getAttribute('filter') ?? reference.getAttribute('clip-path')!;
-				const id = value.slice('url(#'.length, -1);
+				const value = ['clip-path', 'mask', 'fill', 'href'].map((name) => reference.getAttribute(name)).find((attribute) => attribute?.includes('#'))!;
+				const id = value.replace(/^url\(#|^#|\)$/g, '');
 				expect([...art.querySelectorAll('[id]')].some(el => el.id === id)).toBe(true);
 			}
 		}

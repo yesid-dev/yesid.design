@@ -1,47 +1,69 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 type TickerModule = typeof import('./ticker.js');
-type GsapModule = typeof import('gsap');
 
 describe('motion/utils/ticker', () => {
-	let internalCallback: Parameters<GsapModule['gsap']['ticker']['add']>[0] | null = null;
-	let gsap: GsapModule['gsap'];
+	let frames: Map<number, FrameRequestCallback>;
+	let nextId: number;
 	let ticker: TickerModule;
+	const requestFrame = vi.fn((callback: FrameRequestCallback) => {
+		const id = nextId++;
+		frames.set(id, callback);
+		return id;
+	});
+	const cancelFrame = vi.fn((id: number) => {
+		frames.delete(id);
+	});
+	/** Runs the pending frames at `timestamp` ms. */
+	const runFrame = (timestamp: number) => {
+		const pending = [...frames.values()];
+		frames.clear();
+		for (const callback of pending) callback(timestamp);
+	};
 
 	beforeEach(async () => {
-		internalCallback = null;
-		vi.restoreAllMocks();
-		vi.clearAllMocks();
+		frames = new Map();
+		nextId = 1;
+		requestFrame.mockClear();
+		cancelFrame.mockClear();
+		vi.stubGlobal('requestAnimationFrame', requestFrame);
+		vi.stubGlobal('cancelAnimationFrame', cancelFrame);
 		vi.resetModules();
-		({ gsap } = await import('gsap'));
-		vi.spyOn(gsap.ticker, 'add').mockImplementation((callback) => {
-			internalCallback = callback;
-			return callback;
-		});
-		vi.spyOn(gsap.ticker, 'remove').mockImplementation((callback) => {
-			if (internalCallback === callback) internalCallback = null;
-		});
 		ticker = await import('./ticker.js');
+		return () => vi.unstubAllGlobals();
 	});
 
-	it('registers one GSAP ticker callback for many subscribers', () => {
+	it('runs one animation frame loop for many subscribers', () => {
 		for (let index = 0; index < 10; index += 1) {
 			ticker.subscribe(`many-${index}`, vi.fn());
 		}
 
-		expect(gsap.ticker.add).toHaveBeenCalledTimes(1);
+		expect(requestFrame).toHaveBeenCalledTimes(1);
+		expect(frames.size).toBe(1);
 	});
 
-	it('fans every frame out to all subscribers', () => {
+	it('fans every frame out to all subscribers with elapsed seconds and delta milliseconds', () => {
 		const first = vi.fn();
 		const second = vi.fn();
 		ticker.subscribe('first', first);
 		ticker.subscribe('second', second);
 
-		internalCallback?.(1, 16.67, 1, 16.67);
+		runFrame(1000);
+		runFrame(1016);
+		runFrame(1032);
 
-		expect(first).toHaveBeenCalledWith(1, 16.67);
-		expect(second).toHaveBeenCalledWith(1, 16.67);
+		expect(first.mock.calls).toEqual([[0, 0], [0.016, 16], [0.032, 16]]);
+		expect(second.mock.calls).toEqual(first.mock.calls);
+	});
+
+	it('counts a long gap between frames as one smooth frame', () => {
+		const callback = vi.fn();
+		ticker.subscribe('lag', callback);
+
+		runFrame(0);
+		runFrame(5000);
+
+		expect(callback).toHaveBeenLastCalledWith(0.033, 33);
 	});
 
 	it('replaces a duplicate id with the latest callback', () => {
@@ -50,10 +72,10 @@ describe('motion/utils/ticker', () => {
 		ticker.subscribe('same', first);
 		ticker.subscribe('same', replacement);
 
-		internalCallback?.(2, 16.67, 2, 16.67);
+		runFrame(16);
 
 		expect(first).not.toHaveBeenCalled();
-		expect(replacement).toHaveBeenCalledWith(2, 16.67);
+		expect(replacement).toHaveBeenCalledOnce();
 	});
 
 	it('supports explicit unsubscribe', () => {
@@ -61,7 +83,7 @@ describe('motion/utils/ticker', () => {
 		ticker.subscribe('explicit', callback);
 
 		ticker.unsubscribe('explicit');
-		internalCallback?.(3, 16.67, 3, 16.67);
+		runFrame(16);
 
 		expect(callback).not.toHaveBeenCalled();
 	});
@@ -71,7 +93,7 @@ describe('motion/utils/ticker', () => {
 		const dispose = ticker.subscribe('disposed', callback);
 
 		dispose();
-		internalCallback?.(3, 16.67, 3, 16.67);
+		runFrame(16);
 
 		expect(callback).not.toHaveBeenCalled();
 	});
@@ -83,10 +105,10 @@ describe('motion/utils/ticker', () => {
 		ticker.subscribe('replaceable', replacement);
 
 		disposeFirst();
-		internalCallback?.(4, 16.67, 4, 16.67);
+		runFrame(16);
 
 		expect(first).not.toHaveBeenCalled();
-		expect(replacement).toHaveBeenCalledWith(4, 16.67);
+		expect(replacement).toHaveBeenCalledOnce();
 	});
 
 	it('does not let an old disposer remove a registration created after explicit unsubscribe', () => {
@@ -97,9 +119,9 @@ describe('motion/utils/ticker', () => {
 		ticker.subscribe('reused', replacement);
 
 		disposeFirst();
-		internalCallback?.(5, 16.67, 5, 16.67);
+		runFrame(16);
 
-		expect(replacement).toHaveBeenCalledWith(5, 16.67);
+		expect(replacement).toHaveBeenCalledOnce();
 	});
 
 	it('binds a disposer to registration identity when the callback object is reused', () => {
@@ -108,36 +130,31 @@ describe('motion/utils/ticker', () => {
 		ticker.subscribe('same-callback', callback);
 
 		disposeFirst();
-		internalCallback?.(6, 16.67, 6, 16.67);
+		runFrame(16);
 
 		expect(callback).toHaveBeenCalledOnce();
-		expect(callback).toHaveBeenCalledWith(6, 16.67);
 	});
 
-	it('removes the GSAP ticker callback when the last subscriber leaves and re-registers on next subscribe', () => {
-		const first = vi.fn();
-		const second = vi.fn();
-		const disposeFirst = ticker.subscribe('a', first);
-		ticker.subscribe('b', second);
-		const registeredCallback = internalCallback;
+	it('stops the loop when the last subscriber leaves and restarts it on the next subscribe', () => {
+		const disposeFirst = ticker.subscribe('a', vi.fn());
+		ticker.subscribe('b', vi.fn());
 
 		disposeFirst();
-		expect(gsap.ticker.remove).not.toHaveBeenCalled();
+		expect(cancelFrame).not.toHaveBeenCalled();
 
 		ticker.unsubscribe('b');
-		expect(gsap.ticker.remove).toHaveBeenCalledTimes(1);
-		expect(gsap.ticker.remove).toHaveBeenCalledWith(registeredCallback);
-		expect(internalCallback).toBeNull();
+		expect(cancelFrame).toHaveBeenCalledTimes(1);
+		expect(frames.size).toBe(0);
 
 		const third = vi.fn();
 		const disposeThird = ticker.subscribe('c', third);
-		expect(gsap.ticker.add).toHaveBeenCalledTimes(2);
-		internalCallback?.(7, 16.67, 7, 16.67);
-		expect(third).toHaveBeenCalledWith(7, 16.67);
+		expect(requestFrame).toHaveBeenCalledTimes(2);
+		runFrame(100);
+		runFrame(116);
+		expect(third).toHaveBeenLastCalledWith(expect.any(Number), 16);
 
-		const secondRegistered = internalCallback;
 		disposeThird();
-		expect(gsap.ticker.remove).toHaveBeenCalledTimes(2);
-		expect(gsap.ticker.remove).toHaveBeenLastCalledWith(secondRegistered);
+		expect(cancelFrame).toHaveBeenCalledTimes(2);
+		expect(frames.size).toBe(0);
 	});
 });

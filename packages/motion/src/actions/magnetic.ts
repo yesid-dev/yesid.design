@@ -10,6 +10,7 @@
 // Usage: <a use:magnetic={{ strength: 3, radius: 50 }}>
 
 import { shouldAnimate } from '../policy.js';
+import { createRectCache } from '../utils/rectInvalidation.js';
 
 export interface MagneticParams {
 	/** Max displacement in px. Default: 3 */
@@ -24,50 +25,57 @@ export function magnetic(node: HTMLElement, params: MagneticParams = {}) {
 	}
 
 	let { strength = 3, radius = 50 } = params;
-	let cachedRect: DOMRect | null = null;
+	// Measured on entry and kept until anything scrolls or the window resizes.
+	const rect = createRectCache(node);
+	let offset: { dx: number; dy: number } | null = null;
+	let frame = 0;
 
-	function invalidateRect() {
-		cachedRect = null;
-	}
-
-	function onPointerEnter() {
-		cachedRect = node.getBoundingClientRect();
-	}
-
-	function onMouseMove(e: MouseEvent) {
-		if (!cachedRect) {
-			cachedRect = node.getBoundingClientRect();
-		}
-		const centreX = cachedRect.left + cachedRect.width / 2;
-		const centreY = cachedRect.top + cachedRect.height / 2;
-		const dx = e.clientX - centreX;
-		const dy = e.clientY - centreY;
+	function render() {
+		frame = 0;
+		if (!offset) return;
+		const { dx, dy } = offset;
 		const distance = Math.sqrt(dx * dx + dy * dy);
-
 		if (distance > radius) {
 			node.style.transform = '';
 			return;
 		}
-
 		const factor = (1 - distance / radius) * strength;
-		const tx = (dx / radius) * factor;
-		const ty = (dy / radius) * factor;
+		node.style.transform = `translate(${(dx / radius) * factor}px, ${(dy / radius) * factor}px)`;
+	}
+
+	function cancel() {
+		if (frame) cancelAnimationFrame(frame);
+		frame = 0;
+		offset = null;
+	}
+
+	function onPointerEnter() {
+		rect.get();
 		node.style.transition = 'transform var(--duration-instant) ease-out';
-		node.style.transform = `translate(${tx}px, ${ty}px)`;
+	}
+
+	// Moves only record the offset; the transform is written once per frame.
+	function onMouseMove(e: MouseEvent) {
+		const box = rect.get();
+		offset = { dx: e.clientX - (box.left + box.width / 2), dy: e.clientY - (box.top + box.height / 2) };
+		if (!frame) frame = requestAnimationFrame(render);
 	}
 
 	function onMouseLeave() {
-		cachedRect = null;
+		cancel();
+		rect.clear();
 		node.style.transition = 'transform var(--duration-slow) var(--ease-bounce)';
 		node.style.transform = '';
+	}
+
+	function onPointerLeave() {
+		rect.clear();
 	}
 
 	node.addEventListener('pointerenter', onPointerEnter);
 	node.addEventListener('mousemove', onMouseMove);
 	node.addEventListener('mouseleave', onMouseLeave);
-	node.addEventListener('pointerleave', invalidateRect);
-	window.addEventListener('scroll', invalidateRect, { capture: true, passive: true });
-	window.addEventListener('resize', invalidateRect, { passive: true });
+	node.addEventListener('pointerleave', onPointerLeave);
 
 	return {
 		update(newParams: MagneticParams) {
@@ -78,10 +86,9 @@ export function magnetic(node: HTMLElement, params: MagneticParams = {}) {
 			node.removeEventListener('pointerenter', onPointerEnter);
 			node.removeEventListener('mousemove', onMouseMove);
 			node.removeEventListener('mouseleave', onMouseLeave);
-			node.removeEventListener('pointerleave', invalidateRect);
-			window.removeEventListener('scroll', invalidateRect, true);
-			window.removeEventListener('resize', invalidateRect);
-			cachedRect = null;
+			node.removeEventListener('pointerleave', onPointerLeave);
+			cancel();
+			rect.clear();
 			node.style.transform = '';
 		}
 	};
