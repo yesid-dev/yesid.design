@@ -588,7 +588,7 @@
 		font-weight: 750;
 		letter-spacing: var(--tracking-tight);
 		line-height: 1.15;
-		text-wrap: balance;
+		text-wrap: pretty;
 	}
 
 	.article-header--reading .header__subtitle {

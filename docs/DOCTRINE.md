@@ -176,6 +176,7 @@ Reading and task pages spend no boldness of their own: their identity comes from
 - No single accented word or colour inside a title.
 - Numbers mark real sequences only.
 - Floors: body 16 px or more; meaningful labels 12 px or more, preferably 14 to 15 px; mono 13 px or more; the 11 px micro size for chrome only. Text wraps; it never shrinks to fit.
+- Left-aligned headings use `text-wrap: pretty` (set as the `@yesid/ui/base.css` default on `h1` to `h6`) so lines fill naturally without orphan last words; reserve `text-wrap: balance` for centered display titles.
 - A separator joins facts a reader needs ("Record · data through Nov 10"), never system-like fragments.
 
 **Why.** Monospace, tracked uppercase labels and tiny categories make ordinary reading look like technical signage. Highlighting part of a word can also change its meaning, so type treatment must follow the content.
@@ -322,7 +323,7 @@ WCAG 2.2 AA in every register and theme: text contrast 4.5:1; a focus indicator 
 | 3 Colour | Orange underlined text links from `base.css`; neutral static `Card` and section borders; MetricDisplay `tone="reading"` with tabular figures |
 | 3 Colour | Section edges through `PageSections` and `PageSection`, `ArticleHeader`'s drawn edge, and the footer's hazard edge (D22) |
 | 3 Colour | The status tokens (`--dataviz-status-*`), each with a word and a glyph; StateNotice tones on the interface colours |
-| 4 Type | The calm article header with whole-word emphasis only and a readable category; an optional Masthead kicker; the sentence-case `.label-reading` role; an optional TOC counter |
+| 4 Type | The calm article header with whole-word emphasis only and a readable category; an optional Masthead kicker; the sentence-case `.label-reading` role; an optional TOC counter; `text-wrap: pretty` on headings from `base.css` and reading frames |
 | 5 Surfaces | Heading-only hover on sections; hover only on `Card interactive`; the comparison, narrative and member-list recipes in the Gallery |
 | 6 Headings | `RailTitle`: real, sticky headings on the rails (D23); the compact editorial header band |
 | 7 Sections | Heading-only toggle and unclamped summary; `firstVisitClosed` for chosen optional sections |

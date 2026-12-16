@@ -215,6 +215,8 @@ Hard floors: body ≥ 16px, mono ≥ 13px, labels ≥ 12px, micro for chrome onl
 Sentence case. Uppercase only for short signage. A section starts with its heading, never with a label above it.
 Data and form labels use `.label-reading` (Inter, sentence case, muted, 15px); `.label-station` and
 SectionHeading's `overline` are for real signage only. Numbering marks a real sequence.
+Left-aligned headings use `text-wrap: pretty` (the zero-specificity `@yesid/ui/base.css` default on `h1` to `h6`)
+so lines fill naturally while avoiding orphan last words; reserve `text-wrap: balance` for centered display titles.
 
 ## Layout
 

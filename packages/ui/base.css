@@ -196,6 +196,12 @@ pre, code, table {
 }
 
 @layer base {
+	/* Headings fill each line naturally while avoiding awkward orphan last words.
+	   Centered display titles that genuinely want even line widths can override with `text-wrap: balance`. */
+	:where(h1, h2, h3, h4, h5, h6) {
+		text-wrap: pretty;
+	}
+
 	:where(a, button, input, textarea, select, summary, [tabindex]):focus-visible {
 		outline: 2px solid var(--primary);
 		outline-offset: 2px;

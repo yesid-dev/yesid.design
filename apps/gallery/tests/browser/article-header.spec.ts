@@ -122,6 +122,7 @@ test('the reading header is calm at every width, in both themes and three langua
 						smallestMeta: Math.min(...metaSizes),
 						transform: style(heading).textTransform,
 						align: style(heading).textAlign,
+						textWrap: style(heading).textWrap,
 						cursor: style(header).cursor,
 						background: style(header).backgroundColor,
 						titleSize: parseFloat(style(heading).fontSize),
@@ -140,6 +141,7 @@ test('the reading header is calm at every width, in both themes and three langua
 				expect(facts.smallestMeta, where).toBeGreaterThanOrEqual(12);
 				expect(facts.transform, where).toBe('none');
 				expect(['left', 'start'], where).toContain(facts.align);
+				expect(facts.textWrap, where).toBe('pretty');
 				expect(facts.cursor, where).toBe('auto');
 				expect(facts.background, where).toBe('rgba(0, 0, 0, 0)');
 				expect(facts.titleSize, where).toBeGreaterThanOrEqual(24);
@@ -225,6 +227,7 @@ test('the reading ListingFrame shows its title horizontally at every width', asy
 					width: box.width,
 					height: box.height,
 					mode: getComputedStyle(heading).writingMode,
+					textWrap: getComputedStyle(heading).textWrap,
 					overflow: heading.scrollWidth - heading.clientWidth,
 					headingLeft: box.left,
 					searchLeft: search.getBoundingClientRect().left,
@@ -236,6 +239,7 @@ test('the reading ListingFrame shows its title horizontally at every width', asy
 			expect(facts.width, where).toBeGreaterThan(100);
 			expect(facts.height, where).toBeGreaterThan(20);
 			expect(facts.mode, where).toBe('horizontal-tb');
+			expect(facts.textWrap, where).toBe('pretty');
 			expect(facts.overflow, where).toBeLessThanOrEqual(1);
 			expect(facts.edge, where).toBe(0);
 			expect(Math.abs(facts.headingLeft - facts.searchLeft), where).toBeLessThanOrEqual(1);

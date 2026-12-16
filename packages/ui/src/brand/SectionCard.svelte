@@ -399,7 +399,7 @@
 	.section-title--article-summary {
 		min-width: 0;
 		line-height: 1.4;
-		text-wrap: balance;
+		text-wrap: pretty;
 	}
 
 	/* Orange is the clickable hue; yellow is never interactive (owner answer B1 2A, 14 Nov 2026). */

@@ -514,7 +514,7 @@
 		letter-spacing: var(--tracking-tight);
 		color: var(--foreground);
 		overflow-wrap: anywhere;
-		text-wrap: balance;
+		text-wrap: pretty;
 	}
 
 	.listing-layout--reading .listing-header-subtitle {

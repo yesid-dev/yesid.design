@@ -233,7 +233,7 @@
 		line-height: 1.2;
 		letter-spacing: -0.01em;
 		text-transform: none;
-		text-wrap: balance;
+		text-wrap: pretty;
 		color: var(--foreground);
 	}
 
@@ -310,7 +310,7 @@
 		font-size: var(--text-reading-heading);
 		font-weight: 700;
 		line-height: 1.3;
-		text-wrap: balance;
+		text-wrap: pretty;
 	}
 
 	.reading-frame__body :global(:where(h3)) {
