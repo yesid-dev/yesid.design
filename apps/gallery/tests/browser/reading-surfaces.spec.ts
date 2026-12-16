@@ -66,6 +66,8 @@ for (const theme of THEMES) {
 		expect(await width('section-default')).toBe('3px');
 		expect(await width('section-regular')).toBe('2px');
 		expect(await width('section-neutral-fr')).toBe('1px');
+		await expect(page.locator('[data-fixture="section-default"] .section-title')).toHaveCSS('text-wrap', 'pretty');
+		await expect(page.locator('[data-fixture="section-neutral-fr"] .section-title')).toHaveCSS('text-wrap', 'pretty');
 
 		for (const lang of ['en', 'fr', 'es']) {
 			const field = page.locator(`[data-fixture="field-${lang}"] input`);

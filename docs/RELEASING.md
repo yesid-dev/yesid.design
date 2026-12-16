@@ -85,7 +85,7 @@ git push origin "refs/tags/$TAG"
 
 ## 3. Publish
 
-The tag push runs [`release.yml`](.github/workflows/release.yml). It checks that the tag is
+The tag push runs [`release.yml`](../.github/workflows/release.yml). It checks that the tag is
 annotated, on `main` and matches the prepared version, runs `check` and `test`, and packs each
 package with `bun pm pack`. Before packing, every sibling `workspace:*` peer is pointed at this
 release's own asset URL, so an install never asks the npm registry for an `@yesid` name. The

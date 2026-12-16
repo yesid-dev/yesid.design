@@ -60,6 +60,7 @@ async function expectTitleType(page: Page): Promise<void> {
 		expect(heading.size, fixture).toBe(await tokenSize(root, '--text-title'));
 		expect(heading.weight, fixture).toBe('700');
 		expect(heading.spacing, fixture).toBe('normal');
+		await expect(root.getByRole('heading', { level: 3 }), `${fixture} uses base.css text-wrap: pretty`).toHaveCSS('text-wrap', 'pretty');
 		expect(await root.evaluate((element) => element.scrollWidth <= element.clientWidth), `${fixture} is not clipped`).toBe(true);
 	}
 }

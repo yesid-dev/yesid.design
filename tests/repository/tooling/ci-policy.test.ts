@@ -16,16 +16,15 @@ describe('browser selection', () => {
 		expect(
 			selectBrowser('pull_request', () => [
 				'README.md',
-				'CONTRIBUTING.md',
-				'DECISIONS.md',
-				'docs/DOCTRINE.md',
-				'GLOSSARY.md',
-				'RELEASING.md',
-				'DEPRECATION.md',
 				'AGENTS.md',
-				'SECURITY.md',
-				'SUPPORT.md',
-				'CODE_OF_CONDUCT.md',
+				'.github/CONTRIBUTING.md',
+				'.github/SECURITY.md',
+				'.github/SUPPORT.md',
+				'.github/CODE_OF_CONDUCT.md',
+				'docs/DECISIONS.md',
+				'docs/DOCTRINE.md',
+				'docs/RELEASING.md',
+				'docs/DEPRECATION.md',
 			]),
 		).toBe(false);
 	});
@@ -116,10 +115,10 @@ describe('PR changes from real git history', { timeout: 30_000 }, () => {
 	});
 	it('includes both paths of a rename', () => {
 		const repo = repository();
-		repo.git('mv', 'app.ts', 'DECISIONS.md');
+		repo.git('mv', 'app.ts', 'AGENTS.md');
 		const head = repo.commit({});
 		const files = changedFiles(repo.initial, head, repo.root);
-		expect(files.sort()).toEqual(['DECISIONS.md', 'app.ts']);
+		expect(files.sort()).toEqual(['AGENTS.md', 'app.ts']);
 		expect(selectBrowser('pull_request', () => files)).toBe(true);
 	});
 	it('includes deleted code', () => {

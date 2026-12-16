@@ -10,7 +10,7 @@ export interface DtcgPrimitive {
   $deprecated?: boolean | string;
 }
 
-/** Structured fluid-value extension; serialized under DECISIONS.md D10. */
+/** Structured fluid-value extension; serialized under docs/DECISIONS.md D10. */
 export interface YesidClampToken {
   $type: 'yesid.clamp';
   $value: {

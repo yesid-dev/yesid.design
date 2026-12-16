@@ -78,7 +78,7 @@ Reading and task share calm rules but differ in width, density and what comes fi
 
 ### Page types and their registers (D20)
 
-A page's type says what it is for; its register says how much expression it spends. The owner named the types on 15 November 2026 ([D20](../DECISIONS.md#d20-page-types)). Each type sets a default register, which the page still declares with `data-register`, and a region may declare another (a closing scene stays expressive). Editorial and listing designs are shared: Transit's editorial and listing pages use yesid.dev's designs, not their own. Every type uses the brand pieces listed below.
+A page's type says what it is for; its register says how much expression it spends. The owner named the types on 15 November 2026 ([D20](DECISIONS.md#d20-page-types)). Each type sets a default register, which the page still declares with `data-register`, and a region may declare another (a closing scene stays expressive). Editorial and listing designs are shared: Transit's editorial and listing pages use yesid.dev's designs, not their own. Every type uses the brand pieces listed below.
 
 | Type | Pages | Default register | Kit pieces that serve it |
 | --- | --- | --- | --- |
@@ -100,14 +100,14 @@ The owner wants every product to feel like one family (15 November 2026). These 
 - **Headings that end on the orange dot**, where the design uses it: `SectionHeading` and `Masthead`, whose `dot` prop (default `true`) draws it.
 - **Orange text links:** `@yesid/ui/base.css` underlines a link without a class in `primary` ink (Rule 3, Y-28). A text link that also needs layout classes adds `text-link` for the same look.
 - **Buttons:** `Button` with the `default`, `conversion` (at most one per view), `outline` and `ghost` variants.
-- **Interactive and static surfaces** ([D21](../DECISIONS.md#d21-interactive-and-static-surfaces)): `Card interactive` for a card that is a link or control or contains them; a card with nothing to click stays static; section cards react only through their heading.
-- **Section edges, the footer edge and terminal rules** ([D22](../DECISIONS.md#d22-section-edges-and-the-footer-edge)):
+- **Interactive and static surfaces** ([D21](DECISIONS.md#d21-interactive-and-static-surfaces)): `Card interactive` for a card that is a link or control or contains them; a card with nothing to click stays static; section cards react only through their heading.
+- **Section edges, the footer edge and terminal rules** ([D22](DECISIONS.md#d22-section-edges-and-the-footer-edge)):
   - Every section except the last ends with an edge from yesid.design, edge to edge, in the orange blueprint ink. `PageSections` and `PageSection` place it between a page's sections; `PageSections divider` picks the stroke. `hand-drawn`, the edge yesid.dev uses, is an orange pen stroke that overlays the joined section edges with zero layout height and alternates four and five tapered strokes. `ArticleHeader` ends with the same drawn edge. `dimension`, the default, is a drafting dimension line with scale ticks at the 80 px grid step. `Separator variant="hand-drawn"` or `variant="dimension"` draws one by hand; `DetailFrame`, `ListingFrame`, `TerminalPanel` and `CodeBlock` take `rule="dimension"`, and `Masthead` and `ErrorPage` take `tape="dimension"`.
   - No divider before the footer. The footer's top edge is the diagonal yellow and black hazard strip: every product passes `SiteFooter edge="hazard"`. The `street` default draws a dashed road marking of alternating yellow and white dashes instead.
   - A terminal panel or code block takes `rule="line"`: one solid yellow rule under its title bar.
   - Every rotated title is sticky.
-- **Page types** ([D20](../DECISIONS.md#d20-page-types)): the shared editorial and listing designs, above.
-- **Rail titles** ([D23](../DECISIONS.md#d23-rail-titles)): `RailTitle` (Experimental) is the rotated section title, the section's real heading ending on the orange dot. From 1024px it sits on the left or right rail outside the centred content, sticky under the header pill while its section scrolls, then the next title takes over; below 1024px it reads horizontally. It never overlaps the content or the pill. With `clipAtHeader={false}`, as on yesid.dev, a departing title leaves with its section unclipped instead of being cut at the pill's clearance line. ListingFrame's edge title is a decorative RailTitle, and `ListingRail` is the same title column for a page without a listing, such as Contact.
+- **Page types** ([D20](DECISIONS.md#d20-page-types)): the shared editorial and listing designs, above.
+- **Rail titles** ([D23](DECISIONS.md#d23-rail-titles)): `RailTitle` (Experimental) is the rotated section title, the section's real heading ending on the orange dot. From 1024px it sits on the left or right rail outside the centred content, sticky under the header pill while its section scrolls, then the next title takes over; below 1024px it reads horizontally. It never overlaps the content or the pill. With `clipAtHeader={false}`, as on yesid.dev, a departing title leaves with its section unclipped instead of being cut at the pill's clearance line. ListingFrame's edge title is a decorative RailTitle, and `ListingRail` is the same title column for a page without a listing, such as Contact.
 - **Reading and listings:** `ReadingFrame` (Experimental) holds legal pages and long prose with their contents; `ListingFrame` and `ListingRail` carry the listing rail; `FilterGroup` gives every choice and the All reset the same filled orange selected style.
 
 ## 5. Rules
@@ -151,7 +151,7 @@ Reading and task pages spend no boldness of their own: their identity comes from
 - **Site announcement banner.** The owner approved yellow signage with black ink on 22 November 2026. The banner link stays underlined. Its link, icons and focus rings take the black signage ink in both themes.
 - **White is reflective:** reading ink for text and for ordinary numbers.
 - **Black is structure:** rules, tape and the deep board.
-- **Section edges** ([D22](../DECISIONS.md#d22-section-edges-and-the-footer-edge)) are one brand piece in every product, from yesid.design, never drawn by a page: yesid.dev's hand-drawn pen edge or the drafting dimension line, both in the orange blueprint ink, edge to edge, decorative and still. They are drawing ink, not an action. Every section ends with one except the last, and nothing sits before the footer, whose top edge is the hazard strip. Hazard tape is otherwise not a divider; it stays for a real caution or a signature.
+- **Section edges** ([D22](DECISIONS.md#d22-section-edges-and-the-footer-edge)) are one brand piece in every product, from yesid.design, never drawn by a page: yesid.dev's hand-drawn pen edge or the drafting dimension line, both in the orange blueprint ink, edge to edge, decorative and still. They are drawing ink, not an action. Every section ends with one except the last, and nothing sits before the footer, whose top edge is the hazard strip. Hazard tape is otherwise not a divider; it stays for a real caution or a signature.
 - **Status colours** belong to named states only, always with a word and a glyph, never as decoration or a chart series. Early is blue (`--dataviz-status-early`, `#4aa3d4` dark, `#1f6f9c` light), on time is neutral reading ink (`#f5f5f0`, `#131923`), late is red (`#ff5f57`, `#c62828`) and unknown is grey, so only early and late draw the eye and late never shares the yellow highlight. Each travels with its word and glyph (Transit: ▼ Early, ● On time, ▲ Late, ○ Delay unknown; yesid.login: a dot beside "Access confirmed"), because no status palette is verified colour-blind safe. `--dataviz-status-severe` exists for compatibility and equals late. Interface feedback is not transport status: `StateNotice`'s positive, warning and error tones use `--success`, `--accent-text` and `--destructive`.
 - **Charts:** one neutral colour for a single series; a legend and direct labels for two to four series; values and labels in text colours, never a series colour; one axis per chart.
 
@@ -176,6 +176,7 @@ Reading and task pages spend no boldness of their own: their identity comes from
 - No single accented word or colour inside a title.
 - Numbers mark real sequences only.
 - Floors: body 16 px or more; meaningful labels 12 px or more, preferably 14 to 15 px; mono 13 px or more; the 11 px micro size for chrome only. Text wraps; it never shrinks to fit.
+- Left-aligned headings use `text-wrap: pretty` (set as the `@yesid/ui/base.css` default on `h1` to `h6`) so lines fill naturally without orphan last words; reserve `text-wrap: balance` for centered display titles.
 - A separator joins facts a reader needs ("Record · data through Nov 10"), never system-like fragments.
 
 **Why.** Monospace, tracked uppercase labels and tiny categories make ordinary reading look like technical signage. Highlighting part of a word can also change its meaning, so type treatment must follow the content.
@@ -191,7 +192,7 @@ Reading and task pages spend no boldness of their own: their identity comes from
 
 ### Rule 5. One surface per question; hover only on things that act
 
-Cards hold one subject; comparisons are aligned rows inside one card; no card inside a card inside a section. Static cards use the neutral border; orange edges mark interaction or selection. Hover, press and lift effects appear only on interactive surfaces ([D21](../DECISIONS.md#d21-interactive-and-static-surfaces)): a card that is a link or control or contains them, buttons and section headings. No glow on reading or task surfaces, with two exceptions: the bulk control's orange active state (D15) and lit artwork in a signature region; the glow tokens otherwise serve the conversion button on expressive pages.
+Cards hold one subject; comparisons are aligned rows inside one card; no card inside a card inside a section. Static cards use the neutral border; orange edges mark interaction or selection. Hover, press and lift effects appear only on interactive surfaces ([D21](DECISIONS.md#d21-interactive-and-static-surfaces)): a card that is a link or control or contains them, buttons and section headings. No glow on reading or task surfaces, with two exceptions: the bulk control's orange active state (D15) and lit artwork in a signature region; the glow tokens otherwise serve the conversion button on expressive pages.
 
 **Why.** Repeated frames compete with the content and hide which items belong together. Hover effects on static cards suggest an action that the surface cannot perform.
 
@@ -288,7 +289,7 @@ Don't: "-" where a weather value failed; "Email sent" when the service only acce
 
 ### Rule 11. Leave the identity controls alone
 
-The theme toggle and the language toggle are the standard yesid.design ones on every page of every product: same look, same behaviour, same place: in the navbar pill at every width, never in the menu, with no visible label (owner decision of 14 November 2026, `DECISIONS.md` D19). Their accessible names keep the theme wording and the language name. The language signpost cycles in the brand order. No product relabels, restyles, moves or replaces them, and no mockup shows a substitute.
+The theme toggle and the language toggle are the standard yesid.design ones on every page of every product: same look, same behaviour, same place: in the navbar pill at every width, never in the menu, with no visible label (owner decision of 14 November 2026, `docs/DECISIONS.md` D19). Their accessible names keep the theme wording and the language name. The language signpost cycles in the brand order. No product relabels, restyles, moves or replaces them, and no mockup shows a substitute.
 
 **Why.** The owner kept the theme and language toggles as core identity, always reachable from the navbar. A shared language order prevents products from giving the same control a different next step.
 
@@ -322,7 +323,7 @@ WCAG 2.2 AA in every register and theme: text contrast 4.5:1; a focus indicator 
 | 3 Colour | Orange underlined text links from `base.css`; neutral static `Card` and section borders; MetricDisplay `tone="reading"` with tabular figures |
 | 3 Colour | Section edges through `PageSections` and `PageSection`, `ArticleHeader`'s drawn edge, and the footer's hazard edge (D22) |
 | 3 Colour | The status tokens (`--dataviz-status-*`), each with a word and a glyph; StateNotice tones on the interface colours |
-| 4 Type | The calm article header with whole-word emphasis only and a readable category; an optional Masthead kicker; the sentence-case `.label-reading` role; an optional TOC counter |
+| 4 Type | The calm article header with whole-word emphasis only and a readable category; an optional Masthead kicker; the sentence-case `.label-reading` role; an optional TOC counter; `text-wrap: pretty` on headings from `base.css` and reading frames |
 | 5 Surfaces | Heading-only hover on sections; hover only on `Card interactive`; the comparison, narrative and member-list recipes in the Gallery |
 | 6 Headings | `RailTitle`: real, sticky headings on the rails (D23); the compact editorial header band |
 | 7 Sections | Heading-only toggle and unclamped summary; `firstVisitClosed` for chosen optional sections |
