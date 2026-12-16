@@ -150,16 +150,13 @@ for (const deviceScaleFactor of [1, 2]) {
 					await openFixture(page, variant);
 					await expect(page.locator('html')).toHaveAttribute('data-theme', info.project.name);
 
-					// Confirm smooth CSS transition is attached under no-preference before sampling exact frames.
-					const transitionProp = await groundProps(page)
+					// Scrolling drives the props directly with no transition lag; only keyboard/focus open eases them.
+					const scrollTransitionDuration = await groundProps(page)
 						.locator('[data-construction-prop] > svg')
 						.first()
-						.evaluate((el) => getComputedStyle(el).transitionProperty);
-					expect(transitionProp).toContain('transform');
-					expect(transitionProp).toContain('opacity');
+						.evaluate((el) => getComputedStyle(el).transitionDuration);
+					expect(scrollTransitionDuration).toBe('0s');
 
-					// Disable transitions for instant deterministic frame sampling.
-					await page.addStyleTag({ content: '*{transition:none!important}' });
 					await trackLayoutShifts(page);
 
 					const artwork = groundProps(page).locator('[data-construction-prop] > svg, [data-construction-fixture] svg');
@@ -246,6 +243,12 @@ test('focus into footer, End, and PageDown each open the ground before the foote
 	await footerLink.focus();
 	await expect(footerLink).toBeFocused();
 	await expect(groundFloor(page)).toHaveAttribute('data-opened', 'true');
+	const openTransitionProp = await groundProps(page)
+		.locator('[data-construction-prop] > svg')
+		.first()
+		.evaluate((el) => getComputedStyle(el).transitionProperty);
+	expect(openTransitionProp).toContain('transform');
+	expect(openTransitionProp).toContain('opacity');
 	expect(await progress(page)).toBe(1);
 	expect(await floorHeight(page)).toBe(240);
 	await expect(footerLink).toBeInViewport({ ratio: 1 });

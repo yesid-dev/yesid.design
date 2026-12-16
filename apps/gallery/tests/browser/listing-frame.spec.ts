@@ -12,8 +12,10 @@ test('blueprint strokes follow scrolling and remain fully drawn under reduced mo
 	}
 	const path = page.locator('[data-slot="listing-frame"] .blueprint-bg svg path').first();
 	const fraction = () => path.evaluate((element) => {
-		const [drawn, total] = (element as SVGPathElement).style.strokeDasharray.split(',').map(parseFloat);
-		return drawn / total;
+		const { strokeDasharray, strokeDashoffset } = (element as SVGPathElement).style;
+		const total = parseFloat(strokeDasharray);
+		const offset = parseFloat(strokeDashoffset);
+		return total > 0 ? (total - offset) / total : 0;
 	});
 	await expect.poll(fraction).toBeGreaterThan(0);
 	const initial = await fraction();
