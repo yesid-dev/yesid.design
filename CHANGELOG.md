@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.75.0
+
+<!-- release-fragment: auth-engine -->
+- `@yesid/auth` (minor): Add `@yesid/auth`, the shared sign-in security engine: TOTP (`./totp`), recovery and one-time
+  codes (`./codes`), keyed digests with the yesid.login and Pauso legacy formats (`./digest`),
+  PBKDF2 password hashing with `needsRehash` and Have I Been Pwned screening (`./password`), +1 phone
+  normalization with the SMS denylist and masking (`./phone`), IP buckets (`./ip`), auth log
+  redaction (`./log`), Turnstile verification (`./turnstile`) and Telnyx SMS (`./telnyx`).
+
+  Adoption: install `yesid-auth-X.Y.Z.tgz` by URL and replace the local files listed in
+  `packages/auth/README.md`. Stored password hashes keep verifying unchanged; existing digests are
+  read through `legacyLoginDigest` or `legacyPausoDigest`.
+
+<!-- release-fragment: remove-global-ripple -->
+- `@yesid/tokens` (minor), `@yesid/motion` (minor), `@yesid/ui` (patch): Remove the global click ripple (`@yesid/motion/utils/globalRipple`, `@yesid/motion/ripple.css`), the `--z-ripple` / `--z-index-ripple` token, and `data-ripple-exempt` attributes from `ChartDetails` and `ChartTooltip` (owner-approved removal, see `DEPRECATION.md`).
+
+  Migration: remove `@yesid/motion/ripple.css` and `initGlobalRipple` imports/calls and drop any `data-ripple-exempt` attributes.
+
+<!-- release-fragment: scroll-motion-smoothness -->
+- `@yesid/motion` (patch), `@yesid/ui` (patch): Optimize scroll scheduling, construction prop lighting, header/TOC rendering, and motion primitives for smoother scrolling and lower layout and paint overhead:
+
+  - Share a batched read-then-write animation-frame scheduler across `scroll-reveal`, `RailTitle`, and `header-network`.
+  - Share a rect-invalidation cache across `magnetic` and `cursorGlow`, batch `cursorGlow` host positioning in a microtask, and coalesce pointer updates to animation frames.
+  - Replace `feDiffuseLighting` SVG filters in `ConstructionProps` with a radial gradient and alpha mask, remove scroll-lagging transitions on `ConstructionGround` while keeping keyboard/focus easing, scope `will-change: transform` to viewport proximity, and quantize progress writes.
+  - Stabilize `TocPill` width to prevent layout shifts on section changes, use an opaque pill on coarse pointers, switch the `SiteHeader` menu toggle morph to `scaleX`, add `view-transition-name: site-header`, add `overscroll-behavior: contain` on sticky rails, skip scroll observers on `RailTitle` when `clipAtHeader={false}`, run `ticker` on native `requestAnimationFrame`, and gate `blueprintScrub` on `IntersectionObserver` using `strokeDashoffset`.
+
 ## 0.74.0
 
 <!-- release-fragment: button-wrap-tabs-focus -->
