@@ -7,8 +7,10 @@
   flush on the bottom edge (top of the footer directly below):
   - the 0 -> 1 reveal starts only when the footer top (ground bottom) enters 95% of the viewport
     and completes over `min(viewportHeight * 0.25, max(48, scrollBottom - footerTopDoc - viewportHeight * 0.05))`;
-  - moving props rise out of the footer top via transform and ease between scroll steps under
-    `prefers-reduced-motion: no-preference`;
+  - moving props rise out of the footer top via transform, following the scroll once per animation
+    frame with no easing (so they never lag behind it); only a keyboard or focus open eases them into
+    place under `prefers-reduced-motion: no-preference`, and they hold compositor layers only while the
+    ground is near the viewport (`data-near`);
   - focus landing after the ground, End, and Page Down / Space within two screens open the ground
     synchronously via flushSync before the browser scrolls;
   - reduced motion and SSR/no-JS render full height with the props in place (`--ground-progress: 1`);
@@ -40,7 +42,7 @@
 </script>
 
 <script lang="ts">
-	import { flushSync } from 'svelte';
+	import { flushSync, untrack } from 'svelte';
 	import { observeScrollReveal } from '../internal/scroll-reveal.js';
 	import ConstructionProps from './ConstructionProps.svelte';
 
@@ -57,6 +59,7 @@
 	// SSR and no-JS keep full height and show the props.
 	let progress = $state(1);
 	let opened = $state(false);
+	let near = $state(false);
 	const effectiveProgress = $derived(opened ? 1 : progress);
 
 	$effect(() => {
@@ -66,11 +69,15 @@
 		if (!floor || !artwork || opened) return;
 
 		const visualViewport = root ? null : window.visualViewport;
-		return observeScrollReveal({
+		// The first update runs inside this effect; reading progress there must not resubscribe on every step.
+		return untrack(() => observeScrollReveal({
 			target: floor,
 			root,
 			sizeTargets: [artwork],
 			trackVisualViewport: true,
+			onProximity(visible) {
+				near = visible;
+			},
 			onUpdate(reducedMotion) {
 				const viewportHeight =
 					root?.clientHeight ??
@@ -92,11 +99,11 @@
 					reducedMotion || viewportHeight <= 0 || range <= 0 || (atScrollEnd && distance > 0)
 						? 1
 						: Math.max(0, Math.min(1, distance / range));
-				if (next === 0 || next === 1 || Math.abs(next - progress) > 0.001) {
-					progress = next;
-				}
+				// Steps of 0.001, so a frame that moves the props less than that writes no style.
+				const rounded = Math.round(next * 1000) / 1000;
+				if (rounded !== progress) progress = rounded;
 			},
-		});
+		}));
 	});
 
 	const OVERLAY_SELECTOR =
@@ -157,6 +164,7 @@
 		data-slot="construction-ground-floor"
 		style:--ground-progress={effectiveProgress}
 		data-opened={opened || undefined}
+		data-near={near || undefined}
 		data-revealed={effectiveProgress === 0 ? 'false' : undefined}
 		data-fixtures={fixtures ? true : undefined}
 	>
@@ -205,9 +213,16 @@
 		pointer-events: none;
 	}
 	@media (prefers-reduced-motion: no-preference) {
-		.construction-ground-stage
+		/* Layers only while the ground is near the viewport, not for every page's off-screen footer. */
+		.construction-ground-floor[data-near]
+			.construction-ground-stage
 			> :global([data-slot='construction-props'] :is([data-construction-prop] > svg, [data-construction-fixture] svg)) {
-			will-change: transform, opacity;
+			will-change: transform;
+		}
+		/* Scrolling moves the props directly; only the keyboard or focus open eases them into place. */
+		.construction-ground-floor[data-opened]
+			.construction-ground-stage
+			> :global([data-slot='construction-props'] :is([data-construction-prop] > svg, [data-construction-fixture] svg)) {
 			transition:
 				transform var(--duration-normal) var(--ease-out),
 				opacity var(--duration-normal) var(--ease-out);

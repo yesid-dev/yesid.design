@@ -188,17 +188,24 @@
 		gap: 8px;
 		padding: 12px 20px;
 		min-height: 44px;
-		max-width: calc(100vw - 2rem);
-		background: color-mix(in srgb, var(--background) 95%, transparent);
+		/* A fixed width, so a new active section name never resizes or shifts the centred pill. */
+		width: min(20rem, calc(100vw - 2rem));
+		/* Nearly opaque, so the pill needs no backdrop blur re-rendered on every scrolled frame. */
+		background: color-mix(in srgb, var(--background) 96%, transparent);
 		border: 1px solid color-mix(in srgb, var(--primary) 20%, transparent);
 		border-radius: var(--radius-pill);
-		backdrop-filter: blur(8px);
 		cursor: pointer;
 		white-space: nowrap;
 	}
 
+	.toc-pill > :not(.toc-pill-name) {
+		flex-shrink: 0;
+	}
+
 	.toc-pill-name {
+		flex: 1;
 		min-width: 0;
+		text-align: left;
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
@@ -207,7 +214,7 @@
 
 	.toc-pill-counter {
 		color: var(--primary);
-		flex-shrink: 0;
+		font-variant-numeric: tabular-nums;
 	}
 
 	.toc-drawer-item {

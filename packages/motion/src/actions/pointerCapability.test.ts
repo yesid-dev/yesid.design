@@ -34,7 +34,7 @@ afterEach(() => {
 });
 
 describe.each(devices)('$name', (device) => {
-	it.each([false, true])('hover and touch feedback follow the device policy (reduced motion: %s)', (reduce) => {
+	it.each([false, true])('hover and touch feedback follow the device policy (reduced motion: %s)', async (reduce) => {
 		vi.spyOn(navigator, 'maxTouchPoints', 'get').mockReturnValue(device.touch);
 		const capabilities: Record<string, boolean> = {
 			'(hover: hover)': device.primaryHover,
@@ -56,6 +56,8 @@ describe.each(devices)('$name', (device) => {
 			const action = effect.mount(node);
 			try {
 				node.dispatchEvent(new PointerEvent(effect.event, { clientX: 60, clientY: 60 }));
+				// Pointer-following effects write once per animation frame.
+				await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
 				expect.soft(effect.active(node), effect.name).toBe(
 					effect.name === 'pressBounce' ? device.press : device.enabled && !(reduce && effect.gated),
 				);

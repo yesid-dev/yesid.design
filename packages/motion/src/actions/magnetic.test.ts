@@ -11,6 +11,8 @@ function mockMatchMedia(reduce: boolean, pointer = true) {
 	});
 }
 
+const nextFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+
 describe('magnetic action', () => {
 	beforeEach(() => {
 		mockMatchMedia(false);
@@ -49,10 +51,13 @@ describe('magnetic action', () => {
 
 		const action = magnetic(el, { strength: 3, radius: 50 });
 
-		// Move cursor 20px to the right of centre (within radius).
+		// Move cursor 20px to the right of centre (within radius); the frame writes the last move only.
+		el.dispatchEvent(new MouseEvent('mousemove', { clientX: 130, clientY: 125 }));
 		el.dispatchEvent(new MouseEvent('mousemove', { clientX: 145, clientY: 125 }));
+		expect(el.style.transform).toBe('');
+		await nextFrame();
 
-		expect(el.style.transform).toContain('translate');
+		expect(el.style.transform).toBe('translate(0.72px, 0px)');
 		action.destroy();
 		document.body.removeChild(el);
 	});
@@ -98,7 +103,11 @@ describe('magnetic action', () => {
 
 		const action = magnetic(el, { strength: 3, radius: 50 });
 		el.dispatchEvent(new MouseEvent('mousemove', { clientX: 145, clientY: 125 }));
+		await nextFrame();
+		expect(el.style.transform).toContain('translate');
+		el.dispatchEvent(new MouseEvent('mousemove', { clientX: 140, clientY: 125 }));
 		el.dispatchEvent(new MouseEvent('mouseleave'));
+		await nextFrame();
 
 		expect(el.style.transform).toBe('');
 		action.destroy();
@@ -115,7 +124,10 @@ describe('magnetic action', () => {
 
 		const action = magnetic(el, { strength: 3, radius: 50 });
 		el.dispatchEvent(new MouseEvent('mousemove', { clientX: 145, clientY: 125 }));
+		await nextFrame();
+		el.dispatchEvent(new MouseEvent('mousemove', { clientX: 140, clientY: 125 }));
 		action.destroy();
+		await nextFrame();
 
 		expect(el.style.transform).toBe('');
 	});
@@ -133,6 +145,7 @@ describe('magnetic action', () => {
 
 		magnetic(el);
 		el.dispatchEvent(new MouseEvent('mousemove', { clientX: 145, clientY: 125 }));
+		await nextFrame();
 
 		expect(el.style.transform).toBe('');
 	});
@@ -150,6 +163,7 @@ describe('magnetic action', () => {
 
 		magnetic(el);
 		el.dispatchEvent(new MouseEvent('mousemove', { clientX: 145, clientY: 125 }));
+		await nextFrame();
 
 		expect(el.style.transform).toBe('');
 	});

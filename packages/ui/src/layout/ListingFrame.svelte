@@ -453,6 +453,8 @@
 			top: var(--chrome-offset, 0px);
 			max-height: calc(100dvh - var(--chrome-offset, 0px));
 			overflow-y: auto;
+			/* Reaching the filters' end never hands the scroll on to the page. */
+			overscroll-behavior: contain;
 			padding: 1rem;
 		}
 

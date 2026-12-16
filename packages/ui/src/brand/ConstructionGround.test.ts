@@ -10,6 +10,8 @@ afterEach(() => {
 	vi.unstubAllGlobals();
 });
 
+const nextFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+
 const stubResizeObserver = () =>
 	vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
 
@@ -24,7 +26,7 @@ describe('ConstructionGround structure and prop passthrough', () => {
 		expect(propsEl).not.toBeNull();
 		expect(propsEl.classList.contains('spread')).toBe(true);
 		expect(propsEl.querySelector('[data-construction-fixture]')).not.toBeNull();
-		expect(propsEl.querySelector('feDiffuseLighting')).not.toBeNull();
+		expect(propsEl.querySelector('[data-construction-light]')).not.toBeNull();
 		expect(view.container.querySelector('[data-slot="construction-ground-fixtures"]')).toBeNull();
 	});
 
@@ -90,6 +92,7 @@ describe('ConstructionGround structure and prop passthrough', () => {
 		] as Array<[number, number]>) {
 			floor.getBoundingClientRect = () => new DOMRect(0, bottom - 240, 1200, 240);
 			root.dispatchEvent(new Event('scroll'));
+			await nextFrame();
 			await tick();
 			expect(Number(floor.style.getPropertyValue('--ground-progress'))).toBe(expected);
 		}
@@ -101,12 +104,14 @@ describe('ConstructionGround structure and prop passthrough', () => {
 		floor.getBoundingClientRect = () => new DOMRect(0, 812 - 240, 1200, 240); // edge = 710, distance = 50
 		Object.defineProperty(root, 'scrollTop', { value: 350, configurable: true }); // footerTopDoc = 1060
 		root.dispatchEvent(new Event('scroll'));
+		await nextFrame();
 		await tick();
 		expect(Number(floor.style.getPropertyValue('--ground-progress'))).toBeCloseTo(0.5, 4);
 
 		floor.getBoundingClientRect = () => new DOMRect(0, 762 - 240, 1200, 240); // edge = 660, distance = 100
 		Object.defineProperty(root, 'scrollTop', { value: 400, configurable: true }); // footerTopDoc = 1060 (max scroll)
 		root.dispatchEvent(new Event('scroll'));
+		await nextFrame();
 		await tick();
 		expect(Number(floor.style.getPropertyValue('--ground-progress'))).toBe(1);
 	});
@@ -142,7 +147,9 @@ describe('ConstructionGround structure and prop passthrough', () => {
 		onIntersect!([{ isIntersecting: false } as IntersectionObserverEntry], {} as IntersectionObserver);
 		root.dispatchEvent(new Event('scroll'));
 		root.dispatchEvent(new Event('scroll'));
+		await nextFrame();
 		expect(measure).not.toHaveBeenCalled();
+		expect(floor.hasAttribute('data-near')).toBe(false);
 
 		// Report entering proximity margin: updates immediately and tracks scroll again.
 		measure.mockReturnValue(new DOMRect(0, 660 - 240, 1200, 240)); // edge = 660 -> progress = 0.5
@@ -150,6 +157,7 @@ describe('ConstructionGround structure and prop passthrough', () => {
 		await tick();
 		expect(measure).toHaveBeenCalledTimes(1);
 		expect(Number(floor.style.getPropertyValue('--ground-progress'))).toBe(0.5);
+		expect(floor.hasAttribute('data-near')).toBe(true);
 	});
 });
 
@@ -258,6 +266,7 @@ describe('ConstructionGround focus and keyboard opening', () => {
 			// distance = 600 * 0.95 - 495 = 75; range = 600 * 0.25 = 150 -> progress = 0.5.
 			floor.getBoundingClientRect = () => new DOMRect(0, 615, 390, 0);
 			for (const fn of vvListeners.get('scroll') ?? []) fn(new Event('scroll'));
+			await nextFrame();
 			await tick();
 			expect(Number(floor.style.getPropertyValue('--ground-progress'))).toBeCloseTo(0.5, 2);
 			view.unmount();

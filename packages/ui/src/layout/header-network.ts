@@ -1,4 +1,5 @@
 // Network control placement and compact scroll-direction visibility helpers for SiteHeader.
+import { scrollFrame } from '../internal/scroll-frame.js';
 
 /**
  * Matches the DOM order of the header's network control to its CSS placement so keyboard tab order
@@ -30,7 +31,9 @@ export function orderNetwork(
 
 /**
  * Hides the compact network switcher on downward scroll and reveals it on upward scroll, near the
- * top of the page, on focus inside the control, or while a picker popup is open.
+ * top of the page, on focus inside the control, or while a picker popup is open. It reads the
+ * scroll once per animation frame, and only while the control sits below the pill
+ * (`data-network-below`); inline, the control always stays shown.
  */
 export function followPageScroll(
 	node: HTMLElement,
@@ -56,7 +59,16 @@ export function followPageScroll(
 		node.matches(':focus-within') ||
 		node.querySelector('[aria-expanded="true"]') !== null ||
 		node.closest('.app-frame-chrome.tall-chrome') !== null;
+	const below = () => node.hasAttribute('data-network-below');
 	const update = () => {
+		if (!below()) {
+			// Inline, only the offset is kept, so switching to compact starts from the right place.
+			lastY = Math.max(0, view.scrollY);
+			downAccum = 0;
+			upAccum = 0;
+			setHidden(false);
+			return;
+		}
 		const y = readScrollY();
 		const delta = y - lastY;
 		lastY = y;
@@ -82,6 +94,7 @@ export function followPageScroll(
 		setHidden(false);
 	};
 	const onResize = () => {
+		if (!below()) return;
 		lastY = readScrollY();
 		if (lastY <= 48 || isLocked()) {
 			downAccum = 0;
@@ -89,13 +102,13 @@ export function followPageScroll(
 			setHidden(false);
 		}
 	};
-	view.addEventListener('scroll', update, { passive: true });
+	const stopScroll = scrollFrame(view, { read: update });
 	view.addEventListener('resize', onResize);
 	node.addEventListener('focusin', onFocusIn);
 	update();
 	return {
 		destroy() {
-			view.removeEventListener('scroll', update);
+			stopScroll();
 			view.removeEventListener('resize', onResize);
 			node.removeEventListener('focusin', onFocusIn);
 		},

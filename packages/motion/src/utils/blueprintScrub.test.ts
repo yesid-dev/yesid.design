@@ -22,8 +22,8 @@ function buildBand() {
 	return { band, trigger, artPath, iconPath, scroller, setTop: (value: number) => { top = value; }, setHeight: (value: number) => { height = value; } };
 }
 function drawnFraction(path: SVGPathElement) {
-	const [drawn = NaN, total = NaN] = path.style.strokeDasharray.split(',').map(parseFloat);
-	return drawn / total;
+	const total = parseFloat(path.style.strokeDasharray);
+	return 1 - parseFloat(path.style.strokeDashoffset) / total;
 }
 let cleanup: (() => void) | undefined;
 beforeEach(() => {
@@ -82,6 +82,33 @@ describe('blueprintScrub', () => {
 		cleanup?.();
 		cleanup = undefined;
 		expect(disconnect).toHaveBeenCalledOnce();
+	});
+
+	it('stops reading layout while the trigger is far off screen and catches up on return', async () => {
+		let intersect!: (entries: Array<{ isIntersecting: boolean }>) => void;
+		const observe = vi.fn();
+		vi.stubGlobal('IntersectionObserver', class {
+			constructor(callback: typeof intersect, readonly options: IntersectionObserverInit) {
+				intersect = callback;
+				expect(options.rootMargin).toBe('25% 0px 25% 0px');
+			}
+			observe = observe;
+			disconnect = vi.fn();
+		});
+		const { band, trigger, artPath, scroller, setTop } = buildBand();
+		cleanup = blueprintScrub(band, trigger);
+		expect(observe).toHaveBeenCalledWith(trigger);
+		const measure = vi.spyOn(trigger, 'getBoundingClientRect');
+
+		intersect([{ isIntersecting: false }]);
+		setTop(-200);
+		scroller.dispatchEvent(new Event('scroll'));
+		await new Promise((r) => setTimeout(r, 30));
+		expect(measure).not.toHaveBeenCalled();
+		expect(drawnFraction(artPath)).toBeCloseTo(0.6, 2);
+
+		intersect([{ isIntersecting: true }]);
+		expect(drawnFraction(artPath)).toBeCloseTo(0.8, 2);
 	});
 
 	it('leaves art untouched under reduced motion', () => {

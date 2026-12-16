@@ -12,12 +12,34 @@
 //   Overlay is auto-injected.
 
 import { shouldAnimate } from '../policy.js';
+import { createRectCache } from '../utils/rectInvalidation.js';
 
 export interface CursorGlowParams {
 	/** Glow intensity 0-1. Default: 0.06 */
 	intensity?: number;
 	/** Skip auto-inject overlay (for manual overlay usage). Default: false */
 	noOverlay?: boolean;
+}
+
+// Hosts mounted in the same task read their position together in one microtask, before paint, so
+// a page of cards costs one style recalculation instead of one per card.
+const positionQueue = new Set<HTMLElement>();
+
+function flushPositions(): void {
+	const hosts = [...positionQueue];
+	positionQueue.clear();
+	const statics = hosts.filter((host) => getComputedStyle(host).position === 'static');
+	// The overlay needs the host as its containing block.
+	for (const host of statics) host.style.position = 'relative';
+}
+
+function containOverlay(host: HTMLElement): void {
+	if (!positionQueue.size) queueMicrotask(flushPositions);
+	positionQueue.add(host);
+}
+
+function glowBackground(intensity: number): string {
+	return `radial-gradient(circle at var(--glow-x, 50%) var(--glow-y, 50%), rgba(var(--primary-rgb) / ${intensity}), transparent 60%)`;
 }
 
 export function cursorGlow(node: HTMLElement, params: CursorGlowParams = {}) {
@@ -29,16 +51,14 @@ export function cursorGlow(node: HTMLElement, params: CursorGlowParams = {}) {
 
 	const intensity = params.intensity ?? 0.06;
 	let overlay: HTMLDivElement | null = null;
-	let cachedRect: DOMRect | null = null;
+	// Measured on entry and kept until anything scrolls or the window resizes.
+	const rect = createRectCache(node);
+	let point: { x: number; y: number } | null = null;
+	let frame = 0;
 
 	// Auto-inject overlay unless opted out
 	if (!params.noOverlay) {
-		// Ensure node can contain absolute children
-		const pos = getComputedStyle(node).position;
-		if (pos === 'static') {
-			node.style.position = 'relative';
-		}
-
+		containOverlay(node);
 		overlay = document.createElement('div');
 		overlay.setAttribute('aria-hidden', 'true');
 		overlay.setAttribute('data-glow-overlay', '');
@@ -49,32 +69,39 @@ export function cursorGlow(node: HTMLElement, params: CursorGlowParams = {}) {
 			pointerEvents: 'none',
 			opacity: '0',
 			transition: 'opacity var(--duration-slow) ease',
-			background: `radial-gradient(circle at var(--glow-x, 50%) var(--glow-y, 50%), rgba(var(--primary-rgb) / ${intensity}), transparent 60%)`,
+			background: glowBackground(intensity),
 		});
 		node.appendChild(overlay);
 	}
 
-	function invalidateRect() {
-		cachedRect = null;
-	}
-
-	function onPointerEnter() {
-		cachedRect = node.getBoundingClientRect();
-	}
-
-	function onPointerMove(e: PointerEvent) {
-		if (!cachedRect) {
-			cachedRect = node.getBoundingClientRect();
-		}
-		const x = e.clientX - cachedRect.left;
-		const y = e.clientY - cachedRect.top;
-		node.style.setProperty('--glow-x', `${x}px`);
-		node.style.setProperty('--glow-y', `${y}px`);
+	function render() {
+		frame = 0;
+		if (!point) return;
+		node.style.setProperty('--glow-x', `${point.x}px`);
+		node.style.setProperty('--glow-y', `${point.y}px`);
 		if (overlay) overlay.style.opacity = '1';
 	}
 
+	function cancel() {
+		if (frame) cancelAnimationFrame(frame);
+		frame = 0;
+		point = null;
+	}
+
+	function onPointerEnter() {
+		rect.get();
+	}
+
+	// Moves only record the point; the glow is written once per frame.
+	function onPointerMove(e: PointerEvent) {
+		const box = rect.get();
+		point = { x: e.clientX - box.left, y: e.clientY - box.top };
+		if (!frame) frame = requestAnimationFrame(render);
+	}
+
 	function onPointerLeave() {
-		cachedRect = null;
+		cancel();
+		rect.clear();
 		node.style.removeProperty('--glow-x');
 		node.style.removeProperty('--glow-y');
 		if (overlay) overlay.style.opacity = '0';
@@ -83,23 +110,21 @@ export function cursorGlow(node: HTMLElement, params: CursorGlowParams = {}) {
 	node.addEventListener('pointerenter', onPointerEnter);
 	node.addEventListener('pointermove', onPointerMove);
 	node.addEventListener('pointerleave', onPointerLeave);
-	window.addEventListener('scroll', invalidateRect, { capture: true, passive: true });
-	window.addEventListener('resize', invalidateRect, { passive: true });
 
 	return {
 		update(newParams: CursorGlowParams) {
 			// Update intensity on the overlay if it changes
 			if (overlay && newParams.intensity !== undefined) {
-				overlay.style.background = `radial-gradient(circle at var(--glow-x, 50%) var(--glow-y, 50%), rgba(var(--primary-rgb) / ${newParams.intensity}), transparent 60%)`;
+				overlay.style.background = glowBackground(newParams.intensity);
 			}
 		},
 		destroy() {
 			node.removeEventListener('pointerenter', onPointerEnter);
 			node.removeEventListener('pointermove', onPointerMove);
 			node.removeEventListener('pointerleave', onPointerLeave);
-			window.removeEventListener('scroll', invalidateRect, true);
-			window.removeEventListener('resize', invalidateRect);
-			cachedRect = null;
+			positionQueue.delete(node);
+			cancel();
+			rect.clear();
 			node.style.removeProperty('--glow-x');
 			node.style.removeProperty('--glow-y');
 			if (overlay) {

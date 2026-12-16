@@ -402,14 +402,31 @@
 		--nav-icon-inset: 14px;
 		--lang-toggle-padding-inline: 4px;
 		--nav-surface: color-mix(in srgb, var(--background) 92%, transparent);
+		/* Capped: the 92% surface needs only a light blur behind it, and a wider radius costs more every frame. */
+		--nav-blur: blur(min(var(--glass-blur), 10px));
 		background: var(--nav-surface);
-		-webkit-backdrop-filter: blur(var(--glass-blur));
-		backdrop-filter: blur(var(--glass-blur));
+		-webkit-backdrop-filter: var(--nav-blur);
+		backdrop-filter: var(--nav-blur);
 		border: var(--nav-border) solid var(--border-brand);
 		border-radius: var(--radius-pill);
 		box-shadow: var(--shadow-nav);
 		padding-block: var(--nav-padding-y);
 		padding-inline: var(--nav-pad-x);
+	}
+	/* Touch screens: an opaque surface, as re-blurring the page under the pill on every scrolled frame
+	   is costly on phones. */
+	@media (pointer: coarse) {
+		.nav-pill {
+			--nav-surface: var(--background);
+			--nav-blur: none;
+		}
+	}
+	/* Route crossfades keep the floating pill steady instead of fading it with the page. The name sits
+	   on the pill, not .nav-root: a named ancestor becomes a backdrop root and the pill loses its blur. */
+	@media (prefers-reduced-motion: no-preference) {
+		.nav-pill {
+			view-transition-name: site-header;
+		}
 	}
 	/* Optically balance the pill's right edge when it ends on an icon button or LanguageToggle. */
 	.nav-pill:has(.menu-toggle),
@@ -628,8 +645,8 @@
 		}
 		.nav-network:has(> :global(*))::before { display: none; }
 		.nav-network :global([data-slot='network-picker']) {
-			-webkit-backdrop-filter: blur(var(--glass-blur));
-			backdrop-filter: blur(var(--glass-blur));
+			-webkit-backdrop-filter: var(--nav-blur);
+			backdrop-filter: var(--nav-blur);
 		}
 		/* Smart scroll-direction hide/reveal on compact widths: hides on downward scroll, reveals on upward scroll,
 		   near top of page, on focus, or when a picker popup is open. */
@@ -829,17 +846,15 @@
 		height: 1.5px;
 		border-radius: var(--radius-pill);
 		background: var(--secondary-foreground);
+		width: 16px;
 		transform-origin: center;
+		/* Scaled rather than resized, so the morph never lays out the pill. */
 		transition:
 			transform var(--duration-normal) var(--ease-default),
-			width var(--duration-normal) var(--ease-default),
 			background var(--duration-fast);
 	}
-	.menu-toggle-top {
-		width: 16px;
-	}
 	.menu-toggle-bottom {
-		width: 11px;
+		transform: translateY(0) rotate(0) scaleX(0.6875);
 	}
 	.menu-toggle:hover .menu-toggle-line {
 		background: var(--foreground);
@@ -849,12 +864,10 @@
 		z-index: var(--z-nav);
 	}
 	.menu-toggle-open .menu-toggle-top {
-		width: 16px;
 		transform: translateY(3.25px) rotate(45deg);
 	}
 	.menu-toggle-open .menu-toggle-bottom {
-		width: 16px;
-		transform: translateY(-3.25px) rotate(-45deg);
+		transform: translateY(-3.25px) rotate(-45deg) scaleX(1);
 	}
 
 	@media (prefers-reduced-motion: reduce) {

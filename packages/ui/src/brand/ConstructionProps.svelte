@@ -16,6 +16,7 @@
  }
 </script>
 <script lang="ts">
+ import { untrack } from 'svelte';
  import { observeScrollReveal } from '../internal/scroll-reveal.js';
  import ConstructionFloodlight from './ConstructionFloodlight.svelte';
  let { lighting = false, layout = 'original', progress = $bindable(1), floodlight = false, revealAt, revealRoot }: ConstructionPropsProps = $props();
@@ -26,7 +27,7 @@
   const root = revealRoot;
   if (!marker) { enhanced = false; progress = 1; return; }
   enhanced = true;
-  return observeScrollReveal({
+  return untrack(() => observeScrollReveal({
    target: marker,
    root,
    onUpdate(reducedMotion) {
@@ -38,20 +39,25 @@
     const next = reducedMotion ? (value > 0 ? 1 : 0) : value;
     if (next === 0 || next === 1 || Math.abs(next - progress) > 0.001) progress = next;
    },
-  });
+  }));
  });
 </script>
 
 {#snippet light(name: string, width: number, height: number)}
+ <!-- The warm spotlight from below the ground: the artwork, masked to its own shape, multiplied by an
+      accent tone that falls off away from the bottom centre. No lighting filter to rasterize. -->
  {#if lighting}
   <defs>
-   <filter id={uid + '-' + name + '-light'} x="-50%" y="-50%" width="200%" height="200%">
-    <feDiffuseLighting in="SourceGraphic" result="light" surfaceScale="4" diffuseConstant="1.3" lighting-color="var(--accent)">
-     <feSpotLight x={width / 2} y={height + 100} z="50" pointsAtX={width / 2} pointsAtY="0" pointsAtZ="0" specularExponent="8" limitingConeAngle="45" />
-    </feDiffuseLighting>
-    <feComposite in="SourceGraphic" in2="light" operator="arithmetic" k1="1.3" k2="0.2" k3="0" k4="0" />
-   </filter>
+   <radialGradient id={uid + '-' + name + '-light'} cx={width / 2} cy={height} r={Math.hypot(width / 2, height)} gradientUnits="userSpaceOnUse">
+    <stop offset="0" style="stop-color: color-mix(in srgb, var(--accent) 55%, rgb(199 199 199))" />
+    <stop offset="0.9" style="stop-color: color-mix(in srgb, var(--accent) 45%, rgb(172 172 172))" />
+    <stop offset="1" style="stop-color: color-mix(in srgb, var(--accent) 40%, rgb(149 149 149))" />
+   </radialGradient>
+   <mask id={uid + '-' + name + '-light-mask'} maskUnits="userSpaceOnUse" x="0" y="0" {width} {height} style="mask-type: alpha">
+    <use href={'#' + uid + '-' + name + '-art'} />
+   </mask>
   </defs>
+  <rect data-construction-light {width} {height} fill={'url(#' + uid + '-' + name + '-light)'} mask={'url(#' + uid + '-' + name + '-light-mask)'} style="mix-blend-mode: multiply" />
  {/if}
 {/snippet}
 
@@ -59,8 +65,7 @@
  <div class="floor">
   <div class="prop balise" data-construction-prop="balise">
    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 96" fill="none" focusable="false">
-    {@render light('balise', 64, 96)}
-    <g filter={lighting ? 'url(#' + uid + '-balise-light)' : undefined}>
+    <g id={lighting ? uid + '-balise-art' : undefined}>
   <!-- Montreal TRV-7 balise conique: 5 stacked cylinders, each only slightly
        narrower than the one below (near-columnar, subtle step), a white reflective
        stripe at the top of each, on a black weighted rubber foot. -->
@@ -91,12 +96,12 @@
   <rect x="9" y="89" width="46" height="7" rx="1.5" fill="#222222"/>
   <rect x="10" y="89.5" width="44" height="2" rx="1" fill="#333333"/>
 </g>
+    {@render light('balise', 64, 96)}
    </svg>
   </div>
   <div class="prop helmet" data-construction-prop="helmet">
    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 65 44" fill="none" focusable="false">
-    {@render light('helmet', 65, 44)}
-    <g filter={lighting ? 'url(#' + uid + '-helmet-light)' : undefined}>
+    <g id={lighting ? uid + '-helmet-art' : undefined}>
   <!-- Construction Helmet -->
   <path d="M5,42 Q5,10 32,6 Q60,10 60,42 Z" fill="#FFB627"/>
   <path d="M15,38 Q15,18 32,14 Q42,16 45,30" fill="none" stroke="#FFD060" stroke-width="1.5" opacity="0.5"/>
@@ -104,12 +109,12 @@
   <path d="M8,42 L57,42 L55,44 L10,44 Z" fill="#CC8800" opacity="0.4"/>
   <path d="M32,6 L32,38" stroke="#E6A020" stroke-width="2" opacity="0.6"/>
 </g>
+    {@render light('helmet', 65, 44)}
    </svg>
   </div>
   <div class="prop sign" data-construction-prop="sign">
    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 50 70" fill="none" focusable="false">
-    {@render light('sign', 50, 70)}
-    <g filter={lighting ? 'url(#' + uid + '-sign-light)' : undefined}>
+    <g id={lighting ? uid + '-sign-art' : undefined}>
   <!-- Railroad Crossing Warning Sign -->
   <!-- Sign head -->
   <svg x="1" y="0" width="48" height="48" viewBox="0 0 631 640">
@@ -136,12 +141,12 @@
   <!-- Base plate -->
   <rect x="17" y="66" width="16" height="4" rx="1" fill="#444"/>
 </g>
+    {@render light('sign', 50, 70)}
    </svg>
   </div>
   <div class="prop barricade" data-construction-prop="barricade">
    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 130 75" fill="none" focusable="false">
-    {@render light('barricade', 130, 75)}
-    <g filter={lighting ? 'url(#' + uid + '-barricade-light)' : undefined}>
+    <g id={lighting ? uid + '-barricade-art' : undefined}>
   <!-- Warning Barricade: yellow & black diagonal stripes -->
   <rect x="0" y="18" width="130" height="14" rx="2" fill="#FFB627"/>
   <defs>
@@ -173,6 +178,7 @@
   <rect x="99" y="71" width="8" height="4" rx="1" fill="#444"/>
   <rect x="119" y="71" width="8" height="4" rx="1" fill="#444"/>
 </g>
+    {@render light('barricade', 130, 75)}
    </svg>
   </div>
 
