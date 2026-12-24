@@ -6,6 +6,7 @@ import { createRawSnippet } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as Dashboard from './index.js';
 import AbsentValueInSheetFixture from './test-fixtures/AbsentValueInSheetFixture.svelte';
+import RefreshAndComboboxFixture from './test-fixtures/RefreshAndComboboxFixture.svelte';
 import {
 	AbsentValue,
 	CheckboxRow,
@@ -272,6 +273,47 @@ describe('RefreshButton', () => {
 
 		await fireEvent.keyDown(window, { key: 'Escape' });
 		expect(view.getByRole('status').textContent?.trim()).toBe('');
+	});
+
+	it('lets a newer Combobox list take the first Escape before an older status bubble', async () => {
+		const view = render(RefreshAndComboboxFixture, {
+			props: { statusMessage: 'LBL_UPDATED' },
+		});
+		expect(view.getByRole('status').textContent?.trim()).toBe('LBL_UPDATED');
+
+		const input = view.getByRole('combobox', { name: 'Choose an item' });
+		input.focus();
+		await fireEvent.keyDown(input, { key: 'ArrowDown' });
+		expect(await view.findByRole('listbox', { name: 'Choose an item' })).toBeInTheDocument();
+		expect(view.getByRole('status').textContent?.trim()).toBe('LBL_UPDATED');
+
+		await fireEvent.keyDown(input, { key: 'Escape' });
+		await waitFor(() => expect(view.queryByRole('listbox')).toBeNull());
+		expect(view.getByRole('status').textContent?.trim()).toBe('LBL_UPDATED');
+
+		await fireEvent.keyDown(input, { key: 'Escape' });
+		expect(view.getByRole('status').textContent?.trim()).toBe('');
+	});
+
+	it('closes a newer status bubble on the first Escape before an older Combobox list', async () => {
+		const view = render(RefreshAndComboboxFixture, {
+			props: { statusMessage: '' },
+		});
+		const input = view.getByRole('combobox', { name: 'Choose an item' });
+		input.focus();
+		await fireEvent.keyDown(input, { key: 'ArrowDown' });
+		expect(await view.findByRole('listbox', { name: 'Choose an item' })).toBeInTheDocument();
+
+		await view.rerender({ statusMessage: 'LBL_UPDATED' });
+		expect(view.getByRole('status').textContent?.trim()).toBe('LBL_UPDATED');
+
+		await fireEvent.keyDown(input, { key: 'Escape' });
+		await new Promise((resolve) => setTimeout(resolve, 40));
+		expect(view.getByRole('status').textContent?.trim()).toBe('');
+		expect(view.queryByRole('listbox')).toBeInTheDocument();
+
+		await fireEvent.keyDown(input, { key: 'Escape' });
+		await waitFor(() => expect(view.queryByRole('listbox')).toBeNull());
 	});
 });
 

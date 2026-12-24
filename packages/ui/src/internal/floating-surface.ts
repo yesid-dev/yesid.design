@@ -52,6 +52,7 @@ export interface FloatingDismissalOptions {
 interface DismissEntry {
 	readonly getContains: () => Element[];
 	readonly getSurface: () => Element | null;
+	readonly knownBitsLayers: ReadonlySet<unknown>;
 	readonly dismiss: (reason: FloatingDismissReason, event: Event) => void;
 }
 
@@ -59,6 +60,17 @@ const DIALOG_SELECTOR = '[role="dialog"], [role="alertdialog"]';
 const CLIPPING_OVERFLOW = new Set(['hidden', 'clip', 'scroll', 'auto']);
 
 const escapeStack: DismissEntry[] = [];
+
+/**
+ * Reads active bits-ui escape-layer keys from `globalThis.bitsEscapeLayers` so floating
+ * surfaces share one topmost Escape order with bits-ui primitives (Combobox, Popover,
+ * Tooltip, Sheet). Returns an empty set when the global is absent or its shape differs.
+ */
+function activeBitsEscapeLayers(): Set<unknown> {
+	const layers = (globalThis as { bitsEscapeLayers?: unknown }).bitsEscapeLayers;
+	if (!(layers instanceof Map)) return new Set();
+	return new Set(layers.keys());
+}
 
 function isElement(value: FloatingAnchor | Element): value is Element {
 	return 'getBoundingClientRect' in value && typeof value.getBoundingClientRect === 'function';
@@ -108,6 +120,9 @@ function handleGlobalKeyDown(event: KeyboardEvent): void {
 	}
 
 	if (!chosen) return;
+	for (const layer of activeBitsEscapeLayers()) {
+		if (!chosen.knownBitsLayers.has(layer)) return;
+	}
 	event.preventDefault();
 	event.stopPropagation();
 	event.stopImmediatePropagation();
@@ -256,6 +271,7 @@ export function watchFloatingDismissal(options: FloatingDismissalOptions): () =>
 	const entry: DismissEntry = {
 		getContains,
 		getSurface,
+		knownBitsLayers: activeBitsEscapeLayers(),
 		dismiss(reason, event) {
 			if (!active) return;
 			teardown();
