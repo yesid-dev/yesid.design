@@ -13,8 +13,8 @@
 	import XIcon from '@lucide/svelte/icons/x';
 	import type { Snippet } from 'svelte';
 	import SheetOverlay from './sheet-overlay.svelte';
-	import { cssHeight, detentKeyNext, validateDetents, type SheetDetent } from './detents.js';
-	import { sheetDrag } from './drag.js';
+	import { SheetResize } from './resize.svelte.js';
+	import type { SheetDetent } from './index.js';
 	import {
 		cn,
 		type WithoutChildren,
@@ -54,10 +54,17 @@
 		children,
 		...restProps
 	}: SheetContentProps = $props();
-	let dragHeight = $state<number>();
 	let dismiss: HTMLButtonElement | null = $state(null);
-	const index = $derived(Math.max(0, detents?.findIndex(d => d.id === detent) ?? 0));
-	const active = $derived(detents?.[index]);
+	const resize = new SheetResize({
+		stops: () => detents ?? [],
+		detent: () => detent,
+		handleLabel: () => handleLabel ?? '',
+		enabled: () => Boolean(detents),
+		onChange: (id) => {
+			detent = id;
+			ondetentchange?.(id);
+		},
+	});
 	const responsiveSide = $derived(typeof side === 'object' ? side : undefined);
 	const contentClasses = $derived(cn(
 		'fixed flex flex-col gap-4 transition-none motion-safe:data-[state=open]:animate-in motion-safe:data-[state=closed]:animate-out motion-reduce:transition-none',
@@ -70,23 +77,9 @@
 	$effect(() => {
 		if (!detents) return;
 		if (side !== 'bottom') throw new Error('Sheet detents require side="bottom"');
-		validateDetents(detents);
-		const first = detents[0];
-		if (first && !detents.some(d => d.id === detent)) detent = first.id;
+		const resolved = resize.validateStop();
+		if (detent !== resolved) detent = resolved;
 	});
-	function change(next: number) {
-		const id = detents?.[next]?.id;
-		if (id === undefined || id === detent) return;
-		detent = id;
-		ondetentchange?.(id);
-	}
-	function handleKey(e: KeyboardEvent) {
-		if (!detents) return;
-		const next = detentKeyNext(e.key, index, detents.length);
-		if (next === null) return;
-		e.preventDefault();
-		change(next);
-	}
 	function nonModalKey(e: KeyboardEvent & { currentTarget: EventTarget & HTMLDivElement }) {
 		restProps.onkeydowncapture?.(e);
 		if (e.defaultPrevented) return;
@@ -99,12 +92,11 @@
 </script>
 
 {#snippet body()}
-	{#if detents && active}
-		<div data-sheet-handle role="slider" tabindex="0" aria-label={handleLabel}
-			aria-orientation="vertical" aria-valuemin={0} aria-valuemax={detents.length - 1}
-			aria-valuenow={index} aria-valuetext={active.label}
+	{#if detents && resize.active}
+		<div
+			{...resize.handle}
 			class="flex h-11 w-full shrink-0 items-center justify-center focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-			onkeydown={handleKey} onclick={() => change((index + 1) % detents.length)}>
+		>
 			<span class="bg-border-strong rounded-pill h-1 w-9" aria-hidden="true"></span>
 		</div>
 	{/if}
@@ -137,13 +129,13 @@
 				<div {...props} aria-modal={modal ? 'true' : 'false'}
 					onkeydown={modal ? restProps.onkeydown : undefined}
 					onkeydowncapture={!modal ? nonModalKey : restProps.onkeydowncapture}
-					data-detent={active?.id} data-sheet-detents={detents ? '' : undefined}
-					style:height={active ? dragHeight === undefined ? cssHeight(detents, index) : `${dragHeight}px` : undefined}
-					style:touch-action={detents ? 'none' : undefined}
-					style:transition-property={detents ? 'height' : undefined}
-					style:transition-duration={detents ? dragHeight === undefined ? 'var(--duration-normal)' : '0s' : undefined}
-					style:transition-timing-function={detents ? 'var(--ease-out)' : undefined}
-					use:sheetDrag={() => ({ detents: detents ?? [], change, height: value => dragHeight = value })}>
+					data-detent={resize.active?.id} data-sheet-detents=""
+					style:height={resize.height}
+					style:touch-action="none"
+					style:transition-property="height"
+					style:transition-duration={resize.dragging ? '0s' : 'var(--duration-normal)'}
+					style:transition-timing-function="var(--ease-out)"
+					use:resize.panel>
 					{@render body()}
 				</div>
 			{:else if !modal}

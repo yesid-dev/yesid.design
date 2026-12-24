@@ -58,4 +58,4 @@ export {
 	Close as SheetClose,
 };
 
-export type { SheetDetent } from './detents.js';
+export type SheetDetent = { id: string; size: `${number}px` | `${number}%`; label: string };
