@@ -1,10 +1,12 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { cleanup, fireEvent, render } from '@testing-library/svelte';
+import { cleanup, fireEvent, render, waitFor } from '@testing-library/svelte';
 import { createRawSnippet } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as Dashboard from './index.js';
+import AbsentValueInSheetFixture from './test-fixtures/AbsentValueInSheetFixture.svelte';
+import RefreshAndComboboxFixture from './test-fixtures/RefreshAndComboboxFixture.svelte';
 import {
 	AbsentValue,
 	CheckboxRow,
@@ -102,6 +104,46 @@ describe('AbsentValue', () => {
 		expect(trigger.getAttribute('aria-expanded')).toBe('false');
 		expect(document.querySelector('[data-slot="absent-value-note"]')).toBeNull();
 	});
+
+	it('keeps an enclosing Sheet open when pressing an open note', async () => {
+		const view = render(AbsentValueInSheetFixture);
+		const dialog = await view.findByRole('dialog');
+		const trigger = view.getByRole('button', { name: 'LBL_NONE, LBL_REASON' });
+
+		await fireEvent.click(trigger);
+		const note = document.querySelector<HTMLElement>('[data-slot="absent-value-note"]')!;
+		expect(note).toBeInTheDocument();
+
+		await fireEvent.pointerDown(note, { button: 0, clientX: 20, clientY: 20 });
+		await new Promise((resolve) => setTimeout(resolve, 40));
+		await fireEvent.click(note);
+		expect(view.queryByRole('dialog'), 'pressing the note should not close the enclosing Sheet').toBeInTheDocument();
+		expect(document.querySelector('[data-slot="absent-value-note"]')).toBeInTheDocument();
+		expect(dialog.contains(note)).toBe(true);
+	});
+
+	it.each([true, false])(
+		'dismisses only the open note on Escape inside a Sheet (modal=%s), leaving the Sheet open until a second Escape',
+		async (modal) => {
+			const view = render(AbsentValueInSheetFixture, { props: { modal } });
+			await view.findByRole('dialog');
+			const trigger = view.getByRole('button', { name: 'LBL_NONE, LBL_REASON' });
+
+			await fireEvent.click(trigger);
+			expect(document.querySelector('[data-slot="absent-value-note"]')).toBeInTheDocument();
+
+			trigger.focus();
+			await fireEvent.keyDown(trigger, { key: 'Escape' });
+			await new Promise((resolve) => setTimeout(resolve, 40));
+			expect(document.querySelector('[data-slot="absent-value-note"]')).toBeNull();
+			expect(trigger.getAttribute('aria-expanded')).toBe('false');
+			expect(view.queryByRole('dialog'), 'Escape should close only the note, not the enclosing Sheet').toBeInTheDocument();
+			expect(document.activeElement).toBe(trigger);
+
+			await fireEvent.keyDown(trigger, { key: 'Escape' });
+			await waitFor(() => expect(view.queryByRole('dialog')).toBeNull());
+		},
+	);
 
 	it('renders non-compact variants via StateNotice without formatting absent values as zero', () => {
 		const view = render(AbsentValue, {
@@ -231,6 +273,47 @@ describe('RefreshButton', () => {
 
 		await fireEvent.keyDown(window, { key: 'Escape' });
 		expect(view.getByRole('status').textContent?.trim()).toBe('');
+	});
+
+	it('lets a newer Combobox list take the first Escape before an older status bubble', async () => {
+		const view = render(RefreshAndComboboxFixture, {
+			props: { statusMessage: 'LBL_UPDATED' },
+		});
+		expect(view.getByRole('status').textContent?.trim()).toBe('LBL_UPDATED');
+
+		const input = view.getByRole('combobox', { name: 'Choose an item' });
+		input.focus();
+		await fireEvent.keyDown(input, { key: 'ArrowDown' });
+		expect(await view.findByRole('listbox', { name: 'Choose an item' })).toBeInTheDocument();
+		expect(view.getByRole('status').textContent?.trim()).toBe('LBL_UPDATED');
+
+		await fireEvent.keyDown(input, { key: 'Escape' });
+		await waitFor(() => expect(view.queryByRole('listbox')).toBeNull());
+		expect(view.getByRole('status').textContent?.trim()).toBe('LBL_UPDATED');
+
+		await fireEvent.keyDown(input, { key: 'Escape' });
+		expect(view.getByRole('status').textContent?.trim()).toBe('');
+	});
+
+	it('closes a newer status bubble on the first Escape before an older Combobox list', async () => {
+		const view = render(RefreshAndComboboxFixture, {
+			props: { statusMessage: '' },
+		});
+		const input = view.getByRole('combobox', { name: 'Choose an item' });
+		input.focus();
+		await fireEvent.keyDown(input, { key: 'ArrowDown' });
+		expect(await view.findByRole('listbox', { name: 'Choose an item' })).toBeInTheDocument();
+
+		await view.rerender({ statusMessage: 'LBL_UPDATED' });
+		expect(view.getByRole('status').textContent?.trim()).toBe('LBL_UPDATED');
+
+		await fireEvent.keyDown(input, { key: 'Escape' });
+		await new Promise((resolve) => setTimeout(resolve, 40));
+		expect(view.getByRole('status').textContent?.trim()).toBe('');
+		expect(view.queryByRole('listbox')).toBeInTheDocument();
+
+		await fireEvent.keyDown(input, { key: 'Escape' });
+		await waitFor(() => expect(view.queryByRole('listbox')).toBeNull());
 	});
 });
 

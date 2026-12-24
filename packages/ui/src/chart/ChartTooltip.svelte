@@ -42,7 +42,12 @@
 <script lang="ts">
 	import { Portal } from 'bits-ui';
 	import { cn } from '../cn/index.js';
-	import { placeFloatingSurface } from '../internal/floating-placement.js';
+	import {
+		floatingPortalTarget,
+		placeMeasuredSurface,
+		unplacedSurface,
+		type FloatingSurfacePosition,
+	} from '../internal/floating-surface.js';
 
 	let {
 		open,
@@ -63,20 +68,14 @@
 
 	const EDGE = 8;
 
-	let resolvedSide = $state<ChartTooltipSide>('top');
-	let fixedLeft = $state(0);
-	let fixedTop = $state(0);
-	let avoidsAnchor = $state(true);
-	let placed = $state(false);
-
+	let position = $state<FloatingSurfacePosition>(unplacedSurface('top'));
 	let wrapEl = $state<HTMLDivElement | null>(null);
 	let tipEl = $state<HTMLDivElement | null>(null);
+	const portalTarget = $derived(floatingPortalTarget(wrapEl));
 
 	$effect(() => {
 		if (!open) {
-			resolvedSide = side;
-			avoidsAnchor = true;
-			placed = false;
+			position = unplacedSurface(side);
 			return;
 		}
 		void xPct;
@@ -91,64 +90,30 @@
 		const wrap = wrapEl;
 		const tip = tipEl;
 		if (!wrap || !tip) {
-			resolvedSide = side;
+			position = unplacedSurface(side);
 			return;
 		}
 
 		const wb = wrap.getBoundingClientRect();
-		const tb = tip.getBoundingClientRect();
 		if (wb.width === 0 || wb.height === 0) {
-			resolvedSide = side;
+			position = unplacedSurface(side);
 			return;
 		}
 
-		const vw = typeof window !== 'undefined' ? window.innerWidth : wb.right;
-		const vh = typeof window !== 'undefined' ? window.innerHeight : wb.bottom;
-		const anchor = anchorRect ?? {
-			x: wb.left + (xPct / 100) * wb.width,
-			y: wb.top + (yPct / 100) * wb.height,
-			radius: anchorRadius,
-		};
-		const surface = { width: tb.width, height: tb.height };
-		const viewportBounds: FloatingRect = { x: 0, y: 0, width: vw, height: vh };
-
-		// Prefer staying within the enclosing card horizontally when a non-overlapping placement fits there.
-		const card = wrap.closest('[data-slot="card"]')?.getBoundingClientRect();
-		let placement =
-			card && card.width - 2 * EDGE >= tb.width
-				? placeFloatingSurface({
-						anchor,
-						surface,
-						bounds: {
-							x: Math.max(0, card.left),
-							y: 0,
-							width: Math.min(vw, card.right) - Math.max(0, card.left),
-							height: vh,
-						},
-						preferredSide: side,
-						gap,
-						edgePadding: EDGE,
-						obstacles,
-					})
-				: null;
-
-		if (!placement || !placement.avoidsAnchor) {
-			placement = placeFloatingSurface({
-				anchor,
-				surface,
-				bounds: viewportBounds,
-				preferredSide: side,
-				gap,
-				edgePadding: EDGE,
-				obstacles,
-			});
-		}
-
-		resolvedSide = placement.side;
-		fixedLeft = placement.x;
-		fixedTop = placement.y;
-		avoidsAnchor = placement.avoidsAnchor;
-		placed = true;
+		position = placeMeasuredSurface({
+			surface: tip,
+			portalTarget,
+			anchor: anchorRect ?? {
+				x: wb.left + (xPct / 100) * wb.width,
+				y: wb.top + (yPct / 100) * wb.height,
+				radius: anchorRadius,
+			},
+			preferredSide: side,
+			gap,
+			edgePadding: EDGE,
+			obstacles,
+			containWithin: wrap.closest('[data-slot="card"]'),
+		});
 	});
 </script>
 
@@ -162,19 +127,19 @@
 </div>
 
 {#if open}
-	<Portal>
+	<Portal to={portalTarget}>
 		<div
 			bind:this={tipEl}
 			{id}
 			role="tooltip"
 			class="chart-tooltip"
 			data-slot="chart-tooltip"
-			data-side={resolvedSide}
-			data-avoids-anchor={avoidsAnchor ? 'true' : 'false'}
-			class:chart-tooltip--open={placed}
+			data-side={position.side}
+			data-avoids-anchor={position.avoidsAnchor ? 'true' : 'false'}
+			class:chart-tooltip--open={position.placed}
 			aria-hidden="false"
-			style:left={`${fixedLeft}px`}
-			style:top={`${fixedTop}px`}
+			style:left={`${position.left}px`}
+			style:top={`${position.top}px`}
 		>
 			{#if heading}
 				<p class="chart-tooltip__heading">{heading}</p>
