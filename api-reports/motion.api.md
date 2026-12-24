@@ -43,6 +43,11 @@
 - `types` → `./src/utils/gsap.ts`
 - `default` → `./src/utils/gsap.ts`
 
+### `./utils/scroll`
+
+- `types` → `./src/utils/scroll/index.ts`
+- `default` → `./src/utils/scroll/index.ts`
+
 ### `./utils/ticker`
 
 - `types` → `./src/utils/ticker.ts`
@@ -71,6 +76,7 @@
 - `UtilsBlueprintScrub` → `./src/utils/blueprintScrub.ts` (`./utils/blueprintScrub`)
 - `UtilsDevice` → `./src/utils/device.ts` (`./utils/device`)
 - `UtilsGsap` → `./src/utils/gsap.ts` (`./utils/gsap`)
+- `UtilsScroll` → `./src/utils/scroll/index.ts` (`./utils/scroll`)
 - `UtilsTicker` → `./src/utils/ticker.ts` (`./utils/ticker`)
 - `UtilsViewTransition` → `./src/utils/viewTransition.ts` (`./utils/viewTransition`)
 
@@ -120,6 +126,9 @@ interface BoopParams {
     timing?: number;
 }
 
+// @public
+function cancelFrame(task: FrameTask): void;
+
 // @public (undocumented)
 function cursorGlow(node: HTMLElement, params?: CursorGlowParams): {
     update(newParams: CursorGlowParams): void;
@@ -160,6 +169,12 @@ type EaseKey = keyof typeof ease;
 
 // @public
 function ensureSplitTextRegistered(): void;
+
+// @public
+interface FrameTask {
+    read?(): void;
+    write?(): void;
+}
 
 declare namespace Index {
     export {
@@ -222,6 +237,12 @@ interface MagneticParams {
 // @public (undocumented)
 type MotionTier = 'safe-always' | 'motion-gated';
 
+// @public
+function observeScrollReveal(options: ScrollRevealOptions): () => void;
+
+// @public
+function observeSize(element: Element, callback: () => void): () => void;
+
 declare namespace Policy {
     export {
         shouldAnimate,
@@ -234,6 +255,26 @@ const prefersReducedMotion: Readable<boolean>;
 
 // @public (undocumented)
 function pressBounce(node: HTMLElement): ActionReturn;
+
+// @public
+function requestFrame(task: FrameTask): void;
+
+// @public
+function scrollFrame(scroller: ScrollSource, task: FrameTask): () => void;
+
+// @public (undocumented)
+interface ScrollRevealOptions {
+    readonly onProximity?: (near: boolean) => void;
+    readonly onUpdate: (reducedMotion: boolean) => void | (() => void);
+    readonly root?: Element;
+    readonly scroller?: ScrollSource;
+    readonly sizeTargets?: readonly Element[];
+    readonly target: Element;
+    readonly trackVisualViewport?: boolean;
+}
+
+// @public
+type ScrollSource = Window | Element | VisualViewport | Document;
 
 // @public
 function shouldAnimate(tier: MotionTier, input?: 'pointer' | 'touch-only'): boolean;
@@ -287,6 +328,19 @@ declare namespace UtilsGsap {
         gsap,
         ScrollTrigger,
         SplitText
+    }
+}
+
+declare namespace UtilsScroll {
+    export {
+        cancelFrame,
+        requestFrame,
+        scrollFrame,
+        FrameTask,
+        ScrollSource,
+        observeScrollReveal,
+        ScrollRevealOptions,
+        observeSize
     }
 }
 

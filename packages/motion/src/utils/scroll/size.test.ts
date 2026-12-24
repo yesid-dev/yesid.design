@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { observeSize } from './observe-size.js';
+import { observeSize } from './size.js';
 
 class StubObserver {
 	static instances: StubObserver[] = [];
@@ -62,6 +62,21 @@ describe('observeSize', () => {
 		expect(other).toHaveBeenCalledTimes(1);
 		stopOther();
 		expect(observer!.targets.size).toBe(0);
+	});
+
+	it('ignores a second stop, even after someone else observes the element', () => {
+		// A new class each time, as the shared observer follows the current ResizeObserver.
+		vi.stubGlobal('ResizeObserver', class extends StubObserver {});
+		const element = document.createElement('div');
+		const stopFirst = observeSize(element, vi.fn());
+		stopFirst();
+		const later = vi.fn();
+		const stopLater = observeSize(element, later);
+		stopFirst();
+		const [observer] = StubObserver.instances;
+		observer!.deliver(element);
+		expect(later).toHaveBeenCalledTimes(1);
+		stopLater();
 	});
 
 	it('measures immediately without ResizeObserver', () => {

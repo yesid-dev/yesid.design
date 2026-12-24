@@ -17,7 +17,7 @@
 </script>
 <script lang="ts">
  import { untrack } from 'svelte';
- import { observeScrollReveal } from '../internal/scroll-reveal.js';
+ import { observeScrollReveal } from '@yesid/motion/utils/scroll';
  import ConstructionFloodlight from './ConstructionFloodlight.svelte';
  let { lighting = false, layout = 'original', progress = $bindable(1), floodlight = false, revealAt, revealRoot }: ConstructionPropsProps = $props();
  const uid = $props.id();

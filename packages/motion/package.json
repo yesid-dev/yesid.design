@@ -39,6 +39,10 @@
       "types": "./src/utils/gsap.ts",
       "default": "./src/utils/gsap.ts"
     },
+    "./utils/scroll": {
+      "types": "./src/utils/scroll/index.ts",
+      "default": "./src/utils/scroll/index.ts"
+    },
     "./utils/ticker": {
       "types": "./src/utils/ticker.ts",
       "default": "./src/utils/ticker.ts"

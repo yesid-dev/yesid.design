@@ -1,17 +1,22 @@
-import { observeSize } from './observe-size.js';
-import { cancelFrame, requestFrame, scrollFrame } from './scroll-frame.js';
+import { observeSize } from './size.js';
+import { cancelFrame, requestFrame, scrollFrame, type ScrollSource } from './frame.js';
 
 export interface ScrollRevealOptions {
 	/** Element observed by IntersectionObserver to skip off-screen scroll reads. */
 	readonly target: Element;
 	/** Optional nested scroll container; omit to track the window viewport. */
 	readonly root?: Element;
+	/** What to follow for scrolling. Defaults to `root`, else the window; `document` follows any scroller. */
+	readonly scroller?: ScrollSource;
 	/** Additional elements whose size changes should re-run `onUpdate`. */
 	readonly sizeTargets?: readonly Element[];
 	/** Whether to also track `window.visualViewport` scroll and resize when tracking the window. */
 	readonly trackVisualViewport?: boolean;
-	/** Called whenever reveal progress should be recomputed. */
-	readonly onUpdate: (reducedMotion: boolean) => void;
+	/**
+	 * Called whenever reveal progress should be recomputed. Read layout here, and return any style
+	 * writes: they run after every other effect on the page has read its layout for the frame.
+	 */
+	readonly onUpdate: (reducedMotion: boolean) => void | (() => void);
 	/**
 	 * Called when IntersectionObserver reports the target entering or leaving its proximity margin,
 	 * or once with `true` where IntersectionObserver is unavailable.
@@ -26,20 +31,26 @@ export interface ScrollRevealOptions {
  * scheduler; the first update, reduced-motion changes and re-entry into proximity recompute at once.
  */
 export function observeScrollReveal(options: ScrollRevealOptions): () => void {
-	const { target, root, sizeTargets = [], trackVisualViewport = false, onUpdate, onProximity } = options;
-	const viewport = root ?? window;
+	const { target, root, scroller = root ?? window, sizeTargets = [], trackVisualViewport = false, onUpdate, onProximity } = options;
 	const visualViewport = !root && trackVisualViewport ? window.visualViewport : null;
 	const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
 	// Default to active until IntersectionObserver confirms the target is far off screen,
 	// preserving deterministic synchronous updates in environments where IO never fires.
 	let nearViewport = true;
-	const update = () => onUpdate(motion.matches);
-	const scrolled = {
-		read() {
-			if (nearViewport) update();
-		},
+	const update = () => onUpdate(motion.matches)?.();
+	const frameTask = (needed: () => boolean) => {
+		let write: void | (() => void);
+		return {
+			read() {
+				write = needed() ? onUpdate(motion.matches) : undefined;
+			},
+			write() {
+				write?.();
+			},
+		};
 	};
-	const resized = { read: update };
+	const scrolled = frameTask(() => nearViewport);
+	const resized = frameTask(() => true);
 	const onResize = () => requestFrame(resized);
 	const visibility =
 		typeof IntersectionObserver !== 'undefined'
@@ -61,7 +72,7 @@ export function observeScrollReveal(options: ScrollRevealOptions): () => void {
 	motion.addEventListener('change', update);
 	if (!root) window.addEventListener('resize', onResize);
 	visualViewport?.addEventListener('resize', onResize);
-	const stopScrolls = [scrollFrame(viewport, scrolled)];
+	const stopScrolls = [scrollFrame(scroller, scrolled)];
 	if (visualViewport) stopScrolls.push(scrollFrame(visualViewport, scrolled));
 	const stopSizes = [
 		observeSize(root ?? document.documentElement, update),

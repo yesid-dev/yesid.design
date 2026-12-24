@@ -5,7 +5,7 @@
 // While the open menu folds the links away (`.nav-collapsed`, max-width 0) and while they grow back,
 // the pill is not at its real width, so measuring waits for that transition to end.
 
-import { observeSize } from '../internal/observe-size.js';
+import { observeSize } from '@yesid/motion/utils/scroll';
 
 /** The smallest gap kept between the pill and each side of the header. */
 const MIN_GAP = 4;

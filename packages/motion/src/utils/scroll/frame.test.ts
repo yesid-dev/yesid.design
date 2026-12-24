@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cancelFrame, requestFrame, scrollFrame } from './scroll-frame.js';
+import { cancelFrame, requestFrame, scrollFrame } from './frame.js';
 
 let frames: FrameRequestCallback[] = [];
 const runFrame = () => {
@@ -45,6 +45,37 @@ describe('scrollFrame', () => {
 		stopB();
 	});
 
+	it('hears only the page itself through the window, whatever the page names its elements', () => {
+		const named = document.body.appendChild(Object.assign(document.createElement('div'), { id: 'documentElement' }));
+		const add = vi.spyOn(window, 'addEventListener');
+		const read = vi.fn();
+		const stop = scrollFrame(window, { read });
+		expect(add).toHaveBeenCalledWith('scroll', expect.any(Function), { capture: false, passive: true });
+		named.dispatchEvent(new Event('scroll', { bubbles: false }));
+		expect(frames).toHaveLength(0);
+		window.dispatchEvent(new Event('scroll'));
+		runFrame();
+		expect(read).toHaveBeenCalledTimes(1);
+		stop();
+		window.dispatchEvent(new Event('scroll'));
+		expect(frames).toHaveLength(0);
+		named.remove();
+	});
+
+	it('hears every scroller on the page through the document', () => {
+		const inner = document.body.appendChild(document.createElement('div'));
+		const read = vi.fn();
+		const stop = scrollFrame(document, { read });
+		inner.dispatchEvent(new Event('scroll', { bubbles: false }));
+		runFrame();
+		expect(read).toHaveBeenCalledTimes(1);
+		stop();
+		inner.dispatchEvent(new Event('scroll', { bubbles: false }));
+		runFrame();
+		expect(read).toHaveBeenCalledTimes(1);
+		inner.remove();
+	});
+
 	it('shares one passive listener per scroller and removes it with the last task', () => {
 		const scroller = document.createElement('div');
 		const add = vi.spyOn(scroller, 'addEventListener');
@@ -54,7 +85,7 @@ describe('scrollFrame', () => {
 		const stopFirst = scrollFrame(scroller, { read: first });
 		const stopSecond = scrollFrame(scroller, { read: second });
 		expect(add).toHaveBeenCalledTimes(1);
-		expect(add).toHaveBeenCalledWith('scroll', expect.any(Function), { passive: true });
+		expect(add).toHaveBeenCalledWith('scroll', expect.any(Function), { capture: false, passive: true });
 
 		stopFirst();
 		expect(remove).not.toHaveBeenCalled();

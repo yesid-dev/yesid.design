@@ -1,4 +1,4 @@
-import { observeSize } from './observe-size.js';
+import { observeSize } from '@yesid/motion/utils/scroll';
 
 export type InitialScroll = 'start' | 'end';
 

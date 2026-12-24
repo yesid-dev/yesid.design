@@ -24,7 +24,7 @@
 
 <script lang="ts">
 	import { setContext } from 'svelte';
-	import { observeSize } from '../internal/observe-size.js';
+	import { observeSize } from '@yesid/motion/utils/scroll';
 	import SurfaceRail from './SurfaceRail.svelte';
 	import { FRAME_RAIL_MIN_REM, frameRailLayout } from './frame-rail-layout.js';
 

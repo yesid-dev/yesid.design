@@ -43,7 +43,7 @@
 
 <script lang="ts">
 	import { flushSync, untrack } from 'svelte';
-	import { observeScrollReveal } from '../internal/scroll-reveal.js';
+	import { observeScrollReveal } from '@yesid/motion/utils/scroll';
 	import ConstructionProps from './ConstructionProps.svelte';
 
 	let {

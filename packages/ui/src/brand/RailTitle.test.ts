@@ -86,7 +86,7 @@ describe('RailTitle', () => {
 
 			const remove = vi.spyOn(window, 'removeEventListener');
 			const clipped = render(RailTitle, { props: { heading: 'Selected work' } });
-			expect(scrollListeners(add)).toEqual([['scroll', expect.any(Function), { passive: true }]]);
+			expect(scrollListeners(add)).toEqual([['scroll', expect.any(Function), { capture: false, passive: true }]]);
 			clipped.unmount();
 			expect(scrollListeners(remove)).toHaveLength(1);
 		});

@@ -64,33 +64,32 @@ describe('blueprintScrub', () => {
 	});
 
 	it('redraws when the trigger resizes', async () => {
-		let resized!: () => void;
+		let resized!: (entries: Array<{ target: Element }>) => void;
 		const observe = vi.fn();
-		const disconnect = vi.fn();
+		const unobserve = vi.fn();
 		vi.stubGlobal('ResizeObserver', class {
-			constructor(callback: () => void) { resized = callback; }
+			constructor(callback: typeof resized) { resized = callback; }
 			observe = observe;
-			disconnect = disconnect;
+			unobserve = unobserve;
 		});
 		const { band, trigger, artPath, setHeight } = buildBand();
 		cleanup = blueprintScrub(band, trigger);
 		expect(observe).toHaveBeenCalledWith(trigger);
 		setHeight(1000);
-		resized();
+		resized([{ target: trigger }]);
 		await new Promise((r) => setTimeout(r, 30));
 		expect(drawnFraction(artPath)).toBeCloseTo((innerHeight - 100) / (innerHeight + 1000), 2);
 		cleanup?.();
 		cleanup = undefined;
-		expect(disconnect).toHaveBeenCalledOnce();
+		expect(unobserve).toHaveBeenCalledWith(trigger);
 	});
 
 	it('stops reading layout while the trigger is far off screen and catches up on return', async () => {
 		let intersect!: (entries: Array<{ isIntersecting: boolean }>) => void;
 		const observe = vi.fn();
 		vi.stubGlobal('IntersectionObserver', class {
-			constructor(callback: typeof intersect, readonly options: IntersectionObserverInit) {
+			constructor(callback: typeof intersect) {
 				intersect = callback;
-				expect(options.rootMargin).toBe('25% 0px 25% 0px');
 			}
 			observe = observe;
 			disconnect = vi.fn();
@@ -109,6 +108,18 @@ describe('blueprintScrub', () => {
 
 		intersect([{ isIntersecting: true }]);
 		expect(drawnFraction(artPath)).toBeCloseTo(0.8, 2);
+	});
+
+	it('completes the drawing when reduced motion turns on', () => {
+		let changed!: () => void;
+		const query = { matches: false, addEventListener: (_type: string, listener: () => void) => { changed = listener; }, removeEventListener: vi.fn() };
+		vi.stubGlobal('matchMedia', () => query);
+		const { band, trigger, artPath } = buildBand();
+		cleanup = blueprintScrub(band, trigger);
+		expect(drawnFraction(artPath)).toBeCloseTo(0.6, 2);
+		query.matches = true;
+		changed();
+		expect(drawnFraction(artPath)).toBe(1);
 	});
 
 	it('leaves art untouched under reduced motion', () => {

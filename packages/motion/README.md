@@ -7,7 +7,7 @@ persisted state and art direction.
 ## Interface
 
 The root and `./actions` exports provide the shared actions. Policy, generated tokens,
-reduced-motion state, device, ticker and GSAP helpers each have their own subpath.
+reduced-motion state, device, scroll, ticker and GSAP helpers each have their own subpath.
 The exact interface is in
 [`api-reports/motion.api.md`](https://github.com/yesid-dev/yesid.design/blob/v0.75.1/api-reports/motion.api.md).
 
@@ -59,12 +59,27 @@ without the API and reduced motion. The crossfade CSS lives in `@yesid/ui/base.c
 GSAP is third-party software under its own license, not this repository's MIT grant. See
 [`NOTICE`](https://github.com/yesid-dev/yesid.design/blob/v0.75.1/NOTICE).
 
+## Scroll observation
+
+`./utils/scroll` (Experimental) is the one place that listens to scrolling and sizes. However many
+effects a page has, each scroller gets one listener, everything runs in one animation frame, and
+every layout read happens before any write.
+
+- `observeScrollReveal({ target, onUpdate, … })` recomputes a scroll-driven effect while `target` is
+  within half a viewport of the screen. It follows scrolling, resizes, the listed `sizeTargets` and
+  reduced motion, and returns its cleanup. `onUpdate` reads layout and may return its style writes, so
+  they wait for the other effects' reads. `scroller: document` counts any scroller on the page.
+- `scrollFrame(scroller, { read, write })` runs a task once per frame in which `scroller` scrolled;
+  `requestFrame` and `cancelFrame` queue or drop a task for the next frame.
+- `observeSize(element, callback)` calls back on every size change through one shared observer.
+
 ## Blueprint scrub
 
 `./utils/blueprintScrub` exports `blueprintScrub(band, trigger = band)`: it draws the blueprint art in
 `band` (`.blueprint-bg svg path`) as `trigger` scrolls through the viewport, counting scrolls of
-inner scrollers too, redraws when `trigger` resizes, and returns its cleanup. It does nothing under
-reduced motion or at 1023px and below, where the art stays fully drawn. `ListingFrame`'s
+inner scrollers too, redraws when `trigger` or the page resizes, and returns its cleanup. It does
+nothing under reduced motion or at 1023px and below, where the art stays fully drawn, and completes
+the drawing if reduced motion turns on later. `ListingFrame`'s
 `onHeaderMount={blueprintScrub}` passes the header and the frame.
 
 ## Develop

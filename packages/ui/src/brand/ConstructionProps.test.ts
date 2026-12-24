@@ -43,7 +43,7 @@ it('tracks scroll position in both directions in the active viewport and cleans 
 		expect(Number(floor.getAttribute('data-progress'))).toBe(progress);
 	}
 	await view.unmount();
-	expect(remove).toHaveBeenCalledWith('scroll', expect.any(Function));
+	expect(remove.mock.calls.filter(([type]) => type === 'scroll')).toHaveLength(1);
 });
 
 it('skips scroll layout reads while revealAt is off screen and resumes on proximity', async () => {
