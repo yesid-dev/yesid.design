@@ -22,9 +22,9 @@ shadcn-svelte under MIT, with no CLI, registry, or external UI runtime.
 | `@yesid/ui/reporting` | `FactList`, `FactRow`, `CiteBlock`, `splitCitationParts`, `MethodCard`, `ReportCard`, `ReportActionGroup`, `ReportPending`, `ReportPatience`, `ReportSkeleton`, `AboutFigures` |
 | Stylesheets & metadata | `@yesid/ui/base.css`, `@yesid/ui/article-body.css`, `@yesid/ui/station-tabs.css`, `@yesid/ui/chart/severity-scale.css`, `@yesid/ui/boot.json` |
 
-See the [API report](https://github.com/yesid-dev/yesid.design/blob/v0.76.0-rc.2/api-reports/ui.api.md)
+See the [API report](https://github.com/yesid-dev/yesid.design/blob/v0.76.0/api-reports/ui.api.md)
 for the complete generated surface and the
-[product guide](https://github.com/yesid-dev/yesid.design/blob/v0.76.0-rc.2/docs/BUILD-A-YESID-PRODUCT.md)
+[product guide](https://github.com/yesid-dev/yesid.design/blob/v0.76.0/docs/BUILD-A-YESID-PRODUCT.md)
 for full SvelteKit 3 setup.
 
 ## Source scanning and UI configuration
@@ -345,7 +345,7 @@ Automatically suppresses duplicate kit edge rules (`data-edge-rule`) inside regi
   `LocaleFree` values.
 - **`SeoHead`**: meta, Open Graph, Twitter, canonical/alternates, JSON-LD `@graph`, and
   `resolveShareCopy` integration (see
-  [SEO kit README](https://github.com/yesid-dev/yesid.design/blob/v0.76.0-rc.2/packages/seo-kit/README.md#content-derived-descriptions-and-share-cards)).
+  [SEO kit README](https://github.com/yesid-dev/yesid.design/blob/v0.76.0/packages/seo-kit/README.md#content-derived-descriptions-and-share-cards)).
 - **`injectThemeBoot(html)`** and **`injectAnnouncementBannerBoot(html, id)`**: inject pre-paint
   head scripts whose SHA-256 CSP hashes ship in `@yesid/ui/boot.json`. After changing the script or a
   module it inlines (`footer-balance.ts`, `section-state.ts`), run `bun tools/build-boot.ts`.
@@ -362,7 +362,7 @@ All stylesheets are opt-in:
   `tw-animate-css`, and `@yesid/tokens/theme.css`.
 - **`@yesid/ui/article-body.css`**: `.reading-detail`, `.article-body` (70ch prose column),
   `.reading-support`, and `.heading-anchor` (import after `base.css`; see
-  [tokens README](https://github.com/yesid-dev/yesid.design/blob/v0.76.0-rc.2/packages/tokens/README.md)
+  [tokens README](https://github.com/yesid-dev/yesid.design/blob/v0.76.0/packages/tokens/README.md)
   for custom-media setup).
 - **`@yesid/ui/station-tabs.css`**: signage styling for `Tabs.List variant="station"` and native
   `<nav class="station-tabs">` links.

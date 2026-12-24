@@ -12,7 +12,7 @@ Nothing in it logs.
 ## Interface
 
 The root export and one subpath per area are public. The exact interface is in
-[`api-reports/auth.api.md`](https://github.com/yesid-dev/yesid.design/blob/v0.76.0-rc.2/api-reports/auth.api.md).
+[`api-reports/auth.api.md`](https://github.com/yesid-dev/yesid.design/blob/v0.76.0/api-reports/auth.api.md).
 
 | Subpath | Exports | Does |
 | --- | --- | --- |

@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.76.0-rc.2
+## 0.76.0
 
 <!-- release-fragment: candidate-fixes -->
 - `@yesid/ui` (patch): Fix two defects found while rehearsing v0.76.0-rc.1.
