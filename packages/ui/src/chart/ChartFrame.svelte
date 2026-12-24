@@ -15,7 +15,7 @@
 
 <script lang="ts">
 	import { cn } from '../cn/index.js';
-	import { observeSize } from '../internal/observe-size.js';
+	import { observeSize } from '@yesid/motion/utils/scroll';
 	import { Skeleton } from '../primitives/skeleton/index.js';
 	import { scale } from './geometry.js';
 

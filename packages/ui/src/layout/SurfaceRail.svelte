@@ -48,7 +48,7 @@
 	import ChevronToggle from '../brand/ChevronToggle.svelte';
 	import { Dialog } from 'bits-ui';
 	import { desktop } from '../state/desktop.js';
-	import { observeSize } from '../internal/observe-size.js';
+	import { observeSize } from '@yesid/motion/utils/scroll';
 	import { detentKeyNext, type SheetDetent } from '../primitives/sheet/detents.js';
 	import { sheetDrag } from '../primitives/sheet/drag.js';
 	import { frameRailLayout } from './frame-rail-layout.js';

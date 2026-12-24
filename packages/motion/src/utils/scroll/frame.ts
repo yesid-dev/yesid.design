@@ -6,10 +6,10 @@ export interface FrameTask {
 	write?(): void;
 }
 
-/** A scroller: the window, an element that scrolls, or the visual viewport. */
-export type ScrollSource = Window | Element | VisualViewport;
+/** A scroller: the window, an element that scrolls, the visual viewport, or `document` for any scroller on the page. */
+export type ScrollSource = Window | Element | VisualViewport | Document;
 
-const listeners = new Map<ScrollSource, { tasks: Set<FrameTask>; onScroll: () => void }>();
+const listeners = new Map<ScrollSource, { tasks: Set<FrameTask>; stop: () => void }>();
 const pending = new Set<FrameTask>();
 let frame = 0;
 
@@ -49,17 +49,19 @@ export function scrollFrame(scroller: ScrollSource, task: FrameTask): () => void
 		const onScroll = () => {
 			for (const scheduled of tasks) requestFrame(scheduled);
 		};
-		entry = { tasks, onScroll };
+		// An element's scroll does not bubble; capturing on the document hears them all.
+		const capture = 'nodeType' in scroller && scroller.nodeType === 9;
+		scroller.addEventListener('scroll', onScroll, { capture, passive: true });
+		entry = { tasks, stop: () => scroller.removeEventListener('scroll', onScroll, { capture }) };
 		listeners.set(scroller, entry);
-		scroller.addEventListener('scroll', onScroll, { passive: true });
 	}
-	const { tasks, onScroll } = entry;
+	const { tasks, stop } = entry;
 	tasks.add(task);
 	return () => {
 		if (!tasks.delete(task)) return;
 		cancelFrame(task);
 		if (tasks.size) return;
 		listeners.delete(scroller);
-		scroller.removeEventListener('scroll', onScroll);
+		stop();
 	};
 }

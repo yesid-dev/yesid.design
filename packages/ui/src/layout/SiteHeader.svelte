@@ -106,7 +106,7 @@
 	import LanguageToggle from '../brand/LanguageToggle.svelte';
 	import ThemeToggle from '../brand/ThemeToggle.svelte';
 	import Wordmark from '../brand/Wordmark.svelte';
-	import { observeSize } from '../internal/observe-size.js';
+	import { observeSize } from '@yesid/motion/utils/scroll';
 	import { followPageScroll, orderNetwork } from './header-network.js';
 	import { linksFit } from './links-fit.js';
 	import SiteHeaderMenu from './SiteHeaderMenu.svelte';

@@ -1,5 +1,5 @@
 // Network control placement and compact scroll-direction visibility helpers for SiteHeader.
-import { scrollFrame } from '../internal/scroll-frame.js';
+import { scrollFrame } from '@yesid/motion/utils/scroll';
 
 /**
  * Matches the DOM order of the header's network control to its CSS placement so keyboard tab order

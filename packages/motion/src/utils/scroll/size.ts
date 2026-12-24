@@ -29,8 +29,7 @@ export function observeSize(element: Element, callback: () => void): () => void 
 	const { observer, callbacks } = entry;
 	callbacks.add(callback);
 	return () => {
-		callbacks.delete(callback);
-		if (callbacks.size) return;
+		if (!callbacks.delete(callback) || callbacks.size) return;
 		observed.delete(element);
 		observer.unobserve(element);
 	};

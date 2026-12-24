@@ -28,7 +28,7 @@
 <script lang="ts">
 	import './severity-scale.css';
 	import { cn } from '../cn/index.js';
-	import { observeSize } from '../internal/observe-size.js';
+	import { observeSize } from '@yesid/motion/utils/scroll';
 	import ChartDetails from './ChartDetails.svelte';
 	import HourGrid from './HourGrid.svelte';
 

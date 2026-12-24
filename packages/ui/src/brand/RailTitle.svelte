@@ -53,8 +53,8 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { cn } from '../cn/index.js';
-	import { observeSize } from '../internal/observe-size.js';
-	import { cancelFrame, requestFrame, scrollFrame } from '../internal/scroll-frame.js';
+	import { observeSize } from '@yesid/motion/utils/scroll';
+	import { cancelFrame, requestFrame, scrollFrame } from '@yesid/motion/utils/scroll';
 
 	let {
 		heading,
