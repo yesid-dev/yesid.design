@@ -53,3 +53,7 @@ it('clamps detented bottom sheets to the dynamic viewport height instead of max-
 	expect(dialog.className).toContain('max-h-dvh');
 	expect(dialog.className).not.toContain('max-h-none');
 });
+
+it('rejects an empty detents list on Sheet.Content', () => {
+	expect(() => render(Fixture, { detents: [] })).toThrow('Sheet requires at least two detents');
+});
