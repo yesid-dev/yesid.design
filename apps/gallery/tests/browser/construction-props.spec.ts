@@ -1,5 +1,5 @@
 import {expect,test} from '@playwright/test';
-import {GALLERY_THEMES,openGallery} from './gallery.js';
+import {GALLERY_THEMES,openGallery,openRoute} from './gallery.js';
 
 for(const theme of GALLERY_THEMES) test(`construction artwork reverses safely at its bottom target (${theme})`,async({page})=>{
 	await page.emulateMedia({reducedMotion:'no-preference'});
@@ -59,4 +59,20 @@ test('around-fixture spaces phone artwork evenly around a centred fixture gap',a
 	expect(Math.abs(middle-(2*outer+40))).toBeLessThanOrEqual(1);
 	expect(Math.abs((row[1].right+row[2].left)/2-(frame.left+frame.right)/2)).toBeLessThanOrEqual(1);
 	for(const box of row)expect(box.left>=frame.left-1&&box.right<=frame.right+1).toBe(true);
+});
+
+test('one scale fits the artwork to a shorter ground on a wide screen',async({page},testInfo)=>{
+	test.skip(testInfo.project.name!=='desktop','sets its own viewport');
+	await openRoute(page,'/construction-ground/spread',{width:1366,height:768});
+	const art=()=>page.locator('[data-slot="construction-props"]').first().locator('[data-construction-prop], [data-construction-fixture]').evaluateAll(els=>els.map(el=>el.getBoundingClientRect().height));
+	const ground=page.locator('[data-slot="construction-ground"]').first();
+	const full=await art();
+	await page.addStyleTag({content:'[data-slot="construction-ground"]{--construction-ground-height:100px;--construction-scale:calc(100 / 240)}'});
+	await expect(ground).toHaveCSS('height','100px');
+	const scaled=await art();
+	expect(Math.max(...full)).toBeGreaterThan(100);
+	for(const [i,height] of scaled.entries()){
+		expect(height).toBeCloseTo(full[i]!*100/240,0);
+		expect(height).toBeLessThanOrEqual(100);
+	}
 });
