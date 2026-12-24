@@ -7,7 +7,7 @@
   It sits under the fixed site chrome: it cancels the page's top padding of `--chrome-offset` and
   pads itself by the same amount. An app whose offset leaves a gap under its chrome sets
   `--chrome-gap` to it, so the back link sits midway between the chrome and the next line. The band
-  is compact (owner ruling, 15 November 2026): no space is added around the back link, the rows sit
+  is compact: no space is added around the back link, the rows sit
   close, and `actions` and `controls` share one row where they fit; the title keeps its size and the
   band still grows with long titles and larger text.
 -->

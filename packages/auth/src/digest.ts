@@ -6,8 +6,8 @@
  *
  * The current format is `kd1:` followed by unpadded base64url of HMAC-SHA256. Its key is derived
  * from the product secret with HKDF-SHA256 per domain, and the value's parts are length-prefixed,
- * so neither a domain nor a part can run into the next. The two formats the products stored
- * before this package have named functions of their own, to read existing rows.
+ * so neither a domain nor a part can run into the next. Two other formats in the
+ * products' databases have named functions of their own, to read those rows.
  */
 import { timingSafeEqual, toBase64Url, toHex, utf8 } from './bytes';
 
@@ -100,7 +100,7 @@ export function oneTimeCodeDigest(secret: string, binding: OneTimeCodeBinding): 
 }
 
 /**
- * yesid.login's format before this package (`keyedDigest` in `src/code-requests.ts`): lowercase hex
+ * yesid.login's own format (`keyedDigest` in `src/code-requests.ts`): lowercase hex
  * of HMAC-SHA256 under the secret's UTF-8 bytes, over `domain + ':' + value`. Read existing rows
  * with it; write new ones with `keyedDigest`.
  */
@@ -128,7 +128,7 @@ export interface PausoDigestKey {
 }
 
 /**
- * Pauso's format before this package (`keyedDigest` in `auth/lib/codes.ts`): unpadded base64url of
+ * Pauso's own format (`keyedDigest` in `auth/lib/codes.ts`): unpadded base64url of
  * HMAC-SHA256 over `domain + '\u0000' + message`. Pauso stores backup codes with an `h1:` prefix in
  * front of it, and joins multi-field messages with `\u0000` itself. Read existing rows with it;
  * write new ones with `keyedDigest`.

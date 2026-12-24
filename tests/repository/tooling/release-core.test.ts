@@ -210,6 +210,43 @@ describe('deterministic release preparation', () => {
 		);
 	});
 
+	it('keeps every candidate of the release and leaves earlier releases to their tags', () => {
+		const root = createRepository();
+		addFragment(root, 'first', fragment([['@yesid/ui', 'minor']]));
+		prepareRelease(root, '0.7.0-rc.1');
+		addFragment(root, 'second', fragment([['@yesid/ui', 'patch']]));
+		prepareRelease(root, '0.7.0-rc.2');
+		const headings = () => readFileSync(join(root, 'CHANGELOG.md'), 'utf8').match(/^## .+$/gmu);
+		expect(headings()).toEqual(['## 0.7.0-rc.2', '## 0.7.0-rc.1']);
+		prepareRelease(root, '0.7.0');
+		expect(headings()).toEqual(['## 0.7.0', '## 0.7.0-rc.1']);
+
+		addFragment(root, 'third', fragment([['@yesid/ui', 'patch']]));
+		prepareRelease(root, '0.7.1');
+		expect(headings()).toEqual(['## 0.7.1']);
+		expect(() => checkPreparedRelease(root, { version: '0.7.1' })).not.toThrow();
+	});
+
+	it('keeps an unshipped candidate when a later change raises the version', () => {
+		const root = createRepository();
+		addFragment(root, 'fix', fragment([['@yesid/ui', 'patch']]));
+		prepareRelease(root, '0.6.1-rc.1');
+		addFragment(root, 'feature', fragment([['@yesid/ui', 'minor']]));
+		prepareRelease(root, '0.7.0-rc.1');
+		prepareRelease(root, '0.7.0');
+
+		const changelog = readFileSync(join(root, 'CHANGELOG.md'), 'utf8');
+		expect(changelog.match(/^## .+$/gmu)).toEqual(['## 0.7.0', '## 0.6.1-rc.1']);
+		expect(changelog).toContain('release-fragment: fix');
+	});
+
+	it('rejects an empty changelog heading', () => {
+		const root = createRepository();
+		write(join(root, 'CHANGELOG.md'), '# Changelog\n\n## \n');
+		addFragment(root, 'fix', fragment([['@yesid/ui', 'patch']]));
+		expect(() => prepareRelease(root, '0.6.1')).toThrow('Invalid exact SemVer');
+	});
+
 	it('promotes rc.1 to stable without duplicating the fragment or changelog entry', () => {
 		const root = createRepository();
 		addFragment(root, 'one-use', fragment([['@yesid/ui', 'minor']]));

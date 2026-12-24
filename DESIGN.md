@@ -169,7 +169,7 @@ conversion buttons, see Colors), motion-with-intent, no fluff.
 Public narrative and implementation rules: README.md and
 docs/BUILD-A-YESID-PRODUCT.md.
 
-Before composing a page, read the doctrine ([docs/DOCTRINE.md](docs/DOCTRINE.md)): core identity,
+Before composing a page, read the doctrine (https://yesid-dev.notion.site/4383e86306908173838ad3c3c75ad9c6): core identity,
 signatures by name, three registers, calm by default.
 
 ## Colors
@@ -269,7 +269,7 @@ surfaces. Only the D15 bulk control and lit artwork in a signature region may gl
 Only an `interactive` Card reacts to hover; `edge="neutral"` draws a static card's edge in
 `border` and never glows.
 
-Hover is identical in light and dark: lift and edge, no shadow (owner rulings, 15 November 2026).
+Hover is identical in light and dark: lift and edge, no shadow (D21).
 A hovered button, card, section heading, link or illustration may lift 1px, change colour, firm its
 border or change its underline, but it never gains a box-shadow, text-shadow or drop-shadow glow, and
 cards and section headings cast no outer shadow on hover. Keyboard focus gives an interactive Card

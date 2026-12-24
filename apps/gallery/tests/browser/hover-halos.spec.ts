@@ -3,10 +3,10 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { HOME, LABELS } from '../../src/lib/gallery/site-header-fixture.js';
 import { token } from './gallery.js';
 
-// Owner ruling, 15 November 2026: "The only thing that I want to remove on hover was the halo."
+// D21: hover never adds a halo.
 // Hover may lift, recolour, firm a border or change an underline. It never adds light around the
 // element: a halo is an outer box-shadow, text-shadow or drop-shadow whose colour is brand or accent
-// coloured, or lighter than the surface it falls on. Owner answer A (15 November 2026): hover is
+// coloured, or lighter than the surface it falls on. Hover is
 // identical in light and dark, so a card or section heading gets its lift and edge and no outer
 // shadow at all in either theme. Focus rings stay.
 

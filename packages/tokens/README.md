@@ -88,7 +88,7 @@ bun run --cwd packages/tokens check
 
 Text links use `primary` as AA text, including inside `.theme-dark` islands. Yellow is
 wayfinding, hazard and highlight; only the conversion button is clickable yellow. See
-[the doctrine](https://github.com/yesid-dev/yesid.design/blob/v0.75.1/docs/DOCTRINE.md) for registers and colour roles.
+[the doctrine](https://yesid-dev.notion.site/4383e86306908173838ad3c3c75ad9c6) for registers and colour roles.
 
 Use `--skeleton` or `bg-skeleton` for decorative loading placeholders. The solid fill is
 defined separately for light and dark themes to read against both `--card` and `--background`.

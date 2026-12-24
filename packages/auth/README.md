@@ -3,7 +3,7 @@
 The sign-in security engine the products share. Each product keeps its own sign-in pages,
 sessions and Better Auth setup; this package holds the primitives underneath, so a change in
 cryptography or security practice is made once here and reaches every product through its next
-release ([D24](https://github.com/yesid-dev/yesid.design/blob/v0.75.1/docs/DECISIONS.md#d24-one-sign-in-security-engine-separate-sign-in-products)).
+release ([D24](https://yesid-dev.notion.site/40a3e863069081f09f37cd5b214eaeb7)).
 
 It is framework-free and uses WebCrypto only, so it runs on workerd (Cloudflare Workers), Bun and
 Node 22 or newer. It has no dependency, and no Better Auth plugin, D1 table, session, cookie or UI.
@@ -130,7 +130,7 @@ setting, network error or timeout (10 s by default). Both take an injectable `fe
 ## Stored formats
 
 What this package writes and products store is versioned in the value, and changes follow the
-[stored-format rules](https://github.com/yesid-dev/yesid.design/blob/v0.75.1/docs/DEPRECATION.md#stored-formats).
+[stored-format rules](https://yesid-dev.notion.site/40a3e863069081cd980ff34a51a2a372).
 
 | Value | Current format | Also verifies |
 | --- | --- | --- |

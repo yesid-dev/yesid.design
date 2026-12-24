@@ -23,7 +23,7 @@ describe('Separator variant contracts', () => {
 });
 
 
-describe('Separator hand-drawn variant (D22, 16 November 2026)', () => {
+describe('Separator hand-drawn variant (D22)', () => {
 	it('draws one static pen stroke in currentColor, decorative, horizontal and ref-capable', async () => {
 		render(SeparatorHandDrawnFixture);
 		const line = screen.getByTestId('hand-drawn');

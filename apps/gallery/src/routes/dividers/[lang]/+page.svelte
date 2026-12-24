@@ -7,7 +7,7 @@
 	import { DIVIDER_COPY, DIVIDER_LANGS } from '#lib/gallery/dividers-fixture.ts';
 
 	let { data } = $props();
-	// `?divider=hand-drawn|hazard` and `?edge=hazard` exercise the owner's 16 November 2026 options,
+	// `?divider=hand-drawn|hazard` and `?edge=hazard` exercise the other options,
 	// and `?stroke=continuous` the one-stroke hand-drawn edge; the page keeps the dimension default without them.
 	let params = $state(new URLSearchParams());
 	onMount(() => (params = new URLSearchParams(page.url.searchParams.toString())));

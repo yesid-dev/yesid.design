@@ -180,7 +180,7 @@ for (const theme of THEMES) {
 	}
 }
 
-// Owner live QA, 16 November 2026: the drawn page divider, the hazard footer edge and the one solid
+// D22: the drawn page divider, the hazard footer edge and the one solid
 // yellow terminal line, rendered together in both themes.
 for (const theme of THEMES) {
 	test(`${theme}: hand-drawn dividers, hazard footer edge and yellow terminal line`, async ({ page }, testInfo) => {

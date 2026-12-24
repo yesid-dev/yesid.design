@@ -937,7 +937,7 @@
 	.menu-item:focus-visible .menu-label {
 		background-size: 100% 6px;
 	}
-	/* Hover recolours the label and draws its hand-drawn subline; it never adds a halo (owner ruling, 15 November 2026). */
+	/* Hover recolours the label and draws its hand-drawn subline; it never adds a halo (D21). */
 	@media (hover: hover) {
 		.menu-item:hover .menu-label {
 			color: var(--primary);

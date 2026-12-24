@@ -21,7 +21,7 @@ const card = (props: Partial<CollapsibleSectionProps> = {}) =>
 	)!;
 
 describe('SectionCard reading surfaces', () => {
-	it('emphasises a hovered section title in orange, never in yellow (owner answer B1 2A)', () => {
+	it('emphasises a hovered section title in orange, never in yellow', () => {
 		const titleHover = rules.filter((rule) => /\.section-header[^,]*:hover[^,]*\.section-title/.test(rule.selector));
 		expect(titleHover.length).toBeGreaterThan(0);
 		for (const rule of titleHover) {
@@ -50,7 +50,7 @@ describe('SectionCard reading surfaces', () => {
 		expect(rules.find((rule) => rule.selector.endsWith("[data-edge-weight='thin']"))?.body).toContain('border-width: 1px');
 	});
 
-	it('firms the edge from its heading, identically in light and dark, with no shadow (owner rulings, 15 November 2026)', () => {
+	it('firms the edge from its heading, identically in light and dark, with no shadow (D21)', () => {
 		const brandHeading = rules.find((rule) => rule.selector.includes('.section-header:hover') && rule.body.includes('border-color'));
 		expect(brandHeading?.body).toContain('var(--accent)');
 		expect(brandHeading?.selector, 'keyboard focus firms the edge like hover (D21)').toContain('.section-header:focus-visible');

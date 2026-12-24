@@ -12,7 +12,7 @@ The shared design system, Svelte 5 component library, quality gates, and sign-in
 [![Tailwind CSS v4](https://img.shields.io/badge/Tailwind_CSS-v4-F5F5F0?style=flat-square&labelColor=141414)](https://tailwindcss.com)
 [![Bun](https://img.shields.io/badge/Bun-1.4.5-F5F5F0?style=flat-square&labelColor=141414)](.bun-version)
 
-[Doctrine](docs/DOCTRINE.md) · [Visual Spec](DESIGN.md) · [Product Guide](docs/BUILD-A-YESID-PRODUCT.md) · [Architecture Wiki](https://yesid-dev.notion.site/3923e86306908139bbe4e78931cb3dbc?v=4093e8630690805eb12d000c417f4660) · [Glossary](https://yesid-dev.notion.site/4383e863069081338ec7ea799547ce96) · [Changelog](CHANGELOG.md)
+[Doctrine](https://yesid-dev.notion.site/4383e86306908173838ad3c3c75ad9c6) · [Visual Spec](DESIGN.md) · [Product Guide](docs/BUILD-A-YESID-PRODUCT.md) · [Architecture Wiki](https://yesid-dev.notion.site/3923e86306908139bbe4e78931cb3dbc?v=4093e8630690805eb12d000c417f4660) · [Glossary](https://yesid-dev.notion.site/4383e863069081338ec7ea799547ce96) · [Changelog](CHANGELOG.md)
 
 </div>
 
@@ -63,13 +63,13 @@ flowchart LR
 
 | Read | For |
 | --- | --- |
-| [Doctrine](docs/DOCTRINE.md) | Brand identity, named signatures, surface registers, and the five-minute review |
+| [Doctrine](https://yesid-dev.notion.site/4383e86306908173838ad3c3c75ad9c6) | Brand identity, named signatures, surface registers, and the five-minute review |
 | [DESIGN.md](DESIGN.md) | Generated visual language and token specification |
 | [Product guide](docs/BUILD-A-YESID-PRODUCT.md) | Wiring a new product step by step |
-| [Decisions](docs/DECISIONS.md) | Architectural decisions (`D1` to `D24`) |
+| [Decisions](https://yesid-dev.notion.site/40a3e863069081f09f37cd5b214eaeb7) | Architectural decisions (`D1` to `D24`) and current limitations |
 | [Architecture wiki](https://yesid-dev.notion.site/3923e86306908139bbe4e78931cb3dbc?v=4093e8630690805eb12d000c417f4660) | Public Notion reference for components, glossary, recipes, and release contracts |
 
-The code, API reports (`api-reports/`), and repository docs are the authority. Each Notion wiki page names the exact release tag it was verified against.
+The code, API reports (`api-reports/`), package READMEs and the product guide are the authority for interfaces. The public wiki owns doctrine, decisions and procedures; it opens without an account.
 
 ## Install
 
@@ -87,7 +87,6 @@ Upgrade or roll back by changing the tag and version in every URL and running `b
 gh attestation verify <tarball> --repo yesid-dev/yesid.design
 ```
 
-[docs/RELEASING.md](docs/RELEASING.md#3-publish) lists the signer flags for earlier releases cut under previous repository names.
 
 ## Develop
 
@@ -124,16 +123,16 @@ Vitest follows affected module graphs; data, assets, and generators run their fu
 3. **Exact pins.** Each product pins one release tag, and every upgrade is a reviewed pull request in that product. No version ranges, no automatic sync.
 4. **Promote at two consumers.** A component stays in its product until two products need the same contract, then moves into a package in its own release.
 
-Products keep their copy, content, locale values, routes, analytics domain, CSP, gate policy, and deployment. [docs/DECISIONS.md](docs/DECISIONS.md) records why the packages are shaped the way they are.
+Products keep their copy, content, locale values, routes, analytics domain, CSP, gate policy, and deployment. [Decisions](https://yesid-dev.notion.site/40a3e863069081f09f37cd5b214eaeb7) records why the packages are shaped the way they are.
 
 ## Releases
 
 All nine packages ship in lockstep under one version.
 
-- [CHANGELOG.md](CHANGELOG.md): consumer-facing changes per release
+- [CHANGELOG.md](CHANGELOG.md): consumer-facing changes in the current release; each tag carries its own
 - `api-reports/`: tracked public API and asset fingerprints for every package except `@yesid/config`
-- [docs/RELEASING.md](docs/RELEASING.md): cutting candidates, rehearsing on consumers, and promoting stable releases
-- [docs/DEPRECATION.md](docs/DEPRECATION.md): lifecycle policy and retiring public exports
+- [Releasing](https://yesid-dev.notion.site/4003e8630690814bbcabf891964d557c): cutting candidates, rehearsing on consumers, and promoting stable releases
+- [Public API and lifecycle](https://yesid-dev.notion.site/40a3e863069081cd980ff34a51a2a372): API reports, change fragments, deprecation and stored formats
 
 ## Contributing
 

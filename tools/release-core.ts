@@ -386,6 +386,7 @@ function readChangelog(repositoryRoot: string): string {
 	return source;
 }
 
+/** Slugs the changelog still holds: the latest release and its candidates. */
 function consumedFragmentIds(changelog: string): Set<string> {
 	const consumed = new Set<string>();
 	for (const line of changelog.split('\n')) {
@@ -401,7 +402,7 @@ function consumedFragmentIds(changelog: string): Set<string> {
 }
 
 function changelogVersions(changelog: string): string[] {
-	const versions = [...changelog.matchAll(/^## ([^\n]+)$/gmu)].map((match) =>
+	const versions = [...changelog.matchAll(/^## ([^\n]*)$/gmu)].map((match) =>
 		parseExactSemVer(match[1] ?? '').version,
 	);
 	const unique = new Set<string>();
@@ -521,14 +522,22 @@ function renderFragment(fragment: ParsedChangeFragment): string {
 	return `<!-- release-fragment: ${fragment.id} -->\n- ${packages.join(', ')}: ${description}`;
 }
 
-function prependChangelogSection(
+/**
+ * The changelog holds the release being prepared, with every candidate published since the last
+ * stable release. Each tag carries its own copy, so an older release is read at its tag.
+ */
+function changelogFor(
 	changelog: string,
 	version: string,
 	fragments: readonly ParsedChangeFragment[],
 ): string {
-	const rest = changelog.slice('# Changelog\n'.length).trim();
+	const sections = changelog.split(/^(?=## )/mu).slice(1).map((section) => section.trim());
+	const lastStable = changelogVersions(changelog).findIndex(
+		(listed) => parseExactSemVer(listed).prerelease.length === 0,
+	);
+	const candidates = lastStable < 0 ? sections : sections.slice(0, lastStable);
 	const section = `## ${version}\n\n${fragments.map(renderFragment).join('\n\n')}`;
-	return `# Changelog\n\n${section}${rest ? `\n\n${rest}` : ''}\n`;
+	return `# Changelog\n\n${[section, ...candidates].join('\n\n')}\n`;
 }
 
 function promoteLatestChangelogSection(
@@ -577,7 +586,7 @@ export function prepareRelease(repositoryRootInput: string, version: string): vo
 		if (changelogVersions(changelog).includes(target.version)) {
 			throw new Error(`CHANGELOG.md already contains release ${target.version}`);
 		}
-		nextChangelog = prependChangelogSection(changelog, target.version, fragments);
+		nextChangelog = changelogFor(changelog, target.version, fragments);
 	} else {
 		assertStablePromotion(current, target, latest);
 		nextChangelog = promoteLatestChangelogSection(changelog, current.version, target.version);

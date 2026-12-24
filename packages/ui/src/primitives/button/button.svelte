@@ -9,7 +9,7 @@
 	// and dataviz color names aren't misread as font-sizes.
 	//
 	// `conversion` is the yellow "talk to us" signage action: at most one per view, never data.
-	// Call-to-action sizes lift 1px on hover. Hover never adds a halo (owner ruling, 15 November 2026).
+	// Call-to-action sizes lift 1px on hover. Hover never adds a halo (D21).
 	const buttonVariants = tv(
 		{
 			base: "rounded-lg border border-transparent bg-clip-padding text-sm font-medium active:not-aria-[haspopup]:translate-y-px [&_svg:not([class*='size-'])]:size-4 group/button inline-flex shrink-0 items-center justify-center whitespace-nowrap transition-[color,background-color,border-color,box-shadow,translate] select-none disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0",

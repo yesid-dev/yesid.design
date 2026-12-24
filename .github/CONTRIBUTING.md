@@ -58,10 +58,10 @@ What changed for consumers, and how to migrate.
 ```
 
 CI accepts a changed API report only with a fragment added in the same pull request. Removing or
-breaking a public contract follows [docs/DEPRECATION.md](../docs/DEPRECATION.md).
+breaking a public contract follows the [lifecycle of a contract](https://yesid-dev.notion.site/40a3e863069081cd980ff34a51a2a372).
 
 A release whose API report or migration notes change must pass the
-[prerelease rehearsal on all three consumers](../docs/RELEASING.md#4-rehearse-a-contract-change) before stable
+[prerelease rehearsal on all three consumers](https://yesid-dev.notion.site/4003e8630690814bbcabf891964d557c) before stable
 promotion. Package and Gallery checks remain repository evidence; each app verifies the candidate
 tarballs through its own checks and affected callers.
 

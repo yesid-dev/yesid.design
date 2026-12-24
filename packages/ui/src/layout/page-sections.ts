@@ -1,9 +1,8 @@
 import { getContext, onDestroy, setContext } from 'svelte';
 
 /**
- * The divider a `PageSections` draws between its sections. `dimension` is THE divider (D22); the
- * owner's 16 November 2026 ruling makes `hand-drawn` the yesid.dev page default at adoption, and
- * `hazard` is the kit tape kept for existing callers. Every value is a `Separator` variant.
+ * The divider a `PageSections` draws between its sections. `dimension` is THE divider (D22),
+ * `hand-drawn` is yesid.dev's page default, and `hazard` is the kit tape. Every value is a `Separator` variant.
  */
 export type PageDivider = 'dimension' | 'hand-drawn' | 'hazard';
 
