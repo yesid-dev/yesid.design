@@ -46,9 +46,10 @@ test('construction artwork stays available without JavaScript',async({browser,ba
 	}finally{await context.close();}
 });
 
-test('around-fixture spaces phone artwork evenly around a centred fixture gap',async({page})=>{
+for(const scale of ['1','0.5']) test(`around-fixture spaces phone artwork evenly around a centred fixture gap at scale ${scale}`,async({page})=>{
 	test.skip(page.viewportSize()!.width>=768,'phone layout');
 	await openGallery(page);
+	await page.addStyleTag({content:`[data-gallery-family="brand:ConstructionProps"]{--construction-scale:${scale}}`});
 	const floor=page.locator('[data-gallery-family="brand:ConstructionProps"] [data-slot="construction-props"]');
 	const frame=await floor.evaluate(el=>el.parentElement!.getBoundingClientRect().toJSON());
 	const row=await floor.locator('[data-construction-prop]').evaluateAll(els=>els.map(el=>({name:(el as HTMLElement).dataset.constructionProp,...el.getBoundingClientRect().toJSON()})).sort((a,b)=>a.left-b.left));
@@ -67,11 +68,13 @@ test('one scale fits the artwork to a shorter ground on a wide screen',async({pa
 	const art=()=>page.locator('[data-slot="construction-props"]').first().locator('[data-construction-prop], [data-construction-fixture]').evaluateAll(els=>els.map(el=>el.getBoundingClientRect().height));
 	const ground=page.locator('[data-slot="construction-ground"]').first();
 	const full=await art();
+	expect(full).toHaveLength(5);
 	await page.addStyleTag({content:'[data-slot="construction-ground"]{--construction-ground-height:100px;--construction-scale:calc(100 / 240)}'});
 	await expect(ground).toHaveCSS('height','100px');
 	const scaled=await art();
 	expect(Math.max(...full)).toBeGreaterThan(100);
 	for(const [i,height] of scaled.entries()){
+		expect(height).toBeGreaterThan(0);
 		expect(height).toBeCloseTo(full[i]!*100/240,0);
 		expect(height).toBeLessThanOrEqual(100);
 	}

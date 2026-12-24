@@ -253,8 +253,10 @@ from first paint (`--size-construction-ground` 240px desktop / 100px compact) wi
 stationary pieces such as `ConstructionFloodlight` and reserve height above the ground with
 `--construction-ground-headroom`. Use raw `ConstructionProps` directly for fixed-height or
 always-visible artwork (`layout="spread" | "around-fixture"`).
-On a shorter ground, such as a wide but short screen, set `--construction-scale` (default 1) with
-the ground's height so the artwork fits instead of being clipped.
+On a shorter ground, such as a wide but short screen, set `--construction-scale` (default 1) together
+with the ground's height, so the artwork fits instead of being clipped. The height is
+`--construction-ground-height` for `ConstructionGround`, or your own container's `height` around raw
+`ConstructionProps`.
 
 ## Layout and page frames (`@yesid/ui/layout`)
 
