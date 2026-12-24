@@ -53,8 +53,7 @@
 	/* A solid panel one step above the page (never alpha, so the grid can't bleed through) with a
 	   lit top bevel. Only a card that acts reacts to hover and to keyboard focus (on the card, inside
 	   it, or on a whole-card link that wraps it): the border firms and the card lifts 1px, beside the
-	   2px focus ring. Identical in light and dark: lift and edge, no shadow (owner rulings,
-	   15 November 2026). The inset bevel is the same at rest and on hover. A static card never
+	   2px focus ring. Identical in light and dark: lift and edge, no shadow (D21). The inset bevel is the same at rest and on hover. A static card never
 	   suggests an action. */
 	.card-surface {
 		background: var(--surface-2);

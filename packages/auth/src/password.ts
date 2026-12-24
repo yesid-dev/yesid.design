@@ -3,8 +3,8 @@
  *
  * Hashes are self-describing: `<scheme>$<fields>`. The preferred scheme today is
  * `pbkdf2-sha256$<iterations>$<salt base64>$<digest base64>` with a 16-byte salt, a 32-byte
- * digest and 100 000 iterations, the most workerd allows (it refuses more). Both products wrote
- * exactly this format before this package. A later scheme (Argon2id, once workerd offers it) is
+ * digest and 100 000 iterations, the most workerd allows (it refuses more). The products' own
+ * hashes have exactly this format. A later scheme (Argon2id, once workerd offers it) is
  * added beside it: every stored hash keeps verifying, and `verifyPassword` reports `needsRehash`
  * so the product stores the preferred hash on the person's next successful sign-in.
  *

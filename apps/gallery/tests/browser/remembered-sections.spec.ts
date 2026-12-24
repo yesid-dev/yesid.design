@@ -544,7 +544,7 @@ test.describe('heading hover feedback', () => {
 					await card.locator('[data-section-trigger]').first().hover();
 					await expect(title).not.toHaveCSS('color', normalColor);
 					await expect(card).not.toHaveCSS('border-top-color', normalBorder);
-					// Owner answer A, 15 November 2026: hover is identical in light and dark. The orange
+					// D21: hover is identical in light and dark. The orange
 					// title and the firmer border carry the emphasis; the card casts no hover shadow.
 					await expect(title).toHaveCSS('color', await token(title, '--primary'));
 					await expect(card).toHaveCSS('box-shadow', normalShadow);

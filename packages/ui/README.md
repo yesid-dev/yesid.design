@@ -59,8 +59,7 @@ const result: ConfigureUiResult = configureUi({
 
 Decorative motion never loops endlessly (WCAG 2.2.2). `ErrorIllustration`, `StopLabel`,
 `TerminalCursor`, and gradient `Separator` remain still. `StatusDot.pulse`,
-`TerminalPanel.signal.live`, and `.led-pulse` are accepted for compatibility with no visual pulse
-(see [DEPRECATION.md](https://github.com/yesid-dev/yesid.design/blob/v0.75.1/docs/DEPRECATION.md)).
+`TerminalPanel.signal.live`, and `.led-pulse` are accepted for compatibility with no visual pulse.
 `Skeleton` pulses twice, for four seconds, when `busy` is set or inside an `aria-busy="true"`
 ancestor, then rests. It stays still under `prefers-reduced-motion: reduce`.
 
@@ -84,7 +83,7 @@ renders a `<button>`/`<span>`, any string renders `<a>`, with element-accurate r
 ### Card
 
 `@yesid/ui/card` exports `Card` and its `Root` alias. Static cards never react to hover or focus
-([D21](https://github.com/yesid-dev/yesid.design/blob/v0.75.1/docs/DECISIONS.md#d21-interactive-and-static-surfaces)).
+([D21](https://yesid-dev.notion.site/40a3e863069081f09f37cd5b214eaeb7)).
 Pass `interactive` only when the card is or contains a link or control: hover and keyboard focus
 (`:has(:focus-visible)`) firm the border and lift 1px (no lift under reduced motion, no halo or
 shadow in either theme).
@@ -123,7 +122,7 @@ with `[data-collapsible-trigger]`.
 height, `--card` surface, `--input` border, 2px `--ring` focus outline, optional clear control, and
 inline invalid styling. All labels and validation copy stay caller-owned. For native form markup
 patterns, see the
-[labelled field recipe](https://github.com/yesid-dev/yesid.design/blob/v0.75.1/docs/recipes/labelled-field.md).
+[labelled field recipe](https://yesid-dev.notion.site/4383e86306908173838ad3c3c75ad9c6).
 
 ### Separator
 
@@ -196,7 +195,7 @@ without horizontal overflow (`[data-slot="answer-fit-measure"]` marks the measur
   to open a mounted section programmatically.
 - **`SectionsToggle`**: single Collapse all / Expand all button for pages with at least two content
   `CollapsibleSection` mounts
-  ([D15](https://github.com/yesid-dev/yesid.design/blob/v0.75.1/docs/DECISIONS.md#d15-the-expand-all-control-remembers-one-site-wide-choice)).
+  ([D15](https://yesid-dev.notion.site/40a3e863069081f09f37cd5b214eaeb7)).
   Persists `'collapsed' | 'expanded'` in origin-local `localStorage` under `sections-choice`; first
   visit starts expanded except `firstVisitClosed` sections; active collapsed state turns orange
   with `activeEffect="glow"` (default).
@@ -218,7 +217,7 @@ without horizontal overflow (`[data-slot="answer-fit-measure"]` marks the measur
   `houseStyle`, `productStyle`, and `dividerStyle`.
 - **`RailTitle` (Experimental)**: sticky rotated section heading on the left or right rail from
   1024px (horizontal below 1024px;
-  [D23](https://github.com/yesid-dev/yesid.design/blob/v0.75.1/docs/DECISIONS.md#d23-rail-titles)).
+  [D23](https://yesid-dev.notion.site/40a3e863069081f09f37cd5b214eaeb7)).
   Auto-fits scrollport height down to a 12px horizontal fallback; pass `clipAtHeader={false}` for
   unclipped scroll departure or `decorative` beside a separate `h1`.
 - **`FilterGroup`**, **`FilterSection`**, **`FilterSummary`**, **`filterCountText`**,
@@ -290,7 +289,7 @@ always-visible artwork (`layout="spread" | "around-fixture"`).
 
 Places the page divider (`divider="dimension" | "hand-drawn" | "hazard"`, `stroke="segmented" |
 "continuous"`, ink `--page-boundary-color`) between registered sections and never before the footer
-([D22](https://github.com/yesid-dev/yesid.design/blob/v0.75.1/docs/DECISIONS.md#d22-section-edges-and-the-footer-edge)).
+([D22](https://yesid-dev.notion.site/40a3e863069081f09f37cd5b214eaeb7)).
 Automatically suppresses duplicate kit edge rules (`data-edge-rule`) inside registered sections.
 
 ### ListingFrame, ListingRail, DetailFrame, ArticleHeader, and ReadingFrame

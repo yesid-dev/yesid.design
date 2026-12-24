@@ -39,7 +39,7 @@ describe('Card', () => {
 			.toContain('var(--border)');
 	});
 
-	it('hovers identically in light and dark: lift and edge, no shadow (owner rulings, 15 November 2026)', () => {
+	it('hovers identically in light and dark: lift and edge, no shadow (D21)', () => {
 		for (const rule of rules.filter((candidate) => candidate.selector.includes(':hover'))) {
 			expect(rule.body, rule.selector).not.toMatch(/box-shadow|text-shadow|drop-shadow/);
 			expect(rule.selector, rule.selector).not.toMatch(/data-theme|theme-light|theme-dark/);

@@ -276,7 +276,7 @@
 
 	/* A section card is static: only its heading button reacts, to hover (border firms, title turns
 	   orange) and to keyboard focus (border firms, beside the focus ring). Identical in light and
-	   dark: no shadow (owner rulings, 15 November 2026). */
+	   dark: no shadow (D21). */
 	:global([data-slot='card'].section-card):has(
 		> [data-slot='collapsible'] > .section-header:hover,
 		> [data-slot='collapsible'] > .section-permalink-host > .section-header:hover,
@@ -402,7 +402,7 @@
 		text-wrap: pretty;
 	}
 
-	/* Orange is the clickable hue; yellow is never interactive (owner answer B1 2A, 14 Nov 2026). */
+	/* Orange is the clickable hue; yellow is never interactive. */
 	.section-header:hover .section-title {
 		color: var(--primary);
 	}

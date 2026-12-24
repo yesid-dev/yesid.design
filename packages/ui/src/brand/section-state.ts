@@ -1,5 +1,5 @@
 /**
- * How collapsible sections open (docs/DECISIONS.md D15), for both of its callers: the Svelte sections
+ * How collapsible sections open (decision D15), for both of its callers: the Svelte sections
  * import it, and `tools/build-boot.ts` serializes the whole file into the theme boot script, which
  * runs before first paint. Keep it free of imports.
  */

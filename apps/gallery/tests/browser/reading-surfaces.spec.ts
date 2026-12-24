@@ -40,7 +40,7 @@ for (const theme of THEMES) {
 		await page.waitForTimeout(400);
 		const brandHover = await frame(brand);
 		expect(brandHover.border).not.toBe(brandRest.border);
-		// Hover is identical in light and dark: lift and edge, no shadow (owner answer A, 15 November 2026).
+		// Hover is identical in light and dark: lift and edge, no shadow (D21).
 		expect(brandHover.shadow).toBe(brandRest.shadow);
 		expect(brandHover.transform).not.toBe('none');
 

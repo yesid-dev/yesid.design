@@ -61,7 +61,7 @@
 	};
 
 	/**
-	 * The owner's hand-drawn divider (D22, 16 November 2026): one slightly irregular orange stroke,
+	 * The hand-drawn divider (D22): one slightly irregular orange stroke,
 	 * as if drawn with a pen on the blueprint paper, edge to edge in the blueprint ink
 	 * (`--primary`), 8px tall, horizontal only, decorative and static.
 	 */

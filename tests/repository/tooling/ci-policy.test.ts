@@ -21,10 +21,6 @@ describe('browser selection', () => {
 				'.github/SECURITY.md',
 				'.github/SUPPORT.md',
 				'.github/CODE_OF_CONDUCT.md',
-				'docs/DECISIONS.md',
-				'docs/DOCTRINE.md',
-				'docs/RELEASING.md',
-				'docs/DEPRECATION.md',
 			]),
 		).toBe(false);
 	});
