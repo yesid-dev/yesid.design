@@ -1,7 +1,10 @@
+import { BULK_SECTIONS_MIN } from '../brand/section-state.js';
+
 const isSpace = (code: number) => code === 32 || code === 9 || code === 10 || code === 12 || code === 13;
 const rawTextTags = new Set(['script', 'style', 'textarea', 'title']);
 
-/** Scan start-tag attributes once, skipping quoted values, comments and raw text.
+/** `hasBulkSections` for a server-rendered page, before there is a DOM.
+ * Scan start-tag attributes once, skipping quoted values, comments and raw text.
  * The cursor only moves forward, including on malformed or unterminated input.
  */
 export function hasBulkSectionsInHtml(html: string): boolean {
@@ -55,7 +58,7 @@ export function hasBulkSectionsInHtml(html: string): boolean {
 		if (!complete) break;
 		if (bulk) sections++;
 		control ||= hasControl;
-		if (sections >= 2 && control) return true;
+		if (sections >= BULK_SECTIONS_MIN && control) return true;
 		if (!rawTextTags.has(tag)) continue;
 		while (cursor < html.length) {
 			const close = html.indexOf('</', cursor);

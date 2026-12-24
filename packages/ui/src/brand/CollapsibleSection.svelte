@@ -44,21 +44,22 @@
 <script lang="ts">
 	import SectionCard from './SectionCard.svelte';
 	import { registerSection } from './sections-registry.js';
-	import { hasBulkSections, initialSectionOpen } from './sections-preference.js';
+	import { hasBulkSections, sectionStartsOpen } from './section-state.js';
 
 	let { open = $bindable(true), independent = false, firstVisitClosed = false, ...props }: CollapsibleSectionProps = $props();
 	let element = $state<HTMLDivElement | null>(null);
 	let initialized = $state(false);
 	let preferenceApplied = false;
 	let chosen = false;
+	const startsOpen = (bulk: boolean) => (element ? sectionStartsOpen(element, { open, bulk, firstVisitClosed }) : open);
 	function initializePreference() {
 		if (preferenceApplied) return;
 		preferenceApplied = true;
-		if (!chosen) open = initialSectionOpen(element, open, false, firstVisitClosed);
+		if (!chosen) open = startsOpen(true);
 	}
 	$effect.pre(() => {
 		if (initialized || !element) return;
-		if (props.collapsible !== false) open = initialSectionOpen(element, open, independent, firstVisitClosed);
+		if (props.collapsible !== false) open = startsOpen(!independent);
 		if (!independent && hasBulkSections()) preferenceApplied = true;
 		initialized = true;
 	});

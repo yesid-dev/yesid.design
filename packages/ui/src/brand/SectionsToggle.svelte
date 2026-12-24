@@ -21,6 +21,7 @@
 <script lang="ts">
 	import { cn } from '../cn/index.js';
 	import { sections } from '../state/sections.js';
+	import { BULK_SECTIONS_MIN } from './section-state.js';
 	import { initializeSections } from './sections-registry.js';
 
 	let {
@@ -32,7 +33,7 @@
 	}: SectionsToggleProps = $props();
 	let ready = $state(false);
 	$effect.pre(() => {
-		if (sections.count >= 2) initializeSections();
+		if (sections.count >= BULK_SECTIONS_MIN) initializeSections();
 		ready = true;
 	});
 
@@ -54,7 +55,7 @@
 	data-collapse-title={copy.collapseTitle}
 	data-expand-title={copy.expandTitle}
 	data-sections-ready={ready ? '' : undefined}
-	data-sections-hidden={sections.count < 2 ? '' : undefined}
+	data-sections-hidden={sections.count < BULK_SECTIONS_MIN ? '' : undefined}
 >
 	<button
 		type="button"

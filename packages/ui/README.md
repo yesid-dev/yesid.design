@@ -348,8 +348,8 @@ Automatically suppresses duplicate kit edge rules (`data-edge-rule`) inside regi
   `resolveShareCopy` integration (see
   [SEO kit README](https://github.com/yesid-dev/yesid.design/blob/v0.75.1/packages/seo-kit/README.md#content-derived-descriptions-and-share-cards)).
 - **`injectThemeBoot(html)`** and **`injectAnnouncementBannerBoot(html, id)`**: inject pre-paint
-  head scripts whose SHA-256 CSP hashes ship in `@yesid/ui/boot.json`. Regenerate footer boot hashes
-  with `bun tools/build-footer-boot.ts`.
+  head scripts whose SHA-256 CSP hashes ship in `@yesid/ui/boot.json`. After changing the script or a
+  module it inlines (`footer-balance.ts`, `section-state.ts`), run `bun tools/build-boot.ts`.
 
 ## Stylesheets
 
