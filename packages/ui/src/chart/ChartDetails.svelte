@@ -106,6 +106,7 @@
 	let lastPointerType: PointerSource | '' = '';
 	let dismissedOutside: { key: string; event: PointerEvent } | null = null;
 	let ownScroll = false;
+	let returningFocus = false;
 
 	function recognizeSource(pointerType: unknown): PointerSource | null {
 		if (pointerType === 'mouse' || pointerType === 'touch' || pointerType === 'pen') {
@@ -201,7 +202,10 @@
 		pinned = unplacedSurface('top');
 		pinnedTrigger = null;
 		if (restoreFocus && trigger && trigger.isConnected) {
+			// A dismissed reading must not come back as a tooltip that takes the next Escape.
+			returningFocus = true;
 			trigger.focus({ preventScroll: true });
+			returningFocus = false;
 		}
 	}
 
@@ -276,7 +280,7 @@
 	}
 
 	function handleFocusIn(event: FocusEvent & { currentTarget: HTMLDivElement }): void {
-		if (!(event.target instanceof Element) || !event.target.matches(':focus-visible')) return;
+		if (returningFocus || !(event.target instanceof Element) || !event.target.matches(':focus-visible')) return;
 		keyboard = true;
 		const index = indexOfDatum(event.currentTarget, event.target);
 		showTooltip(event.currentTarget, Math.max(index, 0), true);

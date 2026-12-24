@@ -128,8 +128,8 @@ export function bootSections(root: HTMLElement, serverAvailable: boolean): void 
 		clearTimeout(timer);
 		try { observer?.disconnect(); } catch {}
 		root.removeAttribute('data-sections-recovering');
-		removeEventListener('error', onError, true);
-		removeEventListener('unhandledrejection', recover);
+		window.removeEventListener('error', onError, true);
+		window.removeEventListener('unhandledrejection', recover);
 		document.removeEventListener('readystatechange', refresh);
 		document.removeEventListener(SECTIONS_READY_EVENT, refresh);
 	};
@@ -179,7 +179,7 @@ export function bootSections(root: HTMLElement, serverAvailable: boolean): void 
 		} catch { recover(); }
 	};
 	readSectionsChoice(root);
-	addEventListener('storage', (event) => {
+	window.addEventListener('storage', (event) => {
 		if (event.key !== SECTIONS_CHOICE_KEY && event.key !== null) return;
 		readSectionsChoice(root);
 		if (!finished) refresh();
@@ -190,8 +190,8 @@ export function bootSections(root: HTMLElement, serverAvailable: boolean): void 
 		return;
 	}
 	try {
-		addEventListener('error', onError, true);
-		addEventListener('unhandledrejection', recover);
+		window.addEventListener('error', onError, true);
+		window.addEventListener('unhandledrejection', recover);
 		document.addEventListener('readystatechange', refresh);
 		document.addEventListener(SECTIONS_READY_EVENT, refresh);
 		timer = setTimeout(recover, 5000);
