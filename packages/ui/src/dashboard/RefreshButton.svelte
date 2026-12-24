@@ -40,6 +40,7 @@
 <script lang="ts">
 	import RefreshCwIcon from '@lucide/svelte/icons/refresh-cw';
 	import { cn } from '../cn/index.js';
+	import { watchFloatingDismissal } from '../internal/floating-surface.js';
 	import Button from '../primitives/button/button.svelte';
 
 	let {
@@ -90,24 +91,11 @@
 
 	$effect(() => {
 		if (!visibleStatus) return;
-
-		function handleKeydown(event: KeyboardEvent): void {
-			if (event.key === 'Escape') dismissStatus();
-		}
-
-		function handlePointerDown(event: PointerEvent): void {
-			if (!controlEl) return;
-			if (!(event.target instanceof Node) || !controlEl.contains(event.target)) {
-				dismissStatus();
-			}
-		}
-
-		window.addEventListener('keydown', handleKeydown, true);
-		window.addEventListener('pointerdown', handlePointerDown, true);
-		return () => {
-			window.removeEventListener('keydown', handleKeydown, true);
-			window.removeEventListener('pointerdown', handlePointerDown, true);
-		};
+		return watchFloatingDismissal({
+			surface: controlEl,
+			dismissOnScroll: false,
+			onDismiss: dismissStatus,
+		});
 	});
 </script>
 

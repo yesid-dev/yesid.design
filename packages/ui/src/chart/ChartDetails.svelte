@@ -49,11 +49,14 @@
 	import { tick } from 'svelte';
 	import { Portal } from 'bits-ui';
 	import { cn } from '../cn/index.js';
+	import type { FloatingRect } from '../internal/floating-placement.js';
 	import {
-		placeFloatingSurface,
-		type FloatingRect,
-		type FloatingSide,
-	} from '../internal/floating-placement.js';
+		floatingPortalTarget,
+		placeMeasuredSurface,
+		unplacedSurface,
+		watchFloatingDismissal,
+		type FloatingSurfacePosition,
+	} from '../internal/floating-surface.js';
 	import ChartTooltip from './ChartTooltip.svelte';
 
 	let {
@@ -81,21 +84,17 @@
 	let xPct = $state(50);
 	let yPct = $state(50);
 	let activeAnchorRect = $state<FloatingRect | null>(null);
+	let activeRoot: HTMLElement | null = null;
 	const reading = $derived(readings[active]);
+	const tooltipOpen = $derived(active >= 0);
 
 	// Pinned touch-tap breakdown surface state.
 	let pinnedReading = $state<ChartDetailReading | null>(null);
 	let pinnedAnchorRect = $state<FloatingRect | null>(null);
-	let pinnedLeft = $state(0);
-	let pinnedTop = $state(0);
-	let pinnedSide = $state<FloatingSide>('top');
-	let pinnedAvoidsAnchor = $state(true);
-	let pinnedPlaced = $state(false);
+	let pinned = $state<FloatingSurfacePosition>(unplacedSurface('top'));
 	let pinnedSurface = $state<HTMLDivElement | null>(null);
 	let pinnedTrigger = $state<HTMLElement | null>(null);
-	const pinnedPortalTarget = $derived(
-		pinnedTrigger?.closest<HTMLElement>('[role="dialog"]') ?? undefined,
-	);
+	const pinnedPortalTarget = $derived(floatingPortalTarget(pinnedTrigger));
 
 	// Track touch/pen tap gestures across pointerdown -> pointerup -> compat mouse -> click.
 	type PointerSource = 'mouse' | 'touch' | 'pen';
@@ -191,6 +190,7 @@
 	function hideTooltip(): void {
 		active = -1;
 		activeAnchorRect = null;
+		activeRoot = null;
 		if (closeOpenTooltip === hideTooltip) closeOpenTooltip = null;
 	}
 
@@ -198,7 +198,7 @@
 		const trigger = pinnedTrigger;
 		pinnedReading = null;
 		pinnedAnchorRect = null;
-		pinnedPlaced = false;
+		pinned = unplacedSurface('top');
 		pinnedTrigger = null;
 		if (restoreFocus && trigger && trigger.isConnected) {
 			trigger.focus({ preventScroll: true });
@@ -208,11 +208,6 @@
 	function claimTooltip(): void {
 		if (closeOpenTooltip !== hideTooltip) closeOpenTooltip?.();
 		closeOpenTooltip = hideTooltip;
-	}
-
-	function handleDocumentScroll(): void {
-		if (active < 0 || ownScroll) return;
-		hideTooltip();
 	}
 
 	function indexOfDatum(root: HTMLElement, target: EventTarget | null, point?: MouseEvent): number {
@@ -269,6 +264,7 @@
 			datum.width > 0 || datum.height > 0
 				? { x: datum.left, y: datum.top, width: datum.width, height: datum.height }
 				: null;
+		activeRoot = root;
 		active = index;
 	}
 
@@ -356,112 +352,45 @@
 
 	$effect(() => {
 		if (!pinnedReading || !pinnedSurface || !pinnedAnchorRect) {
-			pinnedPlaced = false;
+			pinned = unplacedSurface('top');
 			return;
 		}
-		const box = pinnedSurface.getBoundingClientRect();
-		const appliedLeft = Number.parseFloat(pinnedSurface.style.left) || 0;
-		const appliedTop = Number.parseFloat(pinnedSurface.style.top) || 0;
-		// Portaling into a transformed modal dialog shifts the fixed containing block off (0, 0).
-		const originX = pinnedPortalTarget ? box.left - appliedLeft : 0;
-		const originY = pinnedPortalTarget ? box.top - appliedTop : 0;
-		const vw = typeof window !== 'undefined' ? window.innerWidth : box.right;
-		const vh = typeof window !== 'undefined' ? window.innerHeight : box.bottom;
-		const portalBox = pinnedPortalTarget?.getBoundingClientRect();
-		const portalStyle = pinnedPortalTarget ? getComputedStyle(pinnedPortalTarget) : null;
-		const portalClips = Boolean(
-			portalBox &&
-				portalBox.width > 0 &&
-				portalBox.height > 0 &&
-				portalStyle &&
-				(portalStyle.overflow !== 'visible' ||
-					portalStyle.overflowX !== 'visible' ||
-					portalStyle.overflowY !== 'visible'),
-		);
-		const bounds =
-			portalClips && portalBox
-				? {
-						x: Math.max(0, portalBox.left),
-						y: Math.max(0, portalBox.top),
-						width: Math.min(vw, portalBox.right) - Math.max(0, portalBox.left),
-						height: Math.min(vh, portalBox.bottom) - Math.max(0, portalBox.top),
-					}
-				: { x: 0, y: 0, width: vw, height: vh };
-		const placement = placeFloatingSurface({
+		pinned = placeMeasuredSurface({
+			surface: pinnedSurface,
+			portalTarget: pinnedPortalTarget,
 			anchor: pinnedAnchorRect,
-			surface: { width: box.width, height: box.height },
-			bounds,
 			preferredSide: 'top',
 			gap: GAP,
 			edgePadding: EDGE,
 		});
-		pinnedLeft = placement.x - originX;
-		pinnedTop = placement.y - originY;
-		pinnedSide = placement.side;
-		pinnedAvoidsAnchor = placement.avoidsAnchor;
-		pinnedPlaced = true;
 	});
 
 	$effect(() => {
 		if (!pinnedReading || !pinnedSurface) return;
-		const activeSurface = pinnedSurface;
 		const activeKey = pinnedReading.key;
-
-		function onPointerDown(event: PointerEvent): void {
-			if (!(event.target instanceof Node) || !activeSurface.contains(event.target)) {
-				closePinned(false);
-				dismissedOutside = { key: activeKey, event };
-			}
-		}
-
-		function onKeyDown(event: KeyboardEvent): void {
-			if (event.key === 'Escape') {
-				event.preventDefault();
-				event.stopPropagation();
-				closePinned(true);
-			}
-		}
-
-		function onScroll(event: Event): void {
-			const path = typeof event.composedPath === 'function' ? event.composedPath() : [];
-			if (path.includes(activeSurface)) return;
-			if (event.target instanceof Node && activeSurface.contains(event.target)) return;
-			closePinned(false);
-		}
-
-		function onResize(): void {
-			closePinned(false);
-		}
-
-		document.addEventListener('pointerdown', onPointerDown, true);
-		document.addEventListener('keydown', onKeyDown, true);
-		window.addEventListener('scroll', onScroll, true);
-		window.addEventListener('resize', onResize);
-		return () => {
-			document.removeEventListener('pointerdown', onPointerDown, true);
-			document.removeEventListener('keydown', onKeyDown, true);
-			window.removeEventListener('scroll', onScroll, true);
-			window.removeEventListener('resize', onResize);
-		};
+		return watchFloatingDismissal({
+			surface: pinnedSurface,
+			onDismiss(reason, event) {
+				closePinned(reason === 'escape');
+				if (reason === 'outside-press' && event instanceof PointerEvent) {
+					dismissedOutside = { key: activeKey, event };
+				}
+			},
+		});
 	});
 
 	$effect(() => {
-		if (active < 0) return;
-
-		function onKeyDown(event: KeyboardEvent): void {
-			if (event.key === 'Escape') hideTooltip();
-		}
-
-		window.addEventListener('keydown', onKeyDown);
-		document.addEventListener('scroll', handleDocumentScroll, true);
-		return () => {
-			window.removeEventListener('keydown', onKeyDown);
-			document.removeEventListener('scroll', handleDocumentScroll, true);
-		};
+		if (!tooltipOpen) return;
+		return watchFloatingDismissal({
+			surface: () => document.getElementById(id),
+			contains: () => [activeRoot, document.getElementById(id)],
+			ignoreScroll: () => ownScroll,
+			onDismiss: hideTooltip,
+		});
 	});
 
 	$effect(() => {
-		if (!pinnedReading || !pinnedPlaced || !pinnedSurface) return;
+		if (!pinnedReading || !pinned.placed || !pinnedSurface) return;
 		const element = pinnedSurface;
 		let canceled = false;
 		void tick().then(() => {
@@ -568,16 +497,16 @@
 				bind:this={pinnedSurface}
 				id={popoverId}
 				class="chart-details-popover"
-				class:chart-details-popover--placed={pinnedPlaced}
+				class:chart-details-popover--placed={pinned.placed}
 				data-slot="chart-details-popover"
-				data-placed={pinnedPlaced}
-				data-side={pinnedSide}
-				data-avoids-anchor={pinnedAvoidsAnchor ? 'true' : 'false'}
+				data-placed={pinned.placed}
+				data-side={pinned.side}
+				data-avoids-anchor={pinned.avoidsAnchor ? 'true' : 'false'}
 				role="region"
 				aria-labelledby={headingId}
 				tabindex="-1"
-				style:left={`${pinnedLeft}px`}
-				style:top={`${pinnedTop}px`}
+				style:left={`${pinned.left}px`}
+				style:top={`${pinned.top}px`}
 				onfocusout={handlePinnedFocusOut}
 			>
 				{@render breakdown(

@@ -1,10 +1,11 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { cleanup, fireEvent, render } from '@testing-library/svelte';
+import { cleanup, fireEvent, render, waitFor } from '@testing-library/svelte';
 import { createRawSnippet } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as Dashboard from './index.js';
+import AbsentValueInSheetFixture from './test-fixtures/AbsentValueInSheetFixture.svelte';
 import {
 	AbsentValue,
 	CheckboxRow,
@@ -102,6 +103,46 @@ describe('AbsentValue', () => {
 		expect(trigger.getAttribute('aria-expanded')).toBe('false');
 		expect(document.querySelector('[data-slot="absent-value-note"]')).toBeNull();
 	});
+
+	it('keeps an enclosing Sheet open when pressing an open note', async () => {
+		const view = render(AbsentValueInSheetFixture);
+		const dialog = await view.findByRole('dialog');
+		const trigger = view.getByRole('button', { name: 'LBL_NONE, LBL_REASON' });
+
+		await fireEvent.click(trigger);
+		const note = document.querySelector<HTMLElement>('[data-slot="absent-value-note"]')!;
+		expect(note).toBeInTheDocument();
+
+		await fireEvent.pointerDown(note, { button: 0, clientX: 20, clientY: 20 });
+		await new Promise((resolve) => setTimeout(resolve, 40));
+		await fireEvent.click(note);
+		expect(view.queryByRole('dialog'), 'pressing the note should not close the enclosing Sheet').toBeInTheDocument();
+		expect(document.querySelector('[data-slot="absent-value-note"]')).toBeInTheDocument();
+		expect(dialog.contains(note)).toBe(true);
+	});
+
+	it.each([true, false])(
+		'dismisses only the open note on Escape inside a Sheet (modal=%s), leaving the Sheet open until a second Escape',
+		async (modal) => {
+			const view = render(AbsentValueInSheetFixture, { props: { modal } });
+			await view.findByRole('dialog');
+			const trigger = view.getByRole('button', { name: 'LBL_NONE, LBL_REASON' });
+
+			await fireEvent.click(trigger);
+			expect(document.querySelector('[data-slot="absent-value-note"]')).toBeInTheDocument();
+
+			trigger.focus();
+			await fireEvent.keyDown(trigger, { key: 'Escape' });
+			await new Promise((resolve) => setTimeout(resolve, 40));
+			expect(document.querySelector('[data-slot="absent-value-note"]')).toBeNull();
+			expect(trigger.getAttribute('aria-expanded')).toBe('false');
+			expect(view.queryByRole('dialog'), 'Escape should close only the note, not the enclosing Sheet').toBeInTheDocument();
+			expect(document.activeElement).toBe(trigger);
+
+			await fireEvent.keyDown(trigger, { key: 'Escape' });
+			await waitFor(() => expect(view.queryByRole('dialog')).toBeNull());
+		},
+	);
 
 	it('renders non-compact variants via StateNotice without formatting absent values as zero', () => {
 		const view = render(AbsentValue, {

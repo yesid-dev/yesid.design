@@ -30,7 +30,13 @@
 	import { Portal } from 'bits-ui';
 	import { cn } from '../cn/index.js';
 	import StateNotice from '../feedback/StateNotice.svelte';
-	import { placeFloatingSurface, type FloatingSide } from '../internal/floating-placement.js';
+	import {
+		floatingPortalTarget,
+		placeMeasuredSurface,
+		unplacedSurface,
+		watchFloatingDismissal,
+		type FloatingSurfacePosition,
+	} from '../internal/floating-surface.js';
 
 	let {
 		label,
@@ -47,80 +53,42 @@
 	let rootEl = $state<HTMLSpanElement | null>(null);
 	let triggerEl = $state<HTMLButtonElement | null>(null);
 	let noteEl = $state<HTMLSpanElement | null>(null);
-	let noteLeft = $state(0);
-	let noteTop = $state(0);
-	let noteSide = $state<FloatingSide>('bottom');
-	let notePlaced = $state(false);
+	let note = $state<FloatingSurfacePosition>(unplacedSurface('bottom'));
 
 	const ariaLabel = $derived(explanation ? `${label}, ${explanation}` : label);
 	const interactive = $derived(variant === 'compact' && disclosure && Boolean(explanation));
+	const portalTarget = $derived(floatingPortalTarget(rootEl));
 
 	function toggle(): void {
 		open = !open;
 	}
 
 	$effect(() => {
-		if (!open) return;
-
-		function handleKeydown(event: KeyboardEvent): void {
-			if (event.key === 'Escape') {
+		if (!open || !noteEl) return;
+		return watchFloatingDismissal({
+			surface: noteEl,
+			contains: [rootEl, noteEl],
+			onDismiss(reason) {
 				open = false;
-				triggerEl?.focus({ preventScroll: true });
-			}
-		}
-
-		function handlePointerDown(event: PointerEvent): void {
-			const target = event.target;
-			if (
-				!(target instanceof Node) ||
-				(!rootEl?.contains(target) && !noteEl?.contains(target))
-			) {
-				open = false;
-			}
-		}
-
-		function close(): void {
-			open = false;
-		}
-
-		window.addEventListener('keydown', handleKeydown);
-		window.addEventListener('pointerdown', handlePointerDown);
-		window.addEventListener('resize', close);
-		document.addEventListener('scroll', close, true);
-		return () => {
-			window.removeEventListener('keydown', handleKeydown);
-			window.removeEventListener('pointerdown', handlePointerDown);
-			window.removeEventListener('resize', close);
-			document.removeEventListener('scroll', close, true);
-		};
+				if (reason === 'escape') triggerEl?.focus({ preventScroll: true });
+			},
+		});
 	});
 
 	$effect(() => {
 		if (!open || !triggerEl || !noteEl) {
-			notePlaced = false;
+			note = unplacedSurface('bottom');
 			return;
 		}
-		const anchorRect = triggerEl.getBoundingClientRect();
-		const noteRect = noteEl.getBoundingClientRect();
-		const vw = typeof window !== 'undefined' ? window.innerWidth : anchorRect.right;
-		const vh = typeof window !== 'undefined' ? window.innerHeight : anchorRect.bottom;
-		const placement = placeFloatingSurface({
-			anchor: {
-				x: anchorRect.left,
-				y: anchorRect.top,
-				width: anchorRect.width,
-				height: anchorRect.height,
-			},
-			surface: { width: noteRect.width, height: noteRect.height },
-			bounds: { x: 0, y: 0, width: vw, height: vh },
+		void explanation;
+		note = placeMeasuredSurface({
+			surface: noteEl,
+			portalTarget,
+			anchor: triggerEl,
 			preferredSide: 'bottom',
 			gap: 10,
 			edgePadding: 12,
 		});
-		noteLeft = placement.x;
-		noteTop = placement.y;
-		noteSide = placement.side;
-		notePlaced = true;
 	});
 </script>
 
@@ -149,17 +117,17 @@
 				{label}
 			</button>
 			{#if open}
-				<Portal>
+				<Portal to={portalTarget}>
 					<span
 						bind:this={noteEl}
 						id={explanationId}
 						role="note"
 						class="absent-value-note"
-						class:absent-value-note--placed={notePlaced}
+						class:absent-value-note--placed={note.placed}
 						data-slot="absent-value-note"
-						data-side={noteSide}
-						style:left={`${noteLeft}px`}
-						style:top={`${noteTop}px`}
+						data-side={note.side}
+						style:left={`${note.left}px`}
+						style:top={`${note.top}px`}
 					>
 						{explanation}
 					</span>
