@@ -1,7 +1,9 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import { cleanup, render } from '@testing-library/svelte';
 import { serializeFooterBalance } from '../../../../tools/build-footer-boot.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import SectionCard from '../brand/SectionCard.svelte';
 import { SECTIONS_READY_EVENT } from '../brand/sections-preference.js';
 import { theme } from '../state/theme.svelte.js';
 import boot from './boot.json';
@@ -44,6 +46,25 @@ afterEach(() => {
 	delete document.documentElement.dataset.sectionsSaved;
 	delete document.documentElement.dataset.sectionsRecovering;
 	delete document.documentElement.dataset.appFrameRails;
+});
+
+it.each([false, true])('closes a real section card before hydration (permalink: %s)', async (permalink) => {
+	const card = (id: string) => {
+		const { container } = render(SectionCard, {
+			props: { title: id, anchor: id, bulk: true, permalink, permalinkLabel: permalink ? 'Link' : undefined },
+		});
+		const html = container.innerHTML.replace(/ data-section-ready(="[^"]*")?/, '');
+		cleanup();
+		return html;
+	};
+	vi.spyOn(document, 'readyState', 'get').mockReturnValue('complete');
+	localStorage.setItem('sections-choice', 'collapsed');
+	document.body.innerHTML = `<div data-sections-control></div>${card('one')}${card('two')}`;
+	runBoot();
+	const triggers = [...document.querySelectorAll('[data-section-trigger]')];
+	expect(document.querySelectorAll('.section-permalink-host')).toHaveLength(permalink ? 2 : 0);
+	expect(triggers.map((node) => node.getAttribute('aria-expanded'))).toEqual(['false', 'false']);
+	expect([...document.querySelectorAll('[data-slot="collapsible-content"]')].every((node) => node.hasAttribute('inert'))).toBe(true);
 });
 
 describe('theme boot script', () => {

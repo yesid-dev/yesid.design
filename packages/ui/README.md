@@ -61,8 +61,8 @@ Decorative motion never loops endlessly (WCAG 2.2.2). `ErrorIllustration`, `Stop
 `TerminalCursor`, and gradient `Separator` remain still. `StatusDot.pulse`,
 `TerminalPanel.signal.live`, and `.led-pulse` are accepted for compatibility with no visual pulse
 (see [DEPRECATION.md](https://github.com/yesid-dev/yesid.design/blob/v0.75.1/docs/DEPRECATION.md)).
-`Skeleton` animates only when `busy` is set or inside an `aria-busy="true"` ancestor, and stays
-still under `prefers-reduced-motion: reduce`.
+`Skeleton` pulses twice, for four seconds, when `busy` is set or inside an `aria-busy="true"`
+ancestor, then rests. It stays still under `prefers-reduced-motion: reduce`.
 
 ## Primitives
 
@@ -146,7 +146,7 @@ patterns, see the
     `modal={false}` to keep the page interactive behind the sheet. Interactive controls, scrollers,
     and `[data-sheet-no-drag]` do not initiate drags.
 - **`Skeleton`** (`@yesid/ui/skeleton`): decorative (`aria-hidden="true"`), `--skeleton` fill,
-  animates only with `busy` or an `aria-busy="true"` ancestor.
+  pulses twice with `busy` or an `aria-busy="true"` ancestor.
 
 ### Switch, Tabs, Scroll Area, Tooltip and Popover
 

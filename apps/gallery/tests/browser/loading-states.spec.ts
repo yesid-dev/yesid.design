@@ -148,7 +148,7 @@ test('skeleton fill separates from its card and the page background @theme', asy
 	await expect(skeleton).toHaveCSS('background-color', await card.evaluate((el) => getComputedStyle(el).backgroundColor));
 });
 
-test('busy skeletons pulse until loading ends and respect reduced motion', async ({ page }) => {
+test('busy skeletons pulse for under five seconds and respect reduced motion', async ({ page }) => {
 	await page.emulateMedia({ reducedMotion: 'no-preference' });
 	await page.goto('/loading-states');
 	await expect(page.locator('html')).toHaveAttribute('data-gallery-ready', 'true');
@@ -159,6 +159,11 @@ test('busy skeletons pulse until loading ends and respect reduced motion', async
 	const pulsing = await animationNames();
 	expect(pulsing.length).toBeGreaterThan(1);
 	expect(pulsing.every((name) => name.includes('pulse'))).toBe(true);
+	const seconds = await skeletons.evaluateAll((elements) => elements.map((element) => {
+		const { animationDuration, animationIterationCount } = getComputedStyle(element);
+		return parseFloat(animationDuration) * Number(animationIterationCount);
+	}));
+	expect(Math.max(...seconds)).toBeLessThan(5);
 	await page.emulateMedia({ reducedMotion: 'reduce' });
 	await expect.poll(animationNames).toEqual(pulsing.map(() => 'none'));
 	await page.emulateMedia({ reducedMotion: 'no-preference' });

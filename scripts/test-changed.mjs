@@ -18,6 +18,30 @@ export function changedFiles(root, baseRef = 'origin/main') {
 	return { base, files };
 }
 
+/** A spec's text and the text of the app files it imports, where shared route constants live. */
+export function specSource(root, spec, app) {
+	const source = readFileSync(resolve(root, spec), 'utf8');
+	const imports = [...source.matchAll(/from\s+['"](\.[^'"]+)['"]/g)].flatMap(([, specifier]) => {
+		const path = resolve(root, dirname(spec), specifier.replace(/\.js$/, ''));
+		const file = [path, `${path}.ts`].find(candidate => /\.\w+$/.test(candidate) && existsSync(candidate));
+		return file && !relative(resolve(root, app), file).startsWith('..') ? [readFileSync(file, 'utf8')] : [];
+	});
+	return [source, ...imports].join('\n');
+}
+
+/**
+ * Browser rules for routes nothing else imports. A route selects every spec that names it, so a new
+ * spec is covered without a map to maintain. A name used for something else only adds a spec.
+ */
+export function routeRules(routes, sources, { routesDir, everyRouteSpecs }) {
+	return routes.map(route => {
+		const named = new RegExp(`(?<![\\w-])${route}(?![\\w-])`);
+		const specs = Object.keys(sources).filter(name => named.test(sources[name]));
+		if (!specs.some(name => !everyRouteSpecs.includes(name))) throw new Error(`No browser spec names the route: ${route}`);
+		return { prefix: `${routesDir}/${route}/`, specs: [...new Set([...specs, ...everyRouteSpecs])] };
+	});
+}
+
 export function selectSpecs(files, available, rules, all = false) {
 	if ((files.length || all) && !available.length) throw new Error('No browser specs available; refusing an empty fallback');
 	const selected = new Set();
@@ -156,7 +180,9 @@ export function main(root, args) {
 	const all = values.all === true;
 	const { base, files } = all ? { base: null, files: [] } : changedFiles(root, values.base);
 	const available = walk(root, config.specDir).filter(path => path.endsWith('.spec.ts'));
-	const selection = selectSpecs(files, available, config.rules, all);
+	const changedRoutes = config.isolatedRoutes.filter(route => files.some(path => path.startsWith(`${config.routesDir}/${route}/`)));
+	const sources = Object.fromEntries(available.map(path => [relative(config.specDir, path).replaceAll('\\', '/'), specSource(root, path, config.app)]));
+	const selection = selectSpecs(files, available, routeRules(changedRoutes, sources, config), all);
 	console.log(`Merge base (${values.base}): ${base ?? '(full suites)'}\nChanged files: ${files.join(', ') || '(none)'}`);
 	console.log(selection.reasons.join('\n') || 'Clean tree: no changed tests');
 	console.log(`Browser specs: ${selection.specs.join(', ') || '(none)'}`);

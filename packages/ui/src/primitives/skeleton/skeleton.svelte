@@ -18,8 +18,8 @@
 
 <!--
 Loading placeholder. Surface = bg-skeleton (solid, no alpha; surfaces stay
-opaque per doctrine). The scoped pulse and reduced-motion guard below
-halt animation for users who opt out.
+opaque per doctrine). The pulse runs twice (four seconds, inside the five that WCAG 2.2.2
+allows without a pause control), then the block rests; reduced motion never pulses.
 -->
 <div
 	bind:this={ref}
@@ -36,7 +36,7 @@ halt animation for users who opt out.
 	@media (prefers-reduced-motion: no-preference) {
 		.skeleton-pulse[data-skeleton-busy],
 		:global([aria-busy='true']) .skeleton-pulse {
-			animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+			animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) 2;
 		}
 	}
 

@@ -1,10 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, writeFileSync, rmSync, mkdirSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, writeFileSync, rmSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { changedFiles, selectSpecs, selectUnits, changedUnitArgs, repositoryArgs, selectUnitFileTests } from './test-changed.mjs';
+import { changedFiles, selectSpecs, selectUnits, changedUnitArgs, repositoryArgs, selectUnitFileTests, routeRules, specSource } from './test-changed.mjs';
 import config from './test-changed.config.json' with { type: 'json' };
 
 const available = ['tests/a.spec.ts', 'tests/b.spec.ts'];
@@ -89,24 +90,24 @@ test('CLI propagates owning-suite failures and --all works without an origin/mai
 		assert.match(missing.stderr, /origin\/main/);
 	} finally { rmSync(root, { recursive: true, force: true }); }
 });
-test('every configured map target exists and each mapped path selects tests', async () => {
-	const { readdirSync } = await import('node:fs');
-	const { fileURLToPath } = await import('node:url');
+test('an isolated route selects every spec that names it, directly or through a shared fixture', () => {
 	const root = fileURLToPath(new URL('../', import.meta.url));
-	const walk = dir => readdirSync(join(root, dir), { withFileTypes: true }).flatMap(entry =>
-		entry.isDirectory() ? walk(`${dir}/${entry.name}`) : [`${dir}/${entry.name}`]);
-	const specs = walk(config.specDir).filter(path => path.endsWith('.spec.ts'));
-	for (const rule of config.rules) assert.ok(selectSpecs([rule.path ?? `${rule.prefix}example`], specs, config.rules).specs.length);
-});
-
-test('mapped Gallery routes retain shared phone and desktop accessibility coverage', () => {
-	const available = [...new Set(config.rules.flatMap(rule => rule.specs))]
-		.map(name => `${config.specDir}/${name}`);
-	for (const rule of config.rules) {
-		const result = selectSpecs([`${rule.prefix}+page.svelte`], available, config.rules);
-		assert.ok(result.specs.includes(`${config.specDir}/accessibility.spec.ts`), rule.prefix);
-		assert.ok(result.specs.some(path => !path.endsWith('/accessibility.spec.ts')), rule.prefix);
+	const names = readdirSync(join(root, config.specDir)).filter(name => name.endsWith('.spec.ts'));
+	const specs = names.map(name => `${config.specDir}/${name}`);
+	const sources = Object.fromEntries(names.map(name => [name, specSource(root, `${config.specDir}/${name}`, config.app)]));
+	const rules = routeRules(config.isolatedRoutes, sources, config);
+	for (const route of config.isolatedRoutes) {
+		assert.ok(existsSync(join(root, config.routesDir, route)), route);
+		const { specs: selected } = selectSpecs([`${config.routesDir}/${route}/+page.svelte`], specs, rules);
+		for (const name of config.everyRouteSpecs) assert.ok(selected.includes(`${config.specDir}/${name}`), route);
+		assert.ok(selected.length > config.everyRouteSpecs.length, route);
+		for (const name of names) {
+			if (new RegExp(`['"\`]/${route}(?=['"\`/?#])`).test(sources[name])) assert.ok(selected.includes(`${config.specDir}/${name}`), `${route}: ${name}`);
+		}
 	}
+	const header = rules.find(rule => rule.prefix.endsWith('/site-header/')).specs;
+	for (const name of ['site-header.spec.ts', 'header-seams.spec.ts', 'streamed-header.spec.ts']) assert.ok(header.includes(name), name);
+	assert.throws(() => routeRules(['unvisited-route'], sources, config), /No browser spec names the route/);
 });
 
 test('changed Vitest arguments preserve existing worker limits without duplicate flags', () => {

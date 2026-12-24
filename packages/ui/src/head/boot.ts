@@ -57,7 +57,7 @@ export const themeBootScript = minifyBootScript(`(() => {
 		if (fallback) section.setAttribute('data-section-fallback', '');
 		const box = section.querySelector(':scope > [data-slot="collapsible"]');
 		if (!box) return;
-		const trigger = box.querySelector(':scope > [data-section-trigger], :scope > .section-heading-row [data-section-trigger]');
+		const trigger = box.querySelector(':scope > [data-section-trigger], :scope > .section-heading-row [data-section-trigger], :scope > .section-permalink-host > [data-section-trigger]');
 		const body = box.querySelector(':scope > [data-slot="collapsible-content"]');
 		if (!open && body?.contains(document.activeElement)) trigger?.focus();
 		box.dataset.state = open ? 'open' : 'closed';

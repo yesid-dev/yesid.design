@@ -45,7 +45,8 @@ export function observeScrollReveal(options: ScrollRevealOptions): () => void {
 		typeof IntersectionObserver !== 'undefined'
 			? new IntersectionObserver(
 					(entries) => {
-						const visible = entries[0]?.isIntersecting ?? true;
+						// One callback can carry several crossings, oldest first; only the newest is current.
+						const visible = entries[entries.length - 1]?.isIntersecting ?? true;
 						const woke = !nearViewport && visible;
 						nearViewport = visible;
 						onProximity?.(visible);

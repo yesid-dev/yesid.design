@@ -9,6 +9,15 @@ describe('redactAuthLogText', () => {
 		['User ada@example.com not found', 'User [email] not found'],
 		['"ada.lovelace+tag@mail.example.co" signed in', '"[email]" signed in'],
 		['<ada@example.com>', '<[email]>'],
+		['Invalid callbackURL: /verify?token=abc~1', 'Invalid callbackURL: [url]'],
+		['Invalid callbackURL:/reset/abc', 'Invalid callbackURL:[url]'],
+		['callbackURL=/verify?token=abc rejected', 'callbackURL=[url] rejected'],
+		['"/reset/abc" rejected', '"[url]" rejected'],
+		['Invalid origin: evil.example/cb?token=abc', 'Invalid origin: [url]'],
+		['Invalid origin: localhost:5173/reset/abc', 'Invalid origin: localhost:5173/reset/abc'],
+		['verify?token=abc', '[url]'],
+		['User ada%40example.com not found', 'User [email] not found'],
+		['Expected text/html and/or a retry, right?', 'Expected text/html and/or a retry, right?'],
 		['No secrets here', 'No secrets here'],
 	])('redacts %j', (message, redacted) => {
 		expect(redactAuthLogText(message)).toBe(redacted);

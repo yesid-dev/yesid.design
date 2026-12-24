@@ -99,9 +99,10 @@ one bucket per IPv4 address, one per IPv6 `/64` (a subscriber usually holds the 
 and the shared `unknown` bucket when there is no address. Digest it before storing it.
 
 `redactAuthLogText(message)` keeps the first 240 characters of a log message with URLs (a
-rejected `Referer` or `callbackURL` can carry a capability token) and email addresses masked. It
-scans at most 1 024 characters with linear-time patterns, because the text can be request data
-of any length, and drops the token cut at that limit, which neither pattern could recognize.
+rejected `Referer` or `callbackURL` can carry a capability token) and email addresses masked. A
+relative URL counts: a path, a dotted host with a path, or anything with a query. It scans at most
+1 024 characters, because the text can be request data of any length, and drops the token cut at
+that limit, which no pattern could recognize.
 
 ### Turnstile and Telnyx
 

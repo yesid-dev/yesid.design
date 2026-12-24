@@ -1,241 +1,43 @@
 {
   "app": "apps/gallery",
-  "rules": [
-    {
-      "specs": [
-        "station-tabs.spec.ts",
-        "accessibility.spec.ts"
-      ],
-      "prefix": "apps/gallery/src/routes/station-tabs/"
-    },
-    {
-      "specs": [
-        "data-page.spec.ts",
-        "accessibility.spec.ts"
-      ],
-      "prefix": "apps/gallery/src/routes/data-page/"
-    },
-    {
-      "specs": [
-        "site-header.spec.ts",
-        "accessibility.spec.ts"
-      ],
-      "prefix": "apps/gallery/src/routes/site-header/"
-    },
-    {
-      "specs": [
-        "density.spec.ts",
-        "accessibility.spec.ts"
-      ],
-      "prefix": "apps/gallery/src/routes/density/"
-    },
-    {
-      "specs": [
-        "announcement-banner.spec.ts",
-        "accessibility.spec.ts"
-      ],
-      "prefix": "apps/gallery/src/routes/announcement-banner/"
-    },
-    {
-      "specs": [
-        "article-body.spec.ts",
-        "accessibility.spec.ts"
-      ],
-      "prefix": "apps/gallery/src/routes/article-body/"
-    },
-    {
-      "specs": [
-        "button-focus.spec.ts",
-        "decorative-motion.spec.ts",
-        "accessibility.spec.ts"
-      ],
-      "prefix": "apps/gallery/src/routes/button-focus/"
-    },
-    {
-      "specs": [
-        "chrome-clearance.spec.ts",
-        "accessibility.spec.ts"
-      ],
-      "prefix": "apps/gallery/src/routes/chrome-clearance/"
-    },
-    {
-      "specs": [
-        "combobox.spec.ts",
-        "accessibility.spec.ts"
-      ],
-      "prefix": "apps/gallery/src/routes/combobox/"
-    },
-    {
-      "specs": [
-        "combobox-select-wrap.spec.ts",
-        "accessibility.spec.ts"
-      ],
-      "prefix": "apps/gallery/src/routes/combobox-select-wrap/"
-    },
-    {
-      "specs": [
-        "large-text-rows.spec.ts",
-        "accessibility.spec.ts"
-      ],
-      "prefix": "apps/gallery/src/routes/large-text-rows/"
-    },
-    {
-      "specs": [
-        "fields-at-large-text.spec.ts",
-        "accessibility.spec.ts"
-      ],
-      "prefix": "apps/gallery/src/routes/fields-at-large-text/"
-    },
-    {
-      "specs": [
-        "wrap-and-focus.spec.ts",
-        "accessibility.spec.ts"
-      ],
-      "prefix": "apps/gallery/src/routes/wrap-and-focus/"
-    },
-    {
-      "specs": [
-        "d1-record.spec.ts",
-        "accessibility.spec.ts"
-      ],
-      "prefix": "apps/gallery/src/routes/d1-record/"
-    },
-    {
-      "specs": [
-        "data-table-fonts.spec.ts",
-        "accessibility.spec.ts"
-      ],
-      "prefix": "apps/gallery/src/routes/data-table-fonts/"
-    },
-    {
-      "specs": [
-        "day-strip-tiles.spec.ts",
-        "accessibility.spec.ts"
-      ],
-      "prefix": "apps/gallery/src/routes/day-strip-tiles/"
-    },
-    {
-      "specs": [
-        "filter-group.spec.ts",
-        "accessibility.spec.ts"
-      ],
-      "prefix": "apps/gallery/src/routes/filter-group/"
-    },
-    {
-      "specs": [
-        "header-seams.spec.ts",
-        "accessibility.spec.ts"
-      ],
-      "prefix": "apps/gallery/src/routes/header-seams/"
-    },
-    {
-      "specs": [
-        "labelled-field.spec.ts",
-        "accessibility.spec.ts"
-      ],
-      "prefix": "apps/gallery/src/routes/labelled-field/"
-    },
-    {
-      "specs": [
-        "live-controls.spec.ts",
-        "accessibility.spec.ts"
-      ],
-      "prefix": "apps/gallery/src/routes/live-controls/"
-    },
-    {
-      "specs": [
-        "typed-info-card.spec.ts",
-        "accessibility.spec.ts"
-      ],
-      "prefix": "apps/gallery/src/routes/typed-info-card/"
-    },
-    {
-      "specs": [
-        "segmented-choice.spec.ts",
-        "accessibility.spec.ts"
-      ],
-      "prefix": "apps/gallery/src/routes/segmented-choice/"
-    },
-    {
-      "specs": [
-        "listing-rail.spec.ts",
-        "accessibility.spec.ts"
-      ],
-      "prefix": "apps/gallery/src/routes/listing-rail/"
-    },
-    {
-      "specs": [
-        "loading-states.spec.ts",
-        "decorative-motion.spec.ts",
-        "accessibility.spec.ts"
-      ],
-      "prefix": "apps/gallery/src/routes/loading-states/"
-    },
-    {
-      "specs": [
-        "page-sections.spec.ts",
-        "accessibility.spec.ts"
-      ],
-      "prefix": "apps/gallery/src/routes/page-sections/"
-    },
-    {
-      "specs": [
-        "phone-rows-and-scroll-edges.spec.ts",
-        "accessibility.spec.ts"
-      ],
-      "prefix": "apps/gallery/src/routes/phone-rows-and-scroll-edges/"
-    },
-    {
-      "specs": [
-        "product-brand.spec.ts",
-        "decorative-motion.spec.ts",
-        "accessibility.spec.ts"
-      ],
-      "prefix": "apps/gallery/src/routes/product-brand/"
-    },
-    {
-      "specs": [
-        "rail-answer-fit.spec.ts",
-        "accessibility.spec.ts"
-      ],
-      "prefix": "apps/gallery/src/routes/rail-answer-fit/"
-    },
-    {
-      "specs": [
-        "reading-frame.spec.ts",
-        "accessibility.spec.ts"
-      ],
-      "prefix": "apps/gallery/src/routes/reading-frame/"
-    },
-    {
-      "specs": [
-        "reading-frame-fill.spec.ts",
-        "accessibility.spec.ts"
-      ],
-      "prefix": "apps/gallery/src/routes/reading-frame-fill/"
-    },
-    {
-      "specs": [
-        "reading-record.spec.ts",
-        "accessibility.spec.ts"
-      ],
-      "prefix": "apps/gallery/src/routes/reading-record/"
-    },
-    {
-      "specs": [
-        "reading-surfaces.spec.ts",
-        "section-heading-title.spec.ts",
-        "accessibility.spec.ts"
-      ],
-      "prefix": "apps/gallery/src/routes/reading-surfaces/"
-    },
-    {
-      "specs": [
-        "text-links.spec.ts",
-        "accessibility.spec.ts"
-      ],
-      "prefix": "apps/gallery/src/routes/text-links/"
-    }
+  "routesDir": "apps/gallery/src/routes",
+  "isolatedRoutes": [
+    "announcement-banner",
+    "article-body",
+    "button-focus",
+    "chrome-clearance",
+    "combobox",
+    "combobox-select-wrap",
+    "d1-record",
+    "data-page",
+    "data-table-fonts",
+    "day-strip-tiles",
+    "density",
+    "fields-at-large-text",
+    "filter-group",
+    "header-seams",
+    "labelled-field",
+    "large-text-rows",
+    "listing-rail",
+    "live-controls",
+    "loading-states",
+    "page-sections",
+    "phone-rows-and-scroll-edges",
+    "product-brand",
+    "rail-answer-fit",
+    "reading-frame",
+    "reading-frame-fill",
+    "reading-record",
+    "reading-surfaces",
+    "segmented-choice",
+    "site-header",
+    "station-tabs",
+    "text-links",
+    "typed-info-card",
+    "wrap-and-focus"
+  ],
+  "everyRouteSpecs": [
+    "accessibility.spec.ts"
   ],
   "browserGroups": [
     {

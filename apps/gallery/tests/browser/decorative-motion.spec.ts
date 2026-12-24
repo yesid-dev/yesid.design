@@ -18,11 +18,6 @@ function unexpected(page: Page, afterRest: boolean) {
 		return document.getAnimations().flatMap((animation) => {
 			const effect = animation.effect;
 			const target = effect instanceof KeyframeEffect ? effect.target : null;
-			// Skeleton is the only loading animation supplied by this package.
-			// Both its identity and the caller's current busy state are required.
-			if (target instanceof Element &&
-				target.matches('[data-slot="skeleton"]') &&
-				(target.hasAttribute('data-skeleton-busy') || target.closest('[aria-busy="true"]'))) return [];
 			const infinite = effect?.getTiming().iterations === Infinity;
 			const statusLamp = target instanceof Element &&
 				target.matches('[data-slot="status-dot"], .led-pulse');
@@ -59,13 +54,15 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
 			}
 
 			const home = pages.find(({ route }) => route === '/')!.page;
-			const loading = home.locator('[data-gallery-state="loading"][aria-busy="true"]');
-			const animations = await loading.evaluate((region) => region.getAnimations({ subtree: true }).length);
-			if (reducedMotion === 'reduce') expect(animations).toBe(0);
-			else expect(animations).toBeGreaterThan(0);
+			const loading = home.locator('[data-gallery-state="loading"]');
+			await expect(loading).toHaveAttribute('aria-busy', 'true');
+			const animations = () => loading.evaluate((region) => region.getAnimations({ subtree: true }).length);
+			expect(await animations(), 'a busy skeleton rests after its pulses').toBe(0);
 			await loading.evaluate((region) => region.setAttribute('aria-busy', 'false'));
-			await expect.poll(() => home.locator('[data-gallery-state="loading"]')
-				.evaluate((region) => region.getAnimations({ subtree: true }).length)).toBe(0);
+			expect(await animations()).toBe(0);
+			await loading.evaluate((region) => region.setAttribute('aria-busy', 'true'));
+			if (reducedMotion === 'reduce') expect(await animations()).toBe(0);
+			else expect(await animations(), 'new loading work pulses again').toBeGreaterThan(0);
 		});
 	});
 }
