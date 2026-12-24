@@ -285,6 +285,34 @@ describe('ChartDetails', () => {
 		await fireEvent.keyDown(document, { key: 'Escape' });
 		expect(document.querySelector('[data-slot="chart-details-popover"]')).toBeNull();
 	});
+
+	it('returns focus after Escape without bringing the reading back as a tooltip', async () => {
+		const view = render(ChartDetails, {
+			props: { label: 'Touch inspectable chart', readings: sampleReadings, children: chartContent },
+		});
+		const group = view.getByRole('group', { name: 'Touch inspectable chart' });
+		const datum = group.querySelector<HTMLElement>('[data-chart-datum="1"]')!;
+		mockRect(datum, { left: 80, top: 120, width: 40, height: 24 });
+		// A key press makes the returned focus visible in a browser.
+		const matches = group.matches.bind(group);
+		group.matches = (selector: string) => selector === ':focus-visible' || matches(selector);
+
+		await fireEvent.pointerDown(datum, { pointerType: 'touch', pointerId: 1 });
+		await fireEvent.pointerUp(datum, { pointerType: 'touch', pointerId: 1 });
+		await fireEvent.click(datum);
+		await vi.waitFor(() => expect(document.activeElement?.getAttribute('data-slot')).toBe('chart-details-popover'));
+		await fireEvent.keyDown(document, { key: 'Escape' });
+
+		expect(document.activeElement).toBe(group);
+		expect(group.getAttribute('aria-describedby')).toBeNull();
+		// Nothing is open, so the next Escape belongs to the enclosing sheet.
+		const next = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+		group.dispatchEvent(next);
+		expect(next.defaultPrevented).toBe(false);
+
+		await fireEvent.focusIn(group);
+		expect(group.getAttribute('aria-describedby')).not.toBeNull();
+	});
 });
 
 describe('SeverityHourGrid & severity-scale.css', () => {
