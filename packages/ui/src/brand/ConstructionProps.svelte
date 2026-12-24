@@ -191,31 +191,32 @@
 </div>
 
 <style>
+ /* --construction-scale sizes the artwork for a shorter ground; the caller sets both together. */
  .construction-props, .floor { display: contents; pointer-events: none; }
  .prop { position: absolute; bottom: 0; pointer-events: none; z-index: calc(var(--z-content) + 2); line-height: 0; overflow: clip; }
  .prop > svg, .fixture :global(svg) { display: block; width: 100%; height: auto; transform-box: border-box; transform: translateY(calc((1 - var(--construction-progress, 1)) * 100%)); }
  [data-state='hidden'] .prop > svg, [data-state='hidden'] .fixture :global(svg) { opacity: 0; }
- .sign { left: 10%; width: 167px; }
- .helmet { left: 22%; width: 60px; }
- .barricade { left: 30%; width: 200px; }
- .balise { left: 45%; width: 156px; }
+ .sign { left: 10%; width: calc(167px * var(--construction-scale, 1)); }
+ .helmet { left: 22%; width: calc(60px * var(--construction-scale, 1)); }
+ .barricade { left: 30%; width: calc(200px * var(--construction-scale, 1)); }
+ .balise { left: 45%; width: calc(156px * var(--construction-scale, 1)); }
  @media (max-width: 767px) {
-  .sign { left: calc(50% - 50px); width: 64px; }
-  .helmet { left: calc(50% + 24px); width: 28px; }
-  .barricade { left: calc(50% + 50px); width: 80px; }
-  .balise { left: calc(50% - 98px); width: 60px; }
+  .sign { left: calc(50% - 50px); width: calc(64px * var(--construction-scale, 1)); }
+  .helmet { left: calc(50% + 24px); width: calc(28px * var(--construction-scale, 1)); }
+  .barricade { left: calc(50% + 50px); width: calc(80px * var(--construction-scale, 1)); }
+  .balise { left: calc(50% - 98px); width: calc(60px * var(--construction-scale, 1)); }
  }
- .fixture { position: absolute; bottom: 0; left: 62%; width: 64px; overflow: clip; line-height: 0; pointer-events: none; }
+ .fixture { position: absolute; bottom: 0; left: 62%; width: calc(64px * var(--construction-scale, 1)); overflow: clip; line-height: 0; pointer-events: none; }
  .spread .floor { position: absolute; inset-inline: clamp(16px, 4vw, 64px) var(--construction-end-inset, clamp(16px, 4vw, 64px)); bottom: 0; display: flex; align-items: flex-end; justify-content: space-evenly; gap: clamp(6px, 1.6vw, 24px); }
  .spread .prop, .spread .fixture { position: relative; left: auto; bottom: auto; flex: 0 1 auto; min-width: 0; }
  .spread .sign { order: 0; } .spread .helmet { order: 1; } .spread .barricade { order: 2; } .spread .balise { order: 3; } .spread .fixture { order: 4; }
  /* One even row around a centred 40px fixture gap; balise and sign are 16px wider than helmet and barricade, hence the wider end inset. Below a 304px-wide container the artwork shrinks to fit and the gaps close. */
  @media (max-width: 767px) {
-  .around .floor { position: absolute; inset-inline: 8px 24px; bottom: 0; display: flex; align-items: flex-end; justify-content: space-evenly; }
+  .around .floor { position: absolute; inset-inline: 8px calc(8px + 16px * var(--construction-scale, 1)); bottom: 0; display: flex; align-items: flex-end; justify-content: space-evenly; }
   .around .floor::after { content: ''; flex: none; width: 40px; order: 2; }
   .around .prop { position: relative; left: auto; bottom: auto; flex: 0 1 auto; min-width: 0; }
   .around .sign { order: 1; } .around .helmet { order: 3; } .around .barricade { order: 4; }
  }
- @media (max-width: 767px) { .fixture { width: 40px; } }
+ @media (max-width: 767px) { .fixture { width: calc(40px * var(--construction-scale, 1)); } }
  @media (prefers-reduced-motion: reduce) { .prop > svg, .fixture :global(svg) { transform: none; } }
 </style>
