@@ -130,26 +130,65 @@ select {
 	}
 }
 
-/* Chrome clearance. A floating pill (TocPill or the SurfaceRail pill) sits 20px above the bottom
-   edge below 1024px and is 44px tall; two pills stack 8px apart. Put .chrome-clearance on the
-   scrolling element (normally <html>) so focus and fragment jumps land clear of the fixed header
-   and the pills. Set --chrome-clearance-top when the app's header is not SiteHeader. */
+/* The bottom dock: every floating pill at the bottom of the screen. Rail pills (SurfaceRail) stack
+   upward in document order from the inset, and the contents pill (TocPill) sits above them. This
+   block alone knows the order, the step and the room a page leaves; a pill only has to exist. The
+   step holds a 44px pill and an 8px gap, and grows with the reader's text size.
+
+   Put .chrome-clearance on the scrolling element that contains the pills (normally <html>) so focus
+   and fragment jumps land clear of the fixed header and the dock. Set --chrome-clearance-top when
+   the app's header is not SiteHeader.
+
+   Every element that leaves room for the dock counts the pills itself, as Chromium can miss
+   :root:has(...) while the HTML streams, and keeps its container's count for pills outside it. */
 :root {
-	--floating-pill-clearance: calc(20px + env(safe-area-inset-bottom, 0px) + 44px + 1rem);
-	--floating-pill-stack-clearance: calc(20px + env(safe-area-inset-bottom, 0px) + 44px + 8px + 44px + 1rem);
+	--bottom-dock-inset: calc(20px + env(safe-area-inset-bottom, 0px));
+	--bottom-dock-step: max(3.25rem, 52px);
+	--bottom-dock-rails: 0;
+	--bottom-dock-contents: 0;
+	/* The room one pill and two stacked pills need, for layouts that place their own content above them. */
+	--floating-pill-clearance: calc(var(--bottom-dock-inset) + var(--bottom-dock-step) + 0.5rem);
+	--floating-pill-stack-clearance: calc(var(--floating-pill-clearance) + var(--bottom-dock-step));
+}
+:is(:root, [data-slot='app-frame'], .chrome-clearance) {
+	--bottom-dock-clearance: calc(
+		var(--bottom-dock-inset) + (var(--bottom-dock-rails) + var(--bottom-dock-contents)) * var(--bottom-dock-step) + 0.5rem
+	);
+}
+:is(:root, [data-slot='app-frame'], .chrome-clearance):has([data-slot='surface-rail-mobile'][data-pill='true']) {
+	--bottom-dock-rails: 1;
+}
+:is(:root, [data-slot='app-frame'], .chrome-clearance):has([data-slot='surface-rail-mobile'][data-pill='true'] ~ [data-slot='surface-rail-mobile'][data-pill='true']) {
+	--bottom-dock-rails: 2;
+}
+@media (max-width: 1023.98px) {
+	:is(:root, [data-slot='app-frame'], .chrome-clearance):has(.toc-pill-container) {
+		--bottom-dock-contents: 1;
+	}
+}
+[data-slot='surface-rail-mobile'][data-pill='true'] ~ [data-slot='surface-rail-mobile'][data-pill='true'] {
+	--bottom-dock-offset: var(--bottom-dock-step);
+}
+.toc-pill-container {
+	--bottom-dock-offset: calc(var(--bottom-dock-rails) * var(--bottom-dock-step));
+}
+/* An open rail sheet covers the contents pill's place. */
+:root:has([data-slot='surface-rail-mobile'][data-open='true']) .toc-pill-container {
+	visibility: hidden;
 }
 .chrome-clearance {
 	scroll-padding-top: var(--chrome-clearance-top, var(--nav-clearance));
 }
+/* AppFrame keeps its compact pills at any width when large text leaves no room for the rails. */
+.chrome-clearance:has([data-slot='app-frame'][data-rail-layout='compact'] [data-slot='surface-rail-mobile'][data-pill='true']) {
+	scroll-padding-bottom: var(--bottom-dock-clearance);
+}
 @media (max-width: 1023.98px) {
-	.chrome-clearance:has(:is(.toc-pill-container, [data-slot='surface-rail-mobile']:not([data-pill='false']))) {
-		scroll-padding-bottom: var(--floating-pill-clearance);
+	.chrome-clearance:has(:is(.toc-pill-container, [data-slot='surface-rail-mobile'][data-pill='true'])) {
+		scroll-padding-bottom: var(--bottom-dock-clearance);
 	}
-	.chrome-clearance:has(.toc-pill-container):has([data-slot='surface-rail-mobile']:not([data-pill='false'])) {
-		scroll-padding-bottom: var(--floating-pill-stack-clearance);
-	}
-	.chrome-clearance:has([data-slot='app-frame'] [data-slot='surface-rail-mobile']:not([data-pill='false']) ~ [data-slot='surface-rail-mobile']:not([data-pill='false'])) {
-		scroll-padding-bottom: calc(var(--floating-pill-clearance) + max(3.25rem, 52px));
+	:root:has(.toc-pill-container) .section-header {
+		scroll-margin-bottom: var(--bottom-dock-clearance);
 	}
 }
 @media (max-width: 479px) {
@@ -478,7 +517,7 @@ pre, code, table {
 		font-family: var(--font-mono);
 		font-size: var(--text-caption);
 	}
-	/* `rule="line"` (owner live QA, 16 November 2026): one solid yellow line replaces the grey
+	/* `rule="line"` (D22): one solid yellow line replaces the grey
 	   hairline under the title bar, with the same yellow on the footer's horizontal boundary when a
 	   footer is present. No separator element is rendered in this mode: no orange dimension line,
 	   no hazard tape, no second stroke. Global, so server-rendered `.terminal.terminal-rule-line`
@@ -590,7 +629,7 @@ pre, code, table {
 	}
 }
 
-/* The hand-drawn divider (D22, 16 November 2026): one slightly irregular orange stroke, as if a pen
+/* The hand-drawn divider (D22): one slightly irregular orange stroke, as if a pen
    had been drawn along a rule on the blueprint paper. The markup is one decorative inline SVG path
    (1.25px, round caps, `vector-effect: non-scaling-stroke`) in `currentColor`, so here it only takes
    the blueprint orange ink and stretches edge to edge. Static, horizontal only, no ticks, stamps,

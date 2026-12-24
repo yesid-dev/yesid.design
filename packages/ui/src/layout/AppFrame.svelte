@@ -104,29 +104,11 @@
 		const clearance = tallChrome ? '0px' : `${chromeHeight}px`;
 		scroller.classList.add('chrome-clearance');
 		scroller.style.setProperty(property, clearance);
-		const bottomProperty = 'scroll-padding-block-end';
-		const previousBottom = scroller.style.getPropertyValue(bottomProperty);
-		const bottomPriority = scroller.style.getPropertyPriority(bottomProperty);
-		const hasMobileRail = (controlsRail && controlsRail.mobileVisible !== false && controlsRail.showPill !== false)
-			|| (evidence && evidence.mobileVisible !== false && evidence.showPill !== false);
-		const compactPadding = pairedRails === false && hasMobileRail && frameBody
-			? getComputedStyle(frameBody).getPropertyValue('--app-frame-compact-clearance').trim()
-			: '';
-		const currentBottom = compactPadding ? getComputedStyle(scroller).scrollPaddingBlockEnd : '';
-		const bottom = compactPadding
-			? `max(${currentBottom && currentBottom !== 'auto' ? currentBottom : '0px'}, ${compactPadding})`
-			: '';
-		if (bottom) scroller.style.setProperty(bottomProperty, bottom);
-		const installedBottom = scroller.style.getPropertyValue(bottomProperty);
 		return () => {
 			if (!hadClass) scroller.classList.remove('chrome-clearance');
 			if (scroller.style.getPropertyValue(property) === clearance) {
 				if (previous) scroller.style.setProperty(property, previous, priority);
 				else scroller.style.removeProperty(property);
-			}
-			if (bottom && scroller.style.getPropertyValue(bottomProperty) === installedBottom) {
-				if (previousBottom) scroller.style.setProperty(bottomProperty, previousBottom, bottomPriority);
-				else scroller.style.removeProperty(bottomProperty);
 			}
 		};
 	});
@@ -315,14 +297,7 @@
 		z-index: calc(var(--z-sheet) - 1);
 	}
 	.app-frame:has(.app-frame-body > :global([data-slot='surface-rail-mobile'][data-pill='true'])) > :is(.app-frame-chrome, .app-frame-body) {
-		--app-frame-compact-clearance: var(--floating-pill-clearance);
-		--app-frame-main-min: max(var(--size-tap-min), calc(var(--app-frame-compact) * var(--app-frame-compact-clearance)));
-	}
-	.app-frame:has(.app-frame-body > :global([data-slot='surface-rail-mobile'][data-pill='true']) ~ :global([data-slot='surface-rail-mobile'][data-pill='true'])) > :is(.app-frame-chrome, .app-frame-body) {
-		--app-frame-compact-clearance: calc(var(--floating-pill-clearance) + max(3.25rem, 52px));
-	}
-	.app-frame-body > :global([data-slot='surface-rail-mobile'][data-pill='true']) ~ :global([data-slot='surface-rail-mobile'][data-pill='true']) {
-		--surface-rail-stack-offset: calc(var(--app-frame-compact) * max(3.25rem, 52px));
+		--app-frame-main-min: max(var(--size-tap-min), calc(var(--app-frame-compact) * var(--bottom-dock-clearance)));
 	}
 	.full-viewport .app-frame-body:has(> :global([data-slot='surface-rail-mobile'][data-pill='true'])) .app-frame-main {
 		scroll-padding-block-end: calc(var(--app-frame-compact) * var(--app-frame-main-min));

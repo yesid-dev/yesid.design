@@ -56,6 +56,7 @@ for (const kind of ['open shadow root', 'SVG anchor'] as const) {
 		// A 204 response proves a real navigation was requested while keeping the fixture mounted.
 		await page.route('**/section-jump-next', (route) => route.fulfill({ status: 204 }));
 		await page.goto('/detail-frame?sections=1&links=1');
+		await page.locator('html[data-gallery-ready]').waitFor();
 		await page.getByRole('button', { name: 'Begin held jump' }).click();
 		await expect(page.getByTestId('jump-result')).toHaveText('pending');
 		await page.evaluate((kind) => {
@@ -81,6 +82,7 @@ for (const motion of ['reduce', 'no-preference'] as const) {
 		await page.setViewportSize({ width: 390, height: 844 });
 		await page.emulateMedia({ reducedMotion: motion });
 		await page.goto('/detail-frame?sections=1');
+		await page.locator('html[data-gallery-ready]').waitFor();
 		await page.getByRole('button', { name: 'Signals', exact: true }).click();
 		await page.evaluate(() => window.scrollTo(0, 300));
 		const pill = page.getByTestId('toc-pill');
@@ -104,6 +106,7 @@ for (const motion of ['reduce', 'no-preference'] as const) {
 		await startCollapsed(page);
 		await page.emulateMedia({ reducedMotion: motion });
 		await page.goto('/detail-frame?sections=1');
+		await page.locator('html[data-gallery-ready]').waitFor();
 		await expect(page.getByRole('button', { name: 'Expand all', exact: true })).toBeVisible();
 		if (page.viewportSize()!.width < 1024) {
 			await page.getByTestId('toc-pill').getByRole('button', { expanded: false }).click();

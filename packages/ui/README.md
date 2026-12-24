@@ -358,7 +358,8 @@ All stylesheets are opt-in:
 - **`@yesid/ui/base.css`**: resets, zero-specificity `@layer base` `text-wrap: pretty` on headings (`h1` to `h6`, overridable by utilities or component CSS), dark variant, 2px orange focus ring (forced-colors safe),
   orange underlined text links (`text-link` helper for classed links), `.label-reading` and
   `.label-station`, `.glass-chrome`, `.terminal-*` / `.syn-*`, `.dimension-line` / `.hand-drawn-line`,
-  `.chrome-clearance` (`scroll-padding-top` / `scroll-padding-bottom`), View Transitions crossfade,
+  `.chrome-clearance` (`scroll-padding-top` / `scroll-padding-bottom`), the bottom dock that stacks
+  `SurfaceRail` and `TocPill` pills, View Transitions crossfade,
   `tw-animate-css`, and `@yesid/tokens/theme.css`.
 - **`@yesid/ui/article-body.css`**: `.reading-detail`, `.article-body` (70ch prose column),
   `.reading-support`, and `.heading-anchor` (import after `base.css`; see

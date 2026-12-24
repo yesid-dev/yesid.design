@@ -465,7 +465,11 @@
 		flex: none;
 	}
 	.surface-rail-carrier {
-		--surface-rail-bottom: calc(20px + env(safe-area-inset-bottom, 0px) + var(--surface-rail-stack-offset, 0px));
+		/* base.css owns the bottom dock: the inset and this pill's place in the stack. A page lifts the
+		   rail above its own bottom bar with --surface-rail-stack-offset. */
+		--surface-rail-bottom: calc(
+			var(--bottom-dock-inset, calc(20px + env(safe-area-inset-bottom, 0px))) + var(--bottom-dock-offset, 0px) + var(--surface-rail-stack-offset, 0px)
+		);
 		--surface-rail-pill-default: flex;
 		display: var(--app-frame-rail-carrier-display, block);
 		position: fixed;

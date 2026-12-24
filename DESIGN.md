@@ -236,7 +236,7 @@ below.
 Button `wrap` opts into multiline labels and content-driven height. Table cells preserve whole
 words, wrapping a single word only when it exceeds the cell width.
 `.chrome-clearance` on the scrolling element keeps focus and fragment jumps clear of the fixed
-header and the floating pills; a contents pill stacks above a SurfaceRail pill.
+header and the floating pills; a contents pill stacks above every SurfaceRail pill.
 ReadingFrame (Experimental) holds legal pages and long prose on a 65 to 70 character measure,
 with its contents. `PageSections` and `PageSection` end every section but the last with a
 divider (D22), so none sits before the footer: `divider="hand-drawn"` is the orange pen edge

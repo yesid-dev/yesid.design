@@ -177,7 +177,7 @@
 - `./chart/severity-scale.css` - direct asset `./src/chart/severity-scale.css` (`default`), sha256 `f91c4060a06b1b15737345ae117c4b677db59050d3f09e2379ccba76f3da175f`
 - `./station-tabs.css` - direct asset `./station-tabs.css` (`default`), sha256 `c0fa38abc4e29c24f48631b9501d10999d95352269dd3868af7aaa19a8403731`
 - `./article-body.css` - direct asset `./article-body.css` (`default`), sha256 `d1f695dcc99c6631c7fdacdb8f9f31e77c4d74db03d1c4260e312d8e5dd9b753`
-- `./base.css` - direct asset `./base.css` (`default`), sha256 `03a7bb8d9968237f7bf80e8ccd61d324346deda0436aac5de68f837ac041ffa3`
+- `./base.css` - direct asset `./base.css` (`default`), sha256 `ad30cf10f91d1d944a3ece3952065dd7f7cc57f86b8b307e7b0e96ed383a4501`
 - `./boot.json` - direct asset `./src/head/boot.json` (`default`), sha256 `e7b824b36d0577e9c3a6b468eeb68f957a14d895019ce435d1987ee5306f0673`
 
 ## Declaration namespaces
