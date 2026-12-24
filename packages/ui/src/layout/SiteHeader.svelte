@@ -101,9 +101,8 @@
 </script>
 
 <script lang="ts">
-	import { onDestroy, onMount, tick } from 'svelte';
+	import { onMount } from 'svelte';
 	import { magnetic } from '@yesid/motion/actions';
-	import { isPrefersReducedMotion } from '@yesid/motion/stores/reducedMotion';
 	import LanguageToggle from '../brand/LanguageToggle.svelte';
 	import ThemeToggle from '../brand/ThemeToggle.svelte';
 	import Wordmark from '../brand/Wordmark.svelte';
@@ -129,9 +128,6 @@
 		actions,
 	}: SiteHeaderProps = $props();
 
-	const hasMenu = $derived(menuGroups !== undefined
-		? menuGroups.some((group) => group.items.length > 0) : menuItems.length > 0);
-	const contentId = $props.id();
 	// The header width (px at the default font size) from which each priority shows; the CSS tiers
 	// below use the same widths in em.
 	const tierFloors = $derived({
@@ -140,137 +136,37 @@
 		3: linkTiers?.priority3 ?? 1024,
 	});
 	const rowFrom = $derived(links.length ? Math.min(...links.map((link) => tierFloors[link.priority ?? 1])) : 0);
-	const menuFooter = $derived(labels.menuFooter);
 	const skipToContent = $derived(labels.skipToContent);
 
 	let hydrated = $state(false);
-	let fallbackMenu = $state<HTMLDivElement>();
-	let fallbackFocusIndex = -1;
 	let networkElement = $state<HTMLDivElement>();
 	let trailingControls = $state<HTMLDivElement>();
 	let pillLanguageLink = $state<HTMLAnchorElement | null>(null);
 	let networkHidden = $state(false);
-	let menuToggle = $state<HTMLButtonElement>();
-	let overlay = $state<HTMLElement>();
-
-	let menuOpen = $state(false);
-	// True while the menu is visible, including its close animation; the pill's compact state follows this.
-	let active = $state(false);
-	let closing = $state(false);
-	let dismissVersion = 0;
 
 	$effect(() => {
 		orderNetwork(networkElement, trailingControls);
 	});
 
 	onMount(() => {
-		if (typeof fallbackMenu?.hidePopover === 'function' && fallbackMenu.matches(':popover-open')) {
-			const focused = fallbackMenu.ownerDocument.activeElement;
-			fallbackFocusIndex = Array.from(fallbackMenu.querySelectorAll('nav a')).findIndex((link) => link === focused);
-			fallbackMenu.hidePopover();
-			dismissVersion = navigation.version;
-			menuOpen = active = true;
-		}
 		hydrated = true;
 	});
 
 	function measureHeader(node: HTMLElement) {
 		return { destroy: observeSize(node, () => orderNetwork(networkElement, trailingControls)) };
 	}
-
-	function toggleMenu() {
-		if (navigation.pending) return;
-		dismissVersion = navigation.version;
-		menuOpen = !menuOpen;
-		if (menuOpen) {
-			active = true;
-		}
-	}
-
-	// svelte-ignore state_referenced_locally
-	onDestroy(navigation.attachMenu({
-		get open() { return menuOpen; },
-		get active() { return active; },
-		close: () => { menuOpen = false; },
-		languageLink: () => pillLanguageLink,
-	}));
-
-	$effect(() => {
-		if (!active) navigation.menuClosed();
-	});
-
-	$effect(() => {
-		if (menuOpen) {
-			active = true;
-			closing = false;
-		} else if (active && !closing) {
-			closing = true;
-			if (isPrefersReducedMotion()) finishClose();
-		}
-	});
-
-	// Close anyway if transitionend never fires.
-	$effect(() => {
-		if (!closing) return;
-		const timer = setTimeout(finishClose, 500);
-		return () => clearTimeout(timer);
-	});
-
-	function finishClose() {
-		if (!active || menuOpen || !closing) return;
-		active = false;
-		closing = false;
-	}
-
-	function close() {
-		if (menuOpen) dismissVersion = navigation.version;
-		menuOpen = false;
-	}
-
-	async function restoreTrigger(event: Event) {
-		event.preventDefault();
-		const version = dismissVersion;
-		await tick();
-		if (!active && !menuOpen && version === navigation.version) menuToggle?.focus({ preventScroll: true });
-	}
-
-	async function focusMenu(event: Event) {
-		event.preventDefault();
-		const index = fallbackFocusIndex;
-		fallbackFocusIndex = -1;
-		if (index >= 0) {
-			await tick();
-			if (!menuOpen) return;
-			const link = overlay?.querySelectorAll<HTMLAnchorElement>('a.menu-item')[index];
-			if (link) {
-				link.focus();
-				return;
-			}
-		}
-		menuToggle?.focus({ preventScroll: true });
-	}
 </script>
 
 <a class="skip-link" href="#main">{skipToContent}</a>
 
 <SiteHeaderMenu
-	{active}
-	{closing}
-	{hydrated}
-	{hasMenu}
-	{contentId}
+	{navigation}
 	{menuItems}
 	{menuGroups}
-	menuLabel={labels.menu}
-	{menuFooter}
-	bind:overlay
-	bind:fallbackMenu
-	onClose={close}
-	onFinishClose={finishClose}
-	onOpenAutoFocus={focusMenu}
-	onCloseAutoFocus={restoreTrigger}
+	{labels}
+	languageLink={pillLanguageLink}
 >
-	{#snippet header(fallbackPopover)}
+	{#snippet children(active, trigger)}
 		<header
 			data-testid="nav"
 			data-slot="site-header"
@@ -325,18 +221,14 @@
 						<ThemeToggle label={labels.theme} />
 						{#if language}<LanguageToggle {...language} bind:ref={pillLanguageLink} />{/if}
 					</span>
-					{#if hasMenu}
+					{#if trigger}
 						<button
-							bind:this={menuToggle}
 							type="button"
 							data-testid="nav-menu-toggle"
 							class="menu-toggle"
 							class:menu-toggle-open={active}
-							aria-label={active ? labels.closeMenu : labels.openMenu}
-							aria-expanded={hydrated ? menuOpen : undefined}
-							popovertarget={hydrated ? undefined : `${contentId}-fallback`}
-							aria-controls={hydrated ? contentId : `${contentId}-fallback`}
-							onclick={hydrated ? toggleMenu : undefined}
+							{...trigger.props}
+							use:trigger.bind
 						>
 							<span class="menu-toggle-line menu-toggle-top"></span>
 							<span class="menu-toggle-line menu-toggle-bottom"></span>
@@ -358,7 +250,6 @@
 				{/if}
 				<span class="nav-pill-end" hidden></span>
 			</nav>
-			{@render fallbackPopover()}
 		</header>
 	{/snippet}
 </SiteHeaderMenu>
