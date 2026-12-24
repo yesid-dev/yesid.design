@@ -9,9 +9,30 @@ describe('redactAuthLogText', () => {
 		['User ada@example.com not found', 'User [email] not found'],
 		['"ada.lovelace+tag@mail.example.co" signed in', '"[email]" signed in'],
 		['<ada@example.com>', '<[email]>'],
-		['No secrets here', 'No secrets here'],
+		['Invalid callbackURL: /verify?token=abc~1', 'Invalid callbackURL: [url]'],
+		['Invalid callbackURL:/reset/abc', 'Invalid callbackURL:[url]'],
+		['callbackURL=/verify?token=abc rejected', 'callbackURL=[url] rejected'],
+		['Invalid callbackURL: ?token=abc', 'Invalid callbackURL: [url]'],
+		['callbackURL=?token=abc', 'callbackURL=[url]'],
+		['Invalid callbackURL: ./reset/abc, ../reset/abc.', 'Invalid callbackURL: [url], [url].'],
+		['"/reset/abc" [/reset/abc] {/reset/abc} (/reset/abc) `/reset/abc`', '"[url]" [[url]] {[url]} ([url]) `[url]`'],
+		['Invalid origin: evil.example/cb?token=abc', 'Invalid origin: [url]'],
+		['Invalid origin: localhost:5173/reset/abc or 127.0.0.1/reset/abc', 'Invalid origin: [url] or [url]'],
+		['verify?token=abc', '[url]'],
+		['User ada%40example.com not found', 'User [email] not found'],
 	])('redacts %j', (message, redacted) => {
 		expect(redactAuthLogText(message)).toBe(redacted);
+	});
+
+	it.each([
+		'No secrets here',
+		'Expected text/html and/or a retry, right?',
+		'Cannot read properties of undefined (reading user?.email)',
+		'Failed (token expired?) in handler',
+		'What?! Account locked for 1.5/2 hours',
+		'100% of 3/4 requests failed: TypeError',
+	])('keeps ordinary text: %j', (message) => {
+		expect(redactAuthLogText(message)).toBe(message);
 	});
 
 	it('drops an address cut at the scan limit after a long URL', () => {
@@ -32,5 +53,11 @@ describe('redactAuthLogText', () => {
 		const redacted = redactAuthLogText(hostile);
 		expect(performance.now() - started).toBeLessThan(50);
 		expect(redacted).not.toContain('https://');
+	});
+
+	it.each(['%40', '?', '/', '.', 'a.', ':', '=/', '(', '1.'])('stays fast on repeated %j', (part) => {
+		const started = performance.now();
+		for (let run = 0; run < 20; run += 1) redactAuthLogText(`x ${part.repeat(500)}`);
+		expect(performance.now() - started).toBeLessThan(200);
 	});
 });

@@ -178,7 +178,7 @@
 - `./station-tabs.css` - direct asset `./station-tabs.css` (`default`), sha256 `c0fa38abc4e29c24f48631b9501d10999d95352269dd3868af7aaa19a8403731`
 - `./article-body.css` - direct asset `./article-body.css` (`default`), sha256 `d1f695dcc99c6631c7fdacdb8f9f31e77c4d74db03d1c4260e312d8e5dd9b753`
 - `./base.css` - direct asset `./base.css` (`default`), sha256 `03a7bb8d9968237f7bf80e8ccd61d324346deda0436aac5de68f837ac041ffa3`
-- `./boot.json` - direct asset `./src/head/boot.json` (`default`), sha256 `da5bde152cb16e7e9d4b32ceac4f7f1371c7dc4cfd16c2f52fe479cb04130690`
+- `./boot.json` - direct asset `./src/head/boot.json` (`default`), sha256 `dfdda7bb46a84b5acf2fd9f4155b1a1c335331278070b2998ec1c6c4e2b1ca2b`
 
 ## Declaration namespaces
 
