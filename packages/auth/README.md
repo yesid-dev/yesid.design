@@ -22,7 +22,7 @@ The root export and one subpath per area are public. The exact interface is in
 | `./password` | `hashPassword`, `verifyPassword`, `checkPasswordBreach`, `PASSWORD_MAX_LENGTH` | PBKDF2-SHA256 hashes with a rehash signal; Have I Been Pwned by k-anonymity |
 | `./phone` | `normalizePhone`, `maskPhone` | +1 numbers to `+1NXXNXXXXXX` under the SMS denylist; masking to the last two digits |
 | `./ip` | `ipBucket` | Rate-limit bucket of a client address: IPv4 as is, IPv6 by `/64`, missing as `unknown` |
-| `./log` | `redactAuthLogText` | Auth library log text with URLs and addresses masked, in linear time |
+| `./log` | `redactAuthLogText` | Auth library log text with URLs and addresses masked |
 | `./turnstile` | `verifyTurnstile` | Cloudflare siteverify, failing closed |
 | `./telnyx` | `sendTelnyxSms` | One SMS through Telnyx, without logging |
 
@@ -100,7 +100,7 @@ and the shared `unknown` bucket when there is no address. Digest it before stori
 
 `redactAuthLogText(message)` keeps the first 240 characters of a log message with URLs (a
 rejected `Referer` or `callbackURL` can carry a capability token) and email addresses masked. A
-relative URL counts: a path, a dotted host with a path, or anything with a query. It scans at most
+relative URL counts: a path, a host with a path, or a query. It scans at most
 1 024 characters, because the text can be request data of any length, and drops the token cut at
 that limit, which no pattern could recognize.
 

@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { changedFiles, selectSpecs, selectUnits, changedUnitArgs, repositoryArgs, selectUnitFileTests, routeRules, specSource } from './test-changed.mjs';
+import { changedFiles, selectSpecs, selectUnits, changedUnitArgs, repositoryArgs, selectUnitFileTests, routeDependents, routeRules, specSource } from './test-changed.mjs';
 import config from './test-changed.config.json' with { type: 'json' };
 
 const available = ['tests/a.spec.ts', 'tests/b.spec.ts'];
@@ -90,24 +90,49 @@ test('CLI propagates owning-suite failures and --all works without an origin/mai
 		assert.match(missing.stderr, /origin\/main/);
 	} finally { rmSync(root, { recursive: true, force: true }); }
 });
-test('an isolated route selects every spec that names it, directly or through a shared fixture', () => {
+test('a Gallery route selects every spec that names it or a route built from it', () => {
 	const root = fileURLToPath(new URL('../', import.meta.url));
 	const names = readdirSync(join(root, config.specDir)).filter(name => name.endsWith('.spec.ts'));
 	const specs = names.map(name => `${config.specDir}/${name}`);
 	const sources = Object.fromEntries(names.map(name => [name, specSource(root, `${config.specDir}/${name}`, config.app)]));
-	const rules = routeRules(config.isolatedRoutes, sources, config);
-	for (const route of config.isolatedRoutes) {
-		assert.ok(existsSync(join(root, config.routesDir, route)), route);
-		const { specs: selected } = selectSpecs([`${config.routesDir}/${route}/+page.svelte`], specs, rules);
-		for (const name of config.everyRouteSpecs) assert.ok(selected.includes(`${config.specDir}/${name}`), route);
-		assert.ok(selected.length > config.everyRouteSpecs.length, route);
-		for (const name of names) {
-			if (new RegExp(`['"\`]/${route}(?=['"\`/?#])`).test(sources[name])) assert.ok(selected.includes(`${config.specDir}/${name}`), `${route}: ${name}`);
-		}
+	const dependents = routeDependents(root, config);
+	const rules = routeRules(dependents, sources, config);
+	const selected = path => selectSpecs([`${config.routesDir}/${path}`], specs, rules).specs.map(spec => spec.slice(config.specDir.length + 1));
+	const visits = (route, name) => new RegExp(`['"\`]/${route.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?=['"\`/?#])`).test(sources[name]);
+	for (const [route, routes] of Object.entries(dependents)) {
+		const chosen = selected(`${route}/+page.svelte`);
+		for (const name of config.everyRouteSpecs) assert.ok(chosen.includes(name), route);
+		for (const name of names) if (routes.some(each => visits(each, name))) assert.ok(chosen.includes(name), `${route}: ${name}`);
 	}
-	const header = rules.find(rule => rule.prefix.endsWith('/site-header/')).specs;
-	for (const name of ['site-header.spec.ts', 'header-seams.spec.ts', 'streamed-header.spec.ts']) assert.ok(header.includes(name), name);
-	assert.throws(() => routeRules(['unvisited-route'], sources, config), /No browser spec names the route/);
+	assert.ok(selected('station-tabs/+page.svelte').length < names.length / 4);
+	for (const name of ['site-header.spec.ts', 'header-seams.spec.ts', 'streamed-header.spec.ts']) assert.ok(selected('site-header/+page.svelte').includes(name), name);
+	// Two other routes render this route's fixture.
+	for (const name of ['reading-frame.spec.ts', 'reading-frame-fill.spec.ts']) assert.ok(selected('reading-surfaces/fixture.ts').includes(name), name);
+	assert.equal(selected('+layout.svelte').length, names.length);
+});
+
+test('route selection follows nested helpers, barrels, aliases and indirect importers, and fails open', () => {
+	const root = mkdtempSync(join(tmpdir(), 'test-changed-routes-'));
+	const layout = { app: 'app', routesDir: 'app/src/routes', everyRouteSpecs: ['every.spec.ts'] };
+	const write = (path, source) => { mkdirSync(join(root, path, '..'), { recursive: true }); writeFileSync(join(root, path), source); };
+	try {
+		write('app/tests/deep.spec.ts', "import { url } from './helpers';");
+		write('app/tests/helpers/index.ts', "export * from './urls.js';");
+		write('app/tests/helpers/urls.js', "import { base } from '#lib/base.js'; import './urls.js';");
+		write('app/src/lib/base.ts', "export const base = '/shared';");
+		write('app/src/lib/Wrapper.svelte', "<script>import Page from '../routes/shared/+page.svelte';</script>");
+		write('app/src/routes/shared/+page.svelte', '');
+		write('app/src/routes/user/[lang]/+page.svelte', "<script>import Wrapper from '#lib/Wrapper.svelte';</script>");
+		write('app/src/routes/unnamed/+page.svelte', '');
+		const dependents = routeDependents(root, layout);
+		assert.deepEqual(dependents, { shared: ['shared', 'user'], user: ['user'], unnamed: ['unnamed'] });
+		const deep = specSource(root, 'app/tests/deep.spec.ts', 'app');
+		const rules = routeRules(dependents, { 'deep.spec.ts': deep, 'user.spec.ts': "goto('/user/en')", 'every.spec.ts': '' }, layout);
+		assert.deepEqual(rules, [
+			{ prefix: 'app/src/routes/shared/', specs: ['deep.spec.ts', 'user.spec.ts', 'every.spec.ts'] },
+			{ prefix: 'app/src/routes/user/', specs: ['user.spec.ts', 'every.spec.ts'] },
+		]);
+	} finally { rmSync(root, { recursive: true, force: true }); }
 });
 
 test('changed Vitest arguments preserve existing worker limits without duplicate flags', () => {

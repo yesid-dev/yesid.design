@@ -7,13 +7,14 @@
 /** Absolute and protocol-relative URLs, with a bounded scheme. */
 const URL_PATTERN = /(?:\b[a-z][a-z0-9+.-]{0,31}:)?\/\/\S+/giu;
 /**
- * URLs without a scheme, anchored at a token start: a path (`/reset/abc`), a dotted host with a path
- * (`example.com/reset/abc`), or anything with a query (`verify?token=abc`).
+ * URLs without a scheme, anchored where a token or a bracket opens: a path (`/reset/abc`,
+ * `../reset/abc`), a host with a path (`example.com/reset/abc`), or a query (`verify?token=abc`).
+ * Sentence punctuation and closing brackets stay out, and so do `user?.email` and `1.5/2`.
  */
 const RELATIVE_URL_PATTERN =
-	/(?<=^|[\s'"<>(=:,])(?:(?:[^\s/?#'"<>(=:,]+\.[^\s./?#'"<>(=:,]+(?::\d+)?)?\/[^\s'"<>]+|[^\s?'"<>(=:,]+\?[^\s'"<>]+)/gu;
+	/(?<=^|[\s'"<>`(=:,[{])(?:(?:\.{1,2}|(?:(?:[a-z0-9-]+\.)+[a-z][a-z0-9-]*|localhost|\d{1,3}(?:\.\d{1,3}){3})(?::\d{1,5})?)?\/|[^\s'"<>`(=:,[{?]*\?(?=[\w%~/-]))[^\s'"<>`]*[^\s'"<>`)\]}.,;:!?]/giu;
 /** Email addresses, anchored at a token start, with a plain or percent-encoded `@`. */
-const EMAIL_PATTERN = /(?<=^|[\s@'"<>])[^\s@'"<>]+(?:@|%40)[^\s@'"<>]+\.[^\s@'"<>]+/giu;
+const EMAIL_PATTERN = /(?<=^|[\s@'"<>])(?:[^\s@%'"<>]|%(?!40))+(?:@|%40)[^\s@'"<>]+\.[^\s@'"<>]+/giu;
 const SCAN_CHARS = 1024;
 const KEPT_CHARS = 240;
 

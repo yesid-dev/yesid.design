@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { resolve, relative, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -18,27 +18,54 @@ export function changedFiles(root, baseRef = 'origin/main') {
 	return { base, files };
 }
 
-/** A spec's text and the text of the app files it imports, where shared route constants live. */
-export function specSource(root, spec, app) {
-	const source = readFileSync(resolve(root, spec), 'utf8');
-	const imports = [...source.matchAll(/from\s+['"](\.[^'"]+)['"]/g)].flatMap(([, specifier]) => {
-		const path = resolve(root, dirname(spec), specifier.replace(/\.js$/, ''));
-		const file = [path, `${path}.ts`].find(candidate => /\.\w+$/.test(candidate) && existsSync(candidate));
-		return file && !relative(resolve(root, app), file).startsWith('..') ? [readFileSync(file, 'utf8')] : [];
+/** The app files `path` imports, by relative path or the app's `#lib` alias. Packages are not followed. */
+function appImports(root, path, app) {
+	const source = readFileSync(resolve(root, path), 'utf8');
+	return [...source.matchAll(/(?:from|import)\s*\(?\s*['"]((?:\.|#lib\/)[^'"]+)['"]/g)].flatMap(([, specifier]) => {
+		const target = specifier.startsWith('#lib/') ? resolve(root, app, 'src/lib', specifier.slice(5)) : resolve(root, dirname(path), specifier);
+		const file = [target, target.replace(/\.js$/, '.ts'), `${target}.ts`, `${target}.js`, `${target}/index.ts`, `${target}/index.js`]
+			.find(candidate => existsSync(candidate) && statSync(candidate).isFile());
+		const found = file && relative(root, file).replaceAll('\\', '/');
+		return found?.startsWith(`${app}/`) ? [found] : [];
 	});
-	return [source, ...imports].join('\n');
+}
+
+/** A spec's text with that of every app file it reaches, where shared route constants live. */
+export function specSource(root, spec, app) {
+	const reached = new Set([spec]);
+	for (const path of reached) if (/\.(?:[cm]?[jt]s|svelte)$/.test(path)) appImports(root, path, app).forEach(file => reached.add(file));
+	return [...reached].map(path => readFileSync(resolve(root, path), 'utf8')).join('\n');
+}
+
+/** For each route folder, itself and the route folders whose files import from it, however indirectly. */
+export function routeDependents(root, { app, routesDir }) {
+	const files = walk(root, `${app}/src`).filter(path => /\.(?:[jt]s|svelte)$/.test(path));
+	const importers = new Map(files.map(path => [path, new Set()]));
+	for (const path of files) for (const target of appImports(root, path, app)) importers.get(target)?.add(path);
+	const routeOf = path => path.startsWith(`${routesDir}/`) ? path.slice(routesDir.length + 1).split('/').slice(0, -1)[0] : undefined;
+	const dependents = {};
+	for (const path of files) {
+		const route = routeOf(path);
+		if (!route) continue;
+		const reached = new Set([path]);
+		for (const file of reached) importers.get(file).forEach(importer => reached.add(importer));
+		dependents[route] = [...new Set([...dependents[route] ?? [route], ...[...reached].map(routeOf).filter(Boolean)])];
+	}
+	return dependents;
 }
 
 /**
- * Browser rules for routes nothing else imports. A route selects every spec that names it, so a new
- * spec is covered without a map to maintain. A name used for something else only adds a spec.
+ * Browser rules by route folder. A route selects every spec that names it or a route built from it,
+ * so a new spec is covered without a map to maintain. A name used for something else only adds a
+ * spec, and a route no spec names has no rule, which selects them all.
  */
-export function routeRules(routes, sources, { routesDir, everyRouteSpecs }) {
-	return routes.map(route => {
-		const named = new RegExp(`(?<![\\w-])${route}(?![\\w-])`);
-		const specs = Object.keys(sources).filter(name => named.test(sources[name]));
-		if (!specs.some(name => !everyRouteSpecs.includes(name))) throw new Error(`No browser spec names the route: ${route}`);
-		return { prefix: `${routesDir}/${route}/`, specs: [...new Set([...specs, ...everyRouteSpecs])] };
+export function routeRules(dependents, sources, { routesDir, everyRouteSpecs }) {
+	return Object.entries(dependents).flatMap(([route, routes]) => {
+		const names = routes.map(name => new RegExp(`(?<![\\w-])${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w-])`));
+		const specs = Object.keys(sources).filter(spec => !everyRouteSpecs.includes(spec));
+		const named = names.map(name => specs.filter(spec => name.test(sources[spec])));
+		if (named.some(found => !found.length)) return [];
+		return [{ prefix: `${routesDir}/${route}/`, specs: [...new Set([...named.flat(), ...everyRouteSpecs])] }];
 	});
 }
 
@@ -180,9 +207,8 @@ export function main(root, args) {
 	const all = values.all === true;
 	const { base, files } = all ? { base: null, files: [] } : changedFiles(root, values.base);
 	const available = walk(root, config.specDir).filter(path => path.endsWith('.spec.ts'));
-	const changedRoutes = config.isolatedRoutes.filter(route => files.some(path => path.startsWith(`${config.routesDir}/${route}/`)));
 	const sources = Object.fromEntries(available.map(path => [relative(config.specDir, path).replaceAll('\\', '/'), specSource(root, path, config.app)]));
-	const selection = selectSpecs(files, available, routeRules(changedRoutes, sources, config), all);
+	const selection = selectSpecs(files, available, files.some(path => path.startsWith(`${config.routesDir}/`)) ? routeRules(routeDependents(root, config), sources, config) : [], all);
 	console.log(`Merge base (${values.base}): ${base ?? '(full suites)'}\nChanged files: ${files.join(', ') || '(none)'}`);
 	console.log(selection.reasons.join('\n') || 'Clean tree: no changed tests');
 	console.log(`Browser specs: ${selection.specs.join(', ') || '(none)'}`);

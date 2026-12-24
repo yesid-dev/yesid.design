@@ -98,6 +98,8 @@ shadow in either theme).
 `CollapsibleContent` (`@yesid/ui/collapsible`) force-mounts by default, marks closed content
 `inert` and `aria-hidden`, and animates grid rows and opacity with `--duration-slow` (instant under
 reduced motion).
+`CollapsibleTrigger` with a `child` snippet leaves the child's `data-slot` alone; select any trigger
+with `[data-collapsible-trigger]`.
 
 ### Combobox
 
