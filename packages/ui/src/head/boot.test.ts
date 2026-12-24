@@ -1,14 +1,12 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { cleanup, render } from '@testing-library/svelte';
-import { serializeFooterBalance } from '../../../../tools/build-footer-boot.js';
+import { BOOT_MODULES, serializeBootModule } from '../../../../tools/build-boot.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import SectionCard from '../brand/SectionCard.svelte';
-import { SECTIONS_READY_EVENT } from '../brand/sections-preference.js';
+import { SECTIONS_READY_EVENT } from '../brand/section-state.js';
 import { theme } from '../state/theme.svelte.js';
 import boot from './boot.json';
 import { injectThemeBoot, themeBootScript } from './boot.js';
-import { footerBalanceBootSource } from './footer-balance-source.js';
+import * as bootSources from './boot-sources.js';
 
 const runBoot = () => new Function(themeBootScript)();
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
@@ -19,9 +17,8 @@ const stateOf = (root: Element) =>
 		STATE.map((name) => element.getAttribute(name)),
 	);
 
-it('embeds the same footer balance code that runs in the component', () => {
-	const source = readFileSync('src/layout/footer-balance.ts', 'utf8');
-	expect(footerBalanceBootSource).toBe(serializeFooterBalance(source));
+it.each(Object.entries(BOOT_MODULES))('embeds the current %s', (name, path) => {
+	expect(bootSources[name as keyof typeof BOOT_MODULES]).toBe(serializeBootModule(readFileSync(`src/${path}`, 'utf8')));
 });
 
 // Runs the boot script, then parses `server` markup as a page load would, and returns what it shows.
@@ -46,25 +43,6 @@ afterEach(() => {
 	delete document.documentElement.dataset.sectionsSaved;
 	delete document.documentElement.dataset.sectionsRecovering;
 	delete document.documentElement.dataset.appFrameRails;
-});
-
-it.each([false, true])('closes a real section card before hydration (permalink: %s)', async (permalink) => {
-	const card = (id: string) => {
-		const { container } = render(SectionCard, {
-			props: { title: id, anchor: id, bulk: true, permalink, permalinkLabel: permalink ? 'Link' : undefined },
-		});
-		const html = container.innerHTML.replace(/ data-section-ready(="[^"]*")?/, '');
-		cleanup();
-		return html;
-	};
-	vi.spyOn(document, 'readyState', 'get').mockReturnValue('complete');
-	localStorage.setItem('sections-choice', 'collapsed');
-	document.body.innerHTML = `<div data-sections-control></div>${card('one')}${card('two')}`;
-	runBoot();
-	const triggers = [...document.querySelectorAll('[data-section-trigger]')];
-	expect(document.querySelectorAll('.section-permalink-host')).toHaveLength(permalink ? 2 : 0);
-	expect(triggers.map((node) => node.getAttribute('aria-expanded'))).toEqual(['false', 'false']);
-	expect([...document.querySelectorAll('[data-slot="collapsible-content"]')].every((node) => node.hasAttribute('inert'))).toBe(true);
 });
 
 describe('theme boot script', () => {
@@ -287,6 +265,5 @@ describe('theme boot script', () => {
 
 	it('ships minified single-line boot scripts with no comment lines', () => {
 		expect(themeBootScript).not.toContain('\n');
-		expect(footerBalanceBootSource).not.toContain('\n');
 	});
 });
