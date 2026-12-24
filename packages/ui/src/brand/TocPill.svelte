@@ -149,30 +149,11 @@
 </div>
 
 <style>
-	/* Keeps headings landed by navigation clear of the pill. 1023.98px is below the desktop token. */
-	@media (max-width: 1023.98px) {
-		:global(html:has(.toc-pill-container) .section-header) {
-			scroll-margin-bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
-		}
-
-		/* With a SurfaceRail pill on the same page the two pills would share one spot, so the
-		   contents pill stacks 8px above it (44px pill), and steps aside while the rail sheet,
-		   which opens over that spot, is open. */
-		:global(html:has([data-slot='surface-rail-mobile']:not([data-pill='false'])) .toc-pill-container) {
-			bottom: calc(20px + 44px + 8px + env(safe-area-inset-bottom, 0px));
-		}
-		:global(html:has([data-slot='surface-rail-mobile'][data-open='true']) .toc-pill-container) {
-			visibility: hidden;
-		}
-		:global(html:has(.toc-pill-container):has([data-slot='surface-rail-mobile']:not([data-pill='false'])) .section-header) {
-			scroll-margin-bottom: calc(5rem + 52px + env(safe-area-inset-bottom, 0px));
-		}
-	}
-
+	/* base.css owns the bottom dock: where the pill sits, and the room headings leave for it. */
 	.toc-pill-container {
 		position: fixed;
 		inset-inline: 0;
-		bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+		bottom: calc(var(--bottom-dock-inset, calc(20px + env(safe-area-inset-bottom, 0px))) + var(--bottom-dock-offset, 0px));
 		z-index: var(--z-sheet);
 		pointer-events: none;
 	}

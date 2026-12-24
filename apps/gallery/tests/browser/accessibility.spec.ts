@@ -44,6 +44,7 @@ test.describe('accessibility', { tag: '@theme' }, () => {
 	test('the data page stays accessible with its rail sheet open on a phone', async ({ page }) => {
 		await page.setViewportSize({ width: 390, height: 844 });
 		await page.goto('/data-page');
+		await page.locator('html[data-gallery-ready]').waitFor();
 		await page.getByRole('button', { name: new RegExp(`^${copy.rail.label}`) }).click();
 		await expect(page.getByRole('dialog', { name: copy.rail.label })).toBeVisible();
 		await expectAccessible(page);

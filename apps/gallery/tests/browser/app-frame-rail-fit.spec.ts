@@ -262,7 +262,11 @@ test.describe('AppFrame rail layout follows root text size', { tag: '@theme' }, 
 		await page.locator('html[data-gallery-ready]').waitFor();
 		const view = workspace(page);
 		await expectClosedLayout(page, false);
-		await expect(page.locator('html')).toHaveCSS('scroll-padding-block-end', '200px');
+		// Focus scrolling leaves room for both pills at the size they really have.
+		const highest = (await view.openEvidence.boundingBox())!.y;
+		const clearance = () => page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).scrollPaddingBlockEnd));
+		await expect.poll(clearance).toBeGreaterThan(900 - highest);
+		expect(await clearance()).toBeLessThanOrEqual(900 - highest + 48);
 
 		await view.openControls.focus();
 		await page.keyboard.press('Enter');
