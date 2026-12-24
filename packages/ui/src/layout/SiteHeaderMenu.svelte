@@ -1,52 +1,54 @@
 <!--
-  Internal SiteHeader menu dialog, full-screen metro overlay, mobile collapsible groups, and
-  pre-hydration fallback popover. Keeps the header pill mounted inside Dialog.Content so it stays
-  reachable and focus-trapped above the open menu.
+  Internal SiteHeader menu session: dialog, full-screen metro overlay, mobile collapsible groups,
+  pre-hydration fallback popover handoff, close animation, and focus management. Keeps the header
+  pill mounted inside Dialog.Content so it stays reachable and focus-trapped above the open menu.
 -->
+<script lang="ts" module>
+	import type { HTMLButtonAttributes } from 'svelte/elements';
+
+	export interface SiteHeaderMenuTrigger {
+		readonly props: Pick<
+			HTMLButtonAttributes,
+			'aria-label' | 'aria-expanded' | 'popovertarget' | 'aria-controls' | 'onclick'
+		>;
+		bind: (node: HTMLButtonElement) => { destroy(): void };
+	}
+</script>
+
 <script lang="ts">
-	import { onMount, type Snippet } from 'svelte';
+	import { onDestroy, onMount, tick, type Snippet } from 'svelte';
 	import { Dialog } from 'bits-ui';
+	import { isPrefersReducedMotion } from '@yesid/motion/stores/reducedMotion';
 	import ChevronToggle from '../brand/ChevronToggle.svelte';
-	import type { SiteHeaderMenuGroup, SiteHeaderMenuItem } from './SiteHeader.svelte';
+	import type { NavigationLifecycle } from '../brand/navigation-lifecycle.js';
+	import type { SiteHeaderLabels, SiteHeaderMenuGroup, SiteHeaderMenuItem } from './SiteHeader.svelte';
 
 	interface SiteHeaderMenuProps {
-		active: boolean;
-		closing: boolean;
-		hydrated: boolean;
-		hasMenu: boolean;
-		contentId: string;
+		navigation: NavigationLifecycle;
 		menuItems: readonly SiteHeaderMenuItem[];
 		menuGroups?: readonly SiteHeaderMenuGroup[];
-		menuLabel: string;
-		menuFooter: string;
-		overlay?: HTMLElement;
-		fallbackMenu?: HTMLDivElement;
-		onClose: () => void;
-		onFinishClose: () => void;
-		onOpenAutoFocus: (event: Event) => void;
-		onCloseAutoFocus: (event: Event) => void;
-		header: Snippet<[fallback: Snippet]>;
+		labels: Pick<SiteHeaderLabels, 'openMenu' | 'closeMenu' | 'menu' | 'menuFooter'>;
+		languageLink?: HTMLAnchorElement | null;
+		children: Snippet<[active: boolean, trigger?: SiteHeaderMenuTrigger]>;
+	}
+
+	interface PendingFocusTarget {
+		href: string;
+		group?: string;
 	}
 
 	let {
-		active,
-		closing,
-		hydrated,
-		hasMenu,
-		contentId,
+		navigation,
 		menuItems,
 		menuGroups,
-		menuLabel,
-		menuFooter,
-		overlay = $bindable(),
-		fallbackMenu = $bindable(),
-		onClose,
-		onFinishClose,
-		onOpenAutoFocus,
-		onCloseAutoFocus,
-		header,
+		labels,
+		languageLink = null,
+		children,
 	}: SiteHeaderMenuProps = $props();
 
+	const contentId = $props.id();
+	const hasMenu = $derived(menuGroups !== undefined
+		? menuGroups.some((group) => group.items.length > 0) : menuItems.length > 0);
 	const indexedGroups = $derived.by(() => {
 		let offset = 0;
 		return menuGroups?.map((group) => {
@@ -56,10 +58,83 @@
 		});
 	});
 
+	let hydrated = $state(false);
+	let menuOpen = $state(false);
+	// True while the menu is visible, including its close animation; the pill's compact state follows this.
+	let active = $state(false);
+	let closing = $state(false);
+	let dismissVersion = 0;
+	let pendingFocus: PendingFocusTarget | undefined;
+
+	let menuToggle: HTMLButtonElement | undefined;
+	let overlay = $state<HTMLElement>();
+	let fallbackMenu = $state<HTMLDivElement>();
+
 	let mobileMenu = $state(false);
 	let mobileGroupOpen = $state<Record<string, boolean>>({});
 	let failedIcons = $state<Record<string, boolean>>({});
 	let inkStrokeUrl = $state('');
+
+	function isCollapsibleGroup(group: SiteHeaderMenuGroup): boolean {
+		return group.mobileCollapse !== undefined && group.items.length > 0;
+	}
+
+	function groupStartsOpen(group: SiteHeaderMenuGroup): boolean {
+		return group.mobileCollapse === 'expanded' || group.items.some((item) => item.current);
+	}
+
+	function isMobileGroupOpen(group: SiteHeaderMenuGroup): boolean {
+		return mobileGroupOpen[group.label] ?? groupStartsOpen(group);
+	}
+
+	function toggleMobileGroup(group: SiteHeaderMenuGroup): void {
+		mobileGroupOpen = { ...mobileGroupOpen, [group.label]: !isMobileGroupOpen(group) };
+	}
+
+	function bindTrigger(node: HTMLButtonElement) {
+		menuToggle = node;
+		return {
+			destroy() {
+				if (menuToggle === node) menuToggle = undefined;
+			},
+		};
+	}
+
+	const trigger = $derived<SiteHeaderMenuTrigger | undefined>(hasMenu ? {
+		props: {
+			'aria-label': active ? labels.closeMenu : labels.openMenu,
+			'aria-expanded': hydrated ? menuOpen : undefined,
+			popovertarget: hydrated ? undefined : `${contentId}-fallback`,
+			'aria-controls': hydrated ? contentId : `${contentId}-fallback`,
+			onclick: hydrated ? toggleMenu : undefined,
+		},
+		bind: bindTrigger,
+	} : undefined);
+
+	function captureFallbackSession(popover: HTMLDivElement): void {
+		const focused = popover.ownerDocument.activeElement;
+		if (focused instanceof HTMLAnchorElement && popover.contains(focused)) {
+			const href = focused.getAttribute('href');
+			if (href !== null) {
+				const group = focused.closest<HTMLElement>('[data-menu-group]')?.dataset.menuGroup;
+				pendingFocus = { href, group };
+			}
+		}
+		const openGroups: Record<string, boolean> = {};
+		for (const details of popover.querySelectorAll<HTMLDetailsElement>('details.fallback-menu-group')) {
+			const label = details.dataset.menuGroup;
+			if (label !== undefined) openGroups[label] = details.open;
+		}
+		if (pendingFocus?.group !== undefined) {
+			openGroups[pendingFocus.group] = true;
+		}
+		if (Object.keys(openGroups).length > 0) {
+			mobileGroupOpen = openGroups;
+		}
+		popover.hidePopover();
+		dismissVersion = navigation.version;
+		menuOpen = active = true;
+	}
 
 	onMount(() => {
 		const mobileQuery = window.matchMedia('(max-width: 767px)');
@@ -68,8 +143,93 @@
 			mobileMenu = event.matches;
 		};
 		mobileQuery.addEventListener('change', onMobileChange);
+
+		if (typeof fallbackMenu?.hidePopover === 'function' && fallbackMenu.matches(':popover-open')) {
+			captureFallbackSession(fallbackMenu);
+		}
+		hydrated = true;
+
 		return () => mobileQuery.removeEventListener('change', onMobileChange);
 	});
+
+	function toggleMenu() {
+		if (navigation.pending) return;
+		dismissVersion = navigation.version;
+		menuOpen = !menuOpen;
+		if (menuOpen) active = true;
+	}
+
+	// svelte-ignore state_referenced_locally
+	onDestroy(navigation.attachMenu({
+		get open() { return menuOpen; },
+		get active() { return active; },
+		close: () => { menuOpen = false; },
+		languageLink: () => languageLink,
+	}));
+
+	$effect(() => {
+		if (!active) navigation.menuClosed();
+	});
+
+	$effect(() => {
+		if (menuOpen) {
+			active = true;
+			closing = false;
+		} else if (active && !closing) {
+			closing = true;
+			if (isPrefersReducedMotion()) finishClose();
+		}
+	});
+
+	// Close anyway if transitionend never fires.
+	$effect(() => {
+		if (!closing) return;
+		const timer = setTimeout(finishClose, 500);
+		return () => clearTimeout(timer);
+	});
+
+	function finishClose() {
+		if (!active || menuOpen || !closing) return;
+		active = false;
+		closing = false;
+		mobileGroupOpen = {};
+	}
+
+	function close() {
+		if (menuOpen) dismissVersion = navigation.version;
+		menuOpen = false;
+	}
+
+	async function restoreTrigger(event: Event) {
+		event.preventDefault();
+		const version = dismissVersion;
+		await tick();
+		if (!active && !menuOpen && version === navigation.version) menuToggle?.focus({ preventScroll: true });
+	}
+
+	function findMenuLink(target: PendingFocusTarget): HTMLAnchorElement | undefined {
+		const links = Array.from(overlay?.querySelectorAll<HTMLAnchorElement>('a.menu-item') ?? []);
+		return links.find((link) =>
+			link.getAttribute('href') === target.href
+			&& link.closest<HTMLElement>('[data-slot="menu-group"]')?.dataset.menuGroup === target.group,
+		) ?? links.find((link) => link.getAttribute('href') === target.href);
+	}
+
+	async function focusMenu(event: Event) {
+		event.preventDefault();
+		const target = pendingFocus;
+		pendingFocus = undefined;
+		if (target) {
+			await tick();
+			if (!menuOpen) return;
+			const link = findMenuLink(target);
+			if (link) {
+				link.focus();
+				if (link.ownerDocument.activeElement === link) return;
+			}
+		}
+		menuToggle?.focus({ preventScroll: true });
+	}
 
 	// Keep the SVG data URI underline in sync with theme/class changes without observing inline style
 	// mutations on <html> (so CSS variable updates on the root never force getComputedStyle).
@@ -92,24 +252,10 @@
 			document.removeEventListener('themechange', syncInk);
 		};
 	});
-
-	$effect(() => {
-		if (!active) mobileGroupOpen = {};
-	});
-
-	function isMobileGroupOpen(group: SiteHeaderMenuGroup): boolean {
-		const override = mobileGroupOpen[group.label];
-		if (override !== undefined) return override;
-		return group.mobileCollapse === 'expanded' || group.items.some((item) => item.current);
-	}
-
-	function toggleMobileGroup(group: SiteHeaderMenuGroup): void {
-		mobileGroupOpen = { ...mobileGroupOpen, [group.label]: !isMobileGroupOpen(group) };
-	}
 </script>
 
-{#snippet fallbackItems(items: readonly SiteHeaderMenuItem[], heading?: string)}
-	<ul aria-labelledby={heading}>
+{#snippet fallbackItems(items: readonly SiteHeaderMenuItem[], heading?: string, groupLabel?: string)}
+	<ul aria-labelledby={heading} data-menu-group={groupLabel}>
 		{#each items as item (item.href)}
 			<li>
 				<a
@@ -124,30 +270,6 @@
 	</ul>
 {/snippet}
 
-{#snippet fallbackPopover()}
-	{#if !hydrated && hasMenu}
-		<div bind:this={fallbackMenu} id="{contentId}-fallback" popover="auto" class="fallback-menu">
-			<nav aria-label={menuLabel}>
-				{#if menuGroups !== undefined}
-					{#each menuGroups as group, index}
-						{#if group.mobileCollapse !== undefined && group.items.length > 0}
-							<details class="fallback-menu-group" open={group.mobileCollapse === 'expanded' || group.items.some((item) => item.current)}>
-								<summary id="{contentId}-fallback-group-{index}">{group.label}</summary>
-								{@render fallbackItems(group.items, `${contentId}-fallback-group-${index}`)}
-							</details>
-						{:else}
-							<h2 id="{contentId}-fallback-group-{index}">{group.label}</h2>
-							{@render fallbackItems(group.items, `${contentId}-fallback-group-${index}`)}
-						{/if}
-					{/each}
-				{:else}
-					{@render fallbackItems(menuItems)}
-				{/if}
-			</nav>
-		</div>
-	{/if}
-{/snippet}
-
 {#snippet menuItem(item: SiteHeaderMenuItem, i: number, items: readonly SiteHeaderMenuItem[], offset = 0)}
 	<a
 		href={item.href}
@@ -157,7 +279,7 @@
 		class="menu-item"
 		class:menu-item-active={item.current}
 		aria-current={item.current ? 'page' : undefined}
-		onclick={onClose}
+		onclick={close}
 		style="--item-index: {offset + i}"
 	>
 		{#if item.iconSrc && !failedIcons[item.iconSrc]}
@@ -191,20 +313,20 @@
 {/snippet}
 
 <!-- Bound to `active` so the focus trap and scroll lock last through the close animation. -->
-<Dialog.Root open={active} onOpenChange={(open) => !open && onClose()}>
+<Dialog.Root open={active} onOpenChange={(open) => !open && close()}>
 	<Dialog.Content
 		forceMount
 		id={contentId}
-		{onCloseAutoFocus}
+		onCloseAutoFocus={restoreTrigger}
 		onEscapeKeydown={(event) => {
 			event.preventDefault();
-			onClose();
+			close();
 		}}
 		onInteractOutside={(event) => {
 			event.preventDefault();
-			onClose();
+			close();
 		}}
-		{onOpenAutoFocus}
+		onOpenAutoFocus={focusMenu}
 	>
 		{#snippet child({ props })}
 			<div
@@ -217,7 +339,33 @@
 				style:pointer-events={active ? 'auto' : 'none'}
 				style:contain="none"
 			>
-				{@render header(fallbackPopover)}
+				{@render children(active, trigger)}
+
+				{#if !hydrated && hasMenu}
+					<div bind:this={fallbackMenu} id="{contentId}-fallback" popover="auto" class="fallback-menu">
+						<nav aria-label={labels.menu}>
+							{#if menuGroups !== undefined}
+								{#each menuGroups as group, index}
+									{#if isCollapsibleGroup(group)}
+										<details
+											class="fallback-menu-group"
+											data-menu-group={group.label}
+											open={groupStartsOpen(group)}
+										>
+											<summary id="{contentId}-fallback-group-{index}">{group.label}</summary>
+											{@render fallbackItems(group.items, `${contentId}-fallback-group-${index}`, group.label)}
+										</details>
+									{:else}
+										<h2 id="{contentId}-fallback-group-{index}">{group.label}</h2>
+										{@render fallbackItems(group.items, `${contentId}-fallback-group-${index}`, group.label)}
+									{/if}
+								{/each}
+							{:else}
+								{@render fallbackItems(menuItems)}
+							{/if}
+						</nav>
+					</div>
+				{/if}
 
 				{#if active}
 					<div
@@ -226,24 +374,25 @@
 						class:closing
 						style:--menu-ink-stroke={inkStrokeUrl || undefined}
 						ontransitionend={(event) => {
-							if (closing && event.target === overlay && event.propertyName === 'transform') onFinishClose();
+							if (closing && event.target === overlay && event.propertyName === 'transform') finishClose();
 						}}
 					>
-						<Dialog.Title class="sr-only">{menuLabel}</Dialog.Title>
+						<Dialog.Title class="sr-only">{labels.menu}</Dialog.Title>
 						<nav
 							class="menu-content"
 							class:menu-content-grouped={indexedGroups !== undefined}
 							style:--menu-group-count={indexedGroups ? Math.min(indexedGroups.length, 5) : undefined}
-							aria-label={menuLabel}
+							aria-label={labels.menu}
 						>
 							{#if indexedGroups !== undefined}
 								{#each indexedGroups as group, groupIndex (group.label)}
-									{@const collapsible = mobileMenu && group.mobileCollapse !== undefined && group.items.length > 0}
+									{@const collapsible = mobileMenu && isCollapsibleGroup(group)}
 									{@const groupOpen = !collapsible || isMobileGroupOpen(group)}
 									{@const groupHasCurrent = group.items.some((item) => item.current)}
 									<div
 										class="menu-group"
 										data-slot="menu-group"
+										data-menu-group={group.label}
 										data-collapsible={collapsible ? 'true' : undefined}
 										data-open={collapsible ? String(groupOpen) : undefined}
 									>
@@ -292,10 +441,10 @@
 								{#each menuItems as item, i (item.href)}{@render menuItem(item, i, menuItems)}{/each}
 							{/if}
 						</nav>
-						{#if menuFooter}
+						{#if labels.menuFooter}
 							<div class="menu-footer">
 								<span class="menu-footer-line"></span>
-								<span class="menu-footer-label">{menuFooter}</span>
+								<span class="menu-footer-label">{labels.menuFooter}</span>
 								<span class="menu-footer-line"></span>
 							</div>
 						{/if}

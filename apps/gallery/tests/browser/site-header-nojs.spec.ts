@@ -168,3 +168,75 @@ for (const { route, width } of [{ route: '/site-header-compact', width: 390 }, {
 		}
 	});
 }
+
+test('an early tap on a collapsed mobile group keeps focus inside the dialog through hydration', async ({ browser, baseURL }) => {
+	const context = await browser.newContext({ hasTouch: true, reducedMotion: 'reduce', viewport: { width: 390, height: 844 } });
+	let release!: () => void;
+	const gate = new Promise<void>((resolve) => { release = resolve; });
+	await context.route('**/_app/immutable/**/*.js', async (route) => { await gate; await route.continue(); });
+	const page = await context.newPage();
+	try {
+		await page.goto(`${baseURL}/site-header-collapsed`, { waitUntil: 'commit' });
+		await expect(page.locator('html')).not.toHaveAttribute('data-gallery-ready', 'true');
+		await trigger(page).tap();
+		await expect(menu(page)).toBeVisible();
+		const services = menu(page).locator('details', { hasText: 'Services' });
+		await expect(services).not.toHaveAttribute('open');
+		await services.locator('summary').click();
+		await expect(services).toHaveAttribute('open');
+		const automation = menu(page).getByRole('link', { name: 'Workflow Automation' });
+		await automation.focus();
+		await expect(automation).toBeFocused();
+		release();
+		await expect(page.locator('html')).toHaveAttribute('data-gallery-ready', 'true');
+		const dialog = page.getByRole('dialog', { name: LABELS.menu });
+		await expect(dialog).toBeVisible();
+		await expect(page.locator('.fallback-menu')).toHaveCount(0);
+		await expect(dialog.getByRole('button', { name: /Services/ })).toHaveAttribute('aria-expanded', 'true');
+		await expect(dialog.getByRole('link', { name: /^Workflow Automation/ })).toBeFocused();
+		await page.keyboard.press('Escape');
+		await expect(dialog).toBeHidden();
+		await expect(trigger(page)).toBeFocused();
+	} finally {
+		release();
+		await context.unrouteAll({ behavior: 'wait' });
+		await context.close();
+	}
+});
+
+test('an early tap falls back to the menu trigger when the restored dialog link cannot take focus', async ({ browser, baseURL }) => {
+	const context = await browser.newContext({ hasTouch: true, reducedMotion: 'reduce', viewport: { width: 390, height: 844 } });
+	let release!: () => void;
+	const gate = new Promise<void>((resolve) => { release = resolve; });
+	await context.route('**/_app/immutable/**/*.js', async (route) => { await gate; await route.continue(); });
+	const page = await context.newPage();
+	try {
+		await page.goto(`${baseURL}/site-header-collapsed`, { waitUntil: 'commit' });
+		await expect(page.locator('html')).not.toHaveAttribute('data-gallery-ready', 'true');
+		await trigger(page).tap();
+		await expect(menu(page)).toBeVisible();
+		const services = menu(page).locator('details', { hasText: 'Services' });
+		await services.locator('summary').click();
+		const automation = menu(page).getByRole('link', { name: 'Workflow Automation' });
+		await automation.focus();
+		await expect(automation).toBeFocused();
+		// Simulate an unfocusable target link in the hydrated dialog.
+		await page.evaluate(() => {
+			const originalFocus = HTMLAnchorElement.prototype.focus;
+			HTMLAnchorElement.prototype.focus = function focus(options?: FocusOptions) {
+				if (this.classList.contains('menu-item')) return;
+				return originalFocus.call(this, options);
+			};
+		});
+		release();
+		await expect(page.locator('html')).toHaveAttribute('data-gallery-ready', 'true');
+		const dialog = page.getByRole('dialog', { name: LABELS.menu });
+		await expect(dialog).toBeVisible();
+		await expect(page.locator('.fallback-menu')).toHaveCount(0);
+		await expect(dialog.getByRole('button', { name: LABELS.closeMenu })).toBeFocused();
+	} finally {
+		release();
+		await context.unrouteAll({ behavior: 'wait' });
+		await context.close();
+	}
+});
