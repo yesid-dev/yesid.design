@@ -1,6 +1,6 @@
 {
 	"name": "@yesid/auth",
-	"version": "0.76.0-rc.1",
+	"version": "0.76.0-rc.2",
 	"private": true,
 	"type": "module",
 	"description": "Framework-free sign-in security engine on WebCrypto: TOTP, recovery and one-time codes, keyed digests, password hashing and breach screening, phone numbers, IP buckets, log redaction, Turnstile and Telnyx.",
