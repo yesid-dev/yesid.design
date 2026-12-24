@@ -20,8 +20,9 @@ export function changedFiles(root, baseRef = 'origin/main') {
 
 /** The app files `path` imports, by relative path or the app's `#lib` alias. Packages are not followed. */
 function appImports(root, path, app) {
+	if (!/\.(?:[cm]?[jt]s|svelte|css)$/.test(path)) return [];
 	const source = readFileSync(resolve(root, path), 'utf8');
-	return [...source.matchAll(/(?:from|import)\s*\(?\s*['"]((?:\.|#lib\/)[^'"]+)['"]/g)].flatMap(([, specifier]) => {
+	return [...source.matchAll(/(?:from|import)\s*\(?\s*['"]((?:\.|#lib\/)[^'"?]+)/g)].flatMap(([, specifier]) => {
 		const target = specifier.startsWith('#lib/') ? resolve(root, app, 'src/lib', specifier.slice(5)) : resolve(root, dirname(path), specifier);
 		const file = [target, target.replace(/\.js$/, '.ts'), `${target}.ts`, `${target}.js`, `${target}/index.ts`, `${target}/index.js`]
 			.find(candidate => existsSync(candidate) && statSync(candidate).isFile());
@@ -33,25 +34,34 @@ function appImports(root, path, app) {
 /** A spec's text with that of every app file it reaches, where shared route constants live. */
 export function specSource(root, spec, app) {
 	const reached = new Set([spec]);
-	for (const path of reached) if (/\.(?:[cm]?[jt]s|svelte)$/.test(path)) appImports(root, path, app).forEach(file => reached.add(file));
+	for (const path of reached) appImports(root, path, app).forEach(file => reached.add(file));
 	return [...reached].map(path => readFileSync(resolve(root, path), 'utf8')).join('\n');
 }
 
-/** For each route folder, itself and the route folders whose files import from it, however indirectly. */
+/**
+ * For each route folder, itself and the route folders whose files import from it, however indirectly.
+ * A folder that anything else reaches (the root layout or page, a hook, a module with no importer in
+ * the app) is left out, because its effect is not confined to routes.
+ */
 export function routeDependents(root, { app, routesDir }) {
-	const files = walk(root, `${app}/src`).filter(path => /\.(?:[jt]s|svelte)$/.test(path));
+	const files = walk(root, `${app}/src`);
 	const importers = new Map(files.map(path => [path, new Set()]));
 	for (const path of files) for (const target of appImports(root, path, app)) importers.get(target)?.add(path);
 	const routeOf = path => path.startsWith(`${routesDir}/`) ? path.slice(routesDir.length + 1).split('/').slice(0, -1)[0] : undefined;
 	const dependents = {};
+	const shared = new Set();
 	for (const path of files) {
 		const route = routeOf(path);
 		if (!route) continue;
 		const reached = new Set([path]);
 		for (const file of reached) importers.get(file).forEach(importer => reached.add(importer));
-		dependents[route] = [...new Set([...dependents[route] ?? [route], ...[...reached].map(routeOf).filter(Boolean)])];
+		const routes = [...reached].map(file => {
+			if (!routeOf(file) && (file.startsWith(`${routesDir}/`) || !importers.get(file).size)) shared.add(route);
+			return routeOf(file);
+		}).filter(Boolean);
+		dependents[route] = [...new Set([...dependents[route] ?? [route], ...routes])];
 	}
-	return dependents;
+	return Object.fromEntries(Object.entries(dependents).filter(([route]) => !shared.has(route)));
 }
 
 /**

@@ -124,8 +124,16 @@ test('route selection follows nested helpers, barrels, aliases and indirect impo
 		write('app/src/routes/shared/+page.svelte', '');
 		write('app/src/routes/user/[lang]/+page.svelte', "<script>import Wrapper from '#lib/Wrapper.svelte';</script>");
 		write('app/src/routes/unnamed/+page.svelte', '');
+		write('app/src/routes/data/table.json', '{}');
+		write('app/src/routes/data/look.css', '');
+		write('app/src/routes/chart/+page.svelte', "<script>import table from '../data/table.json';</script>");
+		write('app/src/routes/chart/chart.css', "@import '../data/look.css';");
+		for (const [folder, importer] of [['laidout', 'routes/+layout.svelte'], ['home', 'routes/+page.svelte'], ['hooked', 'hooks.client.ts'], ['loose', 'lib/unused.ts']]) {
+			write(`app/src/routes/${folder}/util.ts`, '');
+			write(`app/src/${importer}`, `<script>import '${importer.startsWith('routes/') ? './' : importer.startsWith('lib/') ? '../routes/' : './routes/'}${folder}/util.js';</script>`);
+		}
 		const dependents = routeDependents(root, layout);
-		assert.deepEqual(dependents, { shared: ['shared', 'user'], user: ['user'], unnamed: ['unnamed'] });
+		assert.deepEqual(dependents, { chart: ['chart'], data: ['data', 'chart'], shared: ['shared', 'user'], unnamed: ['unnamed'], user: ['user'] });
 		const deep = specSource(root, 'app/tests/deep.spec.ts', 'app');
 		const rules = routeRules(dependents, { 'deep.spec.ts': deep, 'user.spec.ts': "goto('/user/en')", 'every.spec.ts': '' }, layout);
 		assert.deepEqual(rules, [
