@@ -2,7 +2,8 @@
 
 Source-shipped Svelte 5 primitives, brand components, page frames, site shell, charts, tables, and
 shared state for yesid products. Products import individual subpaths so unused families stay out of
-their bundle, and own all copy, policy, data, and routing. Primitives are owned code derived from
+their bundle, and own all copy, policy, data, and routing (`MadeBy`, the fixed house credit line, is
+the one exception). Primitives are owned code derived from
 shadcn-svelte under MIT, with no CLI, registry, or external UI runtime.
 
 ## Subpaths
@@ -218,7 +219,8 @@ without horizontal overflow (`[data-slot="answer-fit-measure"]` marks the measur
 - **`MadeBy` (Experimental)**: the house credit line for a product's footer, "Made by yesid.dev" or
   "Fait par yesid.dev" (`locale="en" | "fr"`). Opt-in: place it under the product's name in
   `SiteFooter`'s `brand` snippet. The words live in the package so every product says them the same
-  way, and the link lets yesid.dev see which product a visit came from.
+  way. The link sends the referrer, so yesid.dev can see which product a visit came from; the page's
+  referrer policy still decides how much is sent.
 - **`RailTitle` (Experimental)**: sticky rotated section heading on the left or right rail from
   1024px (horizontal below 1024px;
   [D23](https://yesid-dev.notion.site/40a3e863069081f09f37cd5b214eaeb7)).
@@ -239,7 +241,7 @@ without horizontal overflow (`[data-slot="answer-fit-measure"]` marks the measur
 ### StopLabel
 
 Supports an optional label and heading element and defaults `prefix` to `ARRÊT`. Consumers pass the
-resolved localized prefix; no locale tables live in the package.
+resolved localized prefix.
 
 ### TerminalPanel and CodeBlock
 

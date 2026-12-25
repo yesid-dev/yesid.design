@@ -44,8 +44,12 @@
 		min-inline-size: var(--size-tap-min);
 		border-radius: var(--radius-sm);
 		color: var(--primary);
-		text-decoration: underline;
-		text-underline-offset: 0.25em;
+		text-decoration-line: underline;
+		text-decoration-thickness: 1px;
+		text-underline-offset: 0.2em;
+	}
+	a:hover {
+		text-decoration-thickness: 2px;
 	}
 	a:focus-visible {
 		outline: 2px solid var(--ring);

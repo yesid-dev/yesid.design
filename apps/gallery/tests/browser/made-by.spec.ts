@@ -15,7 +15,10 @@ for (const [lang, words, name] of LINES) {
 		const line = footer.locator('[data-slot="made-by"]');
 		const link = line.getByRole('link', { name, exact: true });
 		await expect(line).toHaveText(words);
-		for (const [width, text] of [[320, 100], [390, 100], [390, 200], [768, 100], [1440, 100], [1920, 100]] as const) {
+		await expect(line).toHaveCSS('font-size', '16px');
+		await expect(link).toHaveAttribute('rel', 'noopener');
+		await expect(link).toHaveCSS('text-decoration-line', 'underline');
+		for (const [width, text] of [[320, 100], [320, 200], [390, 100], [390, 200], [768, 100], [1440, 100], [1920, 100]] as const) {
 			await page.setViewportSize({ width, height: 900 });
 			await page.evaluate((text) => { document.documentElement.style.fontSize = `${text}%`; }, text);
 			const where = `${width}px at ${text}%`;
@@ -32,6 +35,17 @@ for (const [lang, words, name] of LINES) {
 		await expectAccessible(page);
 	});
 }
+
+test('the credit link shows its focus ring from the keyboard', async ({ page }) => {
+	await page.goto('/made-by/en');
+	const footer = page.getByRole('contentinfo');
+	await footer.getByRole('link', { name: 'Product', exact: true }).focus();
+	await page.keyboard.press('Tab');
+	const link = footer.locator('[data-slot="made-by"]').getByRole('link');
+	await expect(link).toBeFocused();
+	await expect(link).toHaveCSS('outline-style', 'solid');
+	await expect(link).toHaveCSS('outline-width', '2px');
+});
 
 test('a footer without the line shows no credit', async ({ page }) => {
 	await page.goto('/product-brand/en');
