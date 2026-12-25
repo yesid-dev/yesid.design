@@ -59,9 +59,11 @@ Import styles in this exact order in `src/app.css` (adjust `@source` relative to
 @source '../node_modules/@yesid/ui/src';
 ```
 
-`@yesid/ui/base.css` imports `@yesid/tokens/theme.css` and `tw-animate-css`. Import
-`@yesid/tokens/fonts.css` from the root layout; the server hook in section 4 preloads only latin
-font faces. Dense products opt into the compact scale with `data-density="compact"` on `<html>`.
+`@yesid/ui/base.css` imports `@yesid/tokens/theme.css` and `tw-animate-css`. Do not import
+`tw-animate-css` again after it: the last `enter` and `exit` keyframes win, and its own ones animate a
+filter that can crash WebKit on Linux. Import `@yesid/tokens/fonts.css` from the root layout; the
+server hook in section 4 preloads only latin font faces. Dense products opt into the compact scale
+with `data-density="compact"` on `<html>`.
 To use `@custom-media` breakpoints (`--tablet-min`, `--desktop-min`, etc.) inside Svelte styles,
 configure `@csstools/postcss-global-data` and `postcss-custom-media` pointing at
 `fileURLToPath(import.meta.resolve('@yesid/tokens/tokens.css'))`. Place product overrides after

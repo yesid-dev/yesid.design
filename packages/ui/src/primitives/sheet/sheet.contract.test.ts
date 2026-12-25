@@ -28,6 +28,17 @@ describe('Sheet content contract', () => {
 		expect(baseCss).toContain('.sheet-center { @apply sheet-center-layout; }');
 	});
 
+	it.each(['enter', 'exit'])('keeps the %s keyframes of tw-animate-css, without the filter', (name) => {
+		const keyframes = (path: string) => {
+			const css = readFileSync(resolve(import.meta.dirname, '../../..', path), 'utf8').replace(/\s+/g, '');
+			const start = css.indexOf(`@keyframes${name}{`);
+			expect(start, `${name} in ${path}`).toBeGreaterThan(-1);
+			return css.slice(start, css.indexOf('}}', start) + 2);
+		};
+		const theirs = keyframes('node_modules/tw-animate-css/dist/tw-animate.css');
+		expect(keyframes('base.css')).toBe(theirs.replace(/filter:[^;]+;/, ''));
+	});
+
 	it('renders both responsive presentations on the same dialog', () => {
 		render(SheetContractFixture, {
 			props: { showCloseButton: false, side: { base: 'right', md: 'center' } },

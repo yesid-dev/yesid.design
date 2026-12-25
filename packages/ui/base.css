@@ -28,6 +28,27 @@ select {
 
 @custom-variant dark (&:is([data-theme="dark"] *, .theme-dark *));
 
+/* tw-animate-css's enter and exit without their `filter: blur()` step. At 0 it draws nothing, but
+   WebKit on Linux can crash the page in the frame where an animated filter ends. */
+@theme {
+	@keyframes enter {
+		from {
+			opacity: var(--tw-enter-opacity, 1);
+			transform: translate3d(var(--tw-enter-translate-x, 0), var(--tw-enter-translate-y, 0), 0)
+				scale3d(var(--tw-enter-scale, 1), var(--tw-enter-scale, 1), var(--tw-enter-scale, 1))
+				rotate(var(--tw-enter-rotate, 0));
+		}
+	}
+	@keyframes exit {
+		to {
+			opacity: var(--tw-exit-opacity, 1);
+			transform: translate3d(var(--tw-exit-translate-x, 0), var(--tw-exit-translate-y, 0), 0)
+				scale3d(var(--tw-exit-scale, 1), var(--tw-exit-scale, 1), var(--tw-exit-scale, 1))
+				rotate(var(--tw-exit-rotate, 0));
+		}
+	}
+}
+
 @utility sheet-bottom-layout {
 	@apply bg-popover text-popover-foreground shadow-sheet inset-x-0 bottom-0 max-h-[90svh] w-full rounded-t-xl border-t border-border;
 	@apply sheet-edge-motion data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom;

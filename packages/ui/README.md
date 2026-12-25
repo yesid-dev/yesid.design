@@ -363,7 +363,8 @@ All stylesheets are opt-in:
   `.label-station`, `.glass-chrome`, `.terminal-*` / `.syn-*`, `.dimension-line` / `.hand-drawn-line`,
   `.chrome-clearance` (`scroll-padding-top` / `scroll-padding-bottom`), the bottom dock that stacks
   `SurfaceRail` and `TocPill` pills, View Transitions crossfade,
-  `tw-animate-css`, and `@yesid/tokens/theme.css`.
+  `tw-animate-css` with the blur step of its `enter` and `exit` keyframes removed (the last keyframes
+  win, so do not import `tw-animate-css` again after this file), and `@yesid/tokens/theme.css`.
 - **`@yesid/ui/article-body.css`**: `.reading-detail`, `.article-body` (70ch prose column),
   `.reading-support`, and `.heading-anchor` (import after `base.css`; see
   [tokens README](https://github.com/yesid-dev/yesid.design/blob/v0.76.0/packages/tokens/README.md)

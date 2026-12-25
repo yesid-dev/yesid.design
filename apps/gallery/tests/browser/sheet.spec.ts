@@ -270,6 +270,46 @@ test('an open responsive Sheet switches geometry without layout transitions or l
 	}
 });
 
+test('a Sheet slides in and out without animating a filter', async ({ page }) => {
+	// WebKit on Linux can crash the page in the frame where an animated filter ends.
+	await page.emulateMedia({ reducedMotion: 'no-preference' });
+	await visitReportFiles(page);
+	const { dialog } = await openReportFiles(page);
+	const parts = page.locator('[data-slot="sheet-overlay"], [data-slot="sheet-content"]');
+	await expect(parts).toHaveCount(2);
+
+	// The styles name each animation. Its events can come late on a slow page, or not at all once
+	// the closed Sheet is removed, so the closing name is noted as the state changes.
+	const opening = await parts.evaluateAll(elements => {
+		const closing: string[] = [];
+		Object.assign(window, { closing });
+		return elements.map(element => {
+			new MutationObserver(() => closing.push(getComputedStyle(element).animationName))
+				.observe(element, { attributeFilter: ['data-state'] });
+			return getComputedStyle(element).animationName;
+		});
+	});
+	expect(opening).toEqual(['enter', 'enter']);
+	await page.keyboard.press('Escape');
+	await expect(dialog).toHaveCount(0);
+	expect(await page.evaluate(() => Reflect.get(window, 'closing'))).toEqual(['exit', 'exit']);
+
+	const keyframes = await page.evaluate(() => {
+		const find = (rules: CSSRuleList): CSSKeyframesRule[] => [...rules].flatMap(rule =>
+			rule instanceof CSSKeyframesRule ? [rule] : rule instanceof CSSGroupingRule ? find(rule.cssRules) : [],
+		);
+		const rules = [...document.styleSheets].flatMap(styles => find(styles.cssRules)).reverse();
+		// A build can keep several rules of one name. The last one wins.
+		return ['enter', 'exit'].map(name => {
+			const last = rules.find(rule => rule.name === name);
+			if (!last) return `${name} is missing`;
+			const filter = [...last.cssRules].some(frame => frame instanceof CSSKeyframeRule && frame.style.filter !== '');
+			return `${name} ${filter ? 'animates' : 'has no'} filter`;
+		});
+	});
+	expect(keyframes).toEqual(['enter has no filter', 'exit has no filter']);
+});
+
 test.describe('server layout', () => {
 	test.use({ javaScriptEnabled: false });
 
