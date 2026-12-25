@@ -41,6 +41,7 @@
 		TocPill,
 		ToggleChip,
 		Wordmark,
+		MadeBy,
 		ProductBrand,
 		RailTitle,
 		RoutePlate,
@@ -195,6 +196,17 @@
 			<Card.Content class="flex flex-wrap items-center gap-6">
 				<ProductBrand product="Login" href="/product-brand/en" houseHref="https://yesid.dev" />
 				<ProductBrand product="Transit" href="/product-brand/en" houseHref="https://yesid.dev" class="text-2xl" />
+			</Card.Content>
+		</Card.Root>
+
+		<Card.Root data-gallery-family="brand:MadeBy">
+			<Card.Header>
+				<Card.Title>MadeBy</Card.Title>
+				<Card.Description>Experimental. The house credit line for a product's footer, in English and French; see the <a class="underline" href="/made-by/en">footer credit page</a>.</Card.Description>
+			</Card.Header>
+			<Card.Content>
+				<MadeBy locale="en" />
+				<MadeBy locale="fr" lang="fr" />
 			</Card.Content>
 		</Card.Root>
 

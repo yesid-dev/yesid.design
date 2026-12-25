@@ -271,6 +271,23 @@ snippets of `SiteHeader` and `SiteFooter` for a product identity ("yesid. | Prod
 <ProductBrand product="Login" href={home} houseHref="https://yesid.dev" />
 ```
 
+A product whose name stands alone credits the house in its footer with one line under the name:
+
+```svelte
+<script lang="ts">
+  import { MadeBy } from '@yesid/ui/brand';
+  import { SiteFooter } from '@yesid/ui/layout';
+  const groups = [{ label: 'Legal', links: [{ href: '/privacy', label: 'Privacy' }] }];
+</script>
+
+<SiteFooter tagline="What the product does" {groups}>
+  {#snippet brand()}
+    <a href="/">Product</a>
+    <MadeBy locale="en" />
+  {/snippet}
+</SiteFooter>
+```
+
 Pass `SiteFooter edge="hazard"` for the yellow-and-black top strip, and pass `statusStart` only
 with a real measured source, subject, and time. `SectionsToggle` appears whenever at least two
 content `CollapsibleSection` instances are mounted and persists the visitor's bulk choice under

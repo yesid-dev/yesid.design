@@ -200,7 +200,8 @@ wordmark. Empty menus omit the menu button and keep the identity controls reacha
 The theme and language toggles stay in the pill at every width (D19); priority 2 links show from a
 600px header and links that do not fit leave a whole priority at a time. The Experimental
 \`ProductBrand\` composes the house wordmark, a divider and the product name for header and footer,
-with optional sizes for each part. Grouped menus lay out in columns from 768px and in one column
+with optional sizes for each part. The Experimental \`MadeBy\` is the footer's credit line for a
+product whose name stands alone. Grouped menus lay out in columns from 768px and in one column
 below.
 Button \`wrap\` opts into multiline labels and content-driven height. Table cells preserve whole
 words, wrapping a single word only when it exceeds the cell width.

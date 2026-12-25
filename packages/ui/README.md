@@ -215,6 +215,10 @@ without horizontal overflow (`[data-slot="answer-fit-measure"]` marks the measur
 - **`ProductBrand` (Experimental)**: house `Wordmark`, 2px divider, and product name link
   ("yesid. | Product") for `SiteHeader` and `SiteFooter` `brand` snippets, with optional
   `houseStyle`, `productStyle`, and `dividerStyle`.
+- **`MadeBy` (Experimental)**: the house credit line for a product's footer, "Made by yesid.dev" or
+  "Fait par yesid.dev" (`locale="en" | "fr"`). Opt-in: place it under the product's name in
+  `SiteFooter`'s `brand` snippet. The words live in the package so every product says them the same
+  way, and the link lets yesid.dev see which product a visit came from.
 - **`RailTitle` (Experimental)**: sticky rotated section heading on the left or right rail from
   1024px (horizontal below 1024px;
   [D23](https://yesid-dev.notion.site/40a3e863069081f09f37cd5b214eaeb7)).

@@ -44,6 +44,9 @@ export { default as FilterSummary } from './FilterSummary.svelte';
 export { filterCountText } from './FilterSummary.svelte';
 export type { FilterSummaryProps } from './FilterSummary.svelte';
 
+export { default as MadeBy } from './MadeBy.svelte';
+export type { MadeByProps } from './MadeBy.svelte';
+
 export { default as MetricDisplay } from './MetricDisplay.svelte';
 export type { MetricDisplayProps } from './MetricDisplay.svelte';
 
