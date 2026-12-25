@@ -1,5 +1,6 @@
 import { expectAccessible } from '@yesid/config/playwright';
 import { expect, test } from '@playwright/test';
+import { openRoute } from './gallery.js';
 
 const LINES = [
 	['en', 'Made by yesid.dev', 'yesid.dev (opens in a new tab)'],
@@ -8,8 +9,7 @@ const LINES = [
 
 for (const [lang, words, name] of LINES) {
 	test(`${lang}: the credit sits under the product's name and fits from 320 to 1920px @theme`, async ({ page }) => {
-		await page.goto(`/made-by/${lang}`);
-		await expect(page.locator('html')).toHaveAttribute('data-gallery-ready', 'true');
+		await openRoute(page, `/made-by/${lang}`);
 		await page.evaluate(() => document.fonts.ready);
 		const footer = page.getByRole('contentinfo');
 		const line = footer.locator('[data-slot="made-by"]');
@@ -37,7 +37,7 @@ for (const [lang, words, name] of LINES) {
 }
 
 test('the credit link shows its focus ring from the keyboard', async ({ page }) => {
-	await page.goto('/made-by/en');
+	await openRoute(page, '/made-by/en');
 	const footer = page.getByRole('contentinfo');
 	await footer.getByRole('link', { name: 'Product', exact: true }).focus();
 	await page.keyboard.press('Tab');
