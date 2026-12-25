@@ -298,16 +298,16 @@ test('a Sheet slides in and out without animating a filter', async ({ page }) =>
 		const find = (rules: CSSRuleList): CSSKeyframesRule[] => [...rules].flatMap(rule =>
 			rule instanceof CSSKeyframesRule ? [rule] : rule instanceof CSSGroupingRule ? find(rule.cssRules) : [],
 		);
-		return [...document.styleSheets]
-			.flatMap(styles => find(styles.cssRules))
-			.filter(({ name }) => name === 'enter' || name === 'exit')
-			.map(({ name, cssRules }) => ({
-				name,
-				filter: [...cssRules].some(frame => frame instanceof CSSKeyframeRule && frame.style.filter !== ''),
-			}));
+		const rules = [...document.styleSheets].flatMap(styles => find(styles.cssRules)).reverse();
+		// A build can keep several rules of one name. The last one wins.
+		return ['enter', 'exit'].map(name => {
+			const last = rules.find(rule => rule.name === name);
+			if (!last) return `${name} is missing`;
+			const filter = [...last.cssRules].some(frame => frame instanceof CSSKeyframeRule && frame.style.filter !== '');
+			return `${name} ${filter ? 'animates' : 'has no'} filter`;
+		});
 	});
-	expect(keyframes.map(({ name }) => name)).toEqual(expect.arrayContaining(['enter', 'exit']));
-	expect(keyframes.filter(({ filter }) => filter)).toEqual([]);
+	expect(keyframes).toEqual(['enter has no filter', 'exit has no filter']);
 });
 
 test.describe('server layout', () => {
