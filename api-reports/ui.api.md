@@ -633,6 +633,8 @@ declare namespace Brand {
         FilterSummary,
         filterCountText,
         FilterSummaryProps,
+        MadeBy,
+        MadeByProps,
         MetricDisplay,
         MetricDisplayProps,
         ProductBrand,
@@ -2339,6 +2341,17 @@ interface LocaleContext<Locale extends string> {
 
 // @public
 type LocaleFree = string | number | boolean | null | LocaleFree[];
+
+// @public
+const MadeBy: Component<MadeByProps, {}, "">;
+
+// @public (undocumented)
+type MadeBy = ReturnType<typeof MadeBy>;
+
+// @public (undocumented)
+interface MadeByProps extends Omit<HTMLAttributes<HTMLParagraphElement>, 'children'> {
+    locale: 'en' | 'fr';
+}
 
 // @public (undocumented)
 const Masthead: Component<MastheadProps, {}, "">;

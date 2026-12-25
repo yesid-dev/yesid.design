@@ -33,6 +33,7 @@ export const GALLERY_COVERAGE = {
 		'FilterSummary',
 		'HeadingPermalink',
 		'LanguageToggle',
+		'MadeBy',
 		'MetricDisplay',
 		'ProductBrand',
 		'RailTitle',

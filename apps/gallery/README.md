@@ -40,7 +40,7 @@ Key route families rendered and verified by `tests/browser/*.spec.ts`:
 - `/`: full catalogue of tokens, primitives, brand components and motion actions.
 - Shell and navigation: `/site-header`, `/site-header-compact`, `/site-header-pill/[lang]`,
   `/site-header-wide/[lang]`, `/site-header-mixed`, `/product-brand/[lang]`,
-  `/announcement-banner`, `/footer-first-paint`.
+  `/made-by/[lang]`, `/announcement-banner`, `/footer-first-paint`.
 - Frames and reading: `/detail-frame`, `/article-header`, `/article-body`, `/listing-frame`,
   `/listing-rail`, `/reading-frame/[lang]`, `/reading-frame-fill`, `/reading-surfaces`,
   `/reading-record`, `/registers`, `/text-links`, `/labelled-field`, `/chrome-clearance`,
