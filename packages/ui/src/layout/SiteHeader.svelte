@@ -112,6 +112,7 @@
 	import ThemeToggle from '../brand/ThemeToggle.svelte';
 	import Wordmark from '../brand/Wordmark.svelte';
 	import { observeSize } from '@yesid/motion/utils/scroll';
+	import ParsedEnd from '../internal/ParsedEnd.svelte';
 	import { followPageScroll, orderNetwork } from './header-network.js';
 	import { linksFit } from './links-fit.js';
 	import SiteHeaderMenu from './SiteHeaderMenu.svelte';
@@ -185,6 +186,7 @@
 				data-priority3-from={linkTiers?.priority3}
 				data-row-from={rowFrom || undefined}
 				aria-label={labels.nav}
+				data-until-parsed="self"
 				class="nav-pill pointer-events-auto flex items-center"
 				class:nav-pill-compact={active}
 				class:nav-pill-network={!!network}
@@ -253,7 +255,8 @@
 						{@render network()}
 					</div>
 				{/if}
-				<span class="nav-pill-end" hidden></span>
+				<!-- The pill is centred, so each control that arrives later would widen it from both sides. -->
+				<ParsedEnd />
 			</nav>
 		</header>
 	{/snippet}
@@ -332,10 +335,6 @@
 	.nav-pill:not(:has(.menu-toggle)):has(:global([data-slot='language-toggle'])) {
 		padding-inline-end: max(0px, calc(var(--nav-pad-x) - var(--lang-toggle-padding-inline) - 2px));
 	}
-	/* The parser can stop inside the pill while the HTML streams. The pill is centred, so each
-	   control that arrives later would widen it from both sides. Keep it invisible until its last
-	   element is parsed. */
-	.nav-pill:not(:has(> .nav-pill-end)) { visibility: hidden; }
 	/* Layout transitions serve the menu's fold, which needs the app script. Before hydration they
 	   would animate the pill whenever its styles apply late, moving the toggles. */
 	.nav-pill.nav-hydrated {

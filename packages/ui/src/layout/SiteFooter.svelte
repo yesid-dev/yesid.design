@@ -51,6 +51,7 @@
 
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import ParsedEnd from '../internal/ParsedEnd.svelte';
 	import { FooterGroup, FooterLink } from '../primitives/footer/index.js';
 	import { Separator } from '../primitives/separator/index.js';
 	import { FOOTER_BALANCE_READY, observeFooterBalance } from './footer-balance.js';
@@ -97,6 +98,7 @@
 	data-testid="footer"
 	data-slot="footer"
 	data-balanced-blocks={balancedBlocks}
+	data-until-parsed="self"
 	class="relative z-[var(--z-content)] bg-[var(--muted)]"
 	style="--footer-groups: {groups.length};"
 >
@@ -141,17 +143,15 @@
 			{@render statusStart()}
 		</div>
 	{/if}
-	<span class="footer-end" hidden></span>
+	<!-- Each block that arrives later narrows the growing brand block on desktop and moves the groups
+	     beside it. -->
+	<ParsedEnd />
 </footer>
 
 <style>
 	footer {
 		padding-bottom: env(safe-area-inset-bottom, 0px);
 	}
-	/* The parser can stop inside the footer while the HTML streams. Each block that arrives later
-	   narrows the growing brand block on desktop and moves the groups beside it. Keep the footer
-	   invisible until its last element is parsed. */
-	footer:not(:has(> .footer-end)) { visibility: hidden; }
 
 	.footer-columns {
 		grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
