@@ -13,6 +13,11 @@
 		ariaLabel?: string;
 		/** Opens in a new tab with `rel="noopener noreferrer"`. */
 		external?: boolean;
+		/**
+		 * Lets an external link tell its destination which site the visit came from: `rel` drops
+		 * `noreferrer` and keeps `noopener`. Use it only for links to your own sites. Defaults to false.
+		 */
+		sendReferrer?: boolean;
 		/** Adds `rel="me"`: the page links to its owner's own profile. */
 		me?: boolean;
 	}
@@ -117,7 +122,7 @@
 							<FooterLink
 								href={link.href}
 								target="_blank"
-								rel={link.me ? 'me noopener noreferrer' : 'noopener noreferrer'}
+								rel={`${link.me ? 'me ' : ''}noopener${link.sendReferrer ? '' : ' noreferrer'}`}
 								aria-label={link.ariaLabel}>{link.label}</FooterLink
 							>
 						{:else}

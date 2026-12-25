@@ -10,6 +10,11 @@
 		text?: string;
 		/** Opens in a new tab with `rel="noopener noreferrer"`. */
 		external?: boolean;
+		/**
+		 * Lets an external link tell its destination which site the visit came from: `rel` drops
+		 * `noreferrer` and keeps `noopener`. Use it only for links to your own sites. Defaults to false.
+		 */
+		sendReferrer?: boolean;
 		/** `false` drops the hover effects. */
 		animate?: boolean;
 		autoPlay?: boolean;
@@ -24,6 +29,7 @@
 		href,
 		text = 'yesid',
 		external = false,
+		sendReferrer = false,
 		animate = true,
 		autoPlay = false,
 		class: className,
@@ -42,7 +48,7 @@
 <a
 	{href}
 	target={external ? '_blank' : undefined}
-	rel={external ? 'noopener noreferrer' : undefined}
+	rel={external ? (sendReferrer ? 'noopener' : 'noopener noreferrer') : undefined}
 	class={cn('wordmark inline-flex items-center font-heading font-bold text-foreground', className)}
 	data-slot="wordmark"
 	use:hover

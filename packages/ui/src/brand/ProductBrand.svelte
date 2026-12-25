@@ -16,6 +16,8 @@
 		houseHref: string;
 		/** Opens the house link in a new tab with `rel="noopener noreferrer"`. Defaults to false. */
 		houseExternal?: boolean;
+		/** Lets an external house link tell the house site where the visit came from. Defaults to false. */
+		houseSendReferrer?: boolean;
 		/** The house link's accessible name, for example one that says it opens a new tab. */
 		houseLabel?: string;
 		/** Inline styles for the house link, for example an independent rem font size. */
@@ -38,6 +40,7 @@
 		href,
 		houseHref,
 		houseExternal = false,
+		houseSendReferrer = false,
 		houseLabel,
 		houseStyle,
 		productStyle,
@@ -52,6 +55,7 @@
 	<Wordmark
 		href={houseHref}
 		external={houseExternal}
+		sendReferrer={houseSendReferrer}
 		animate={false}
 		aria-label={houseLabel}
 		style={houseStyle}

@@ -42,6 +42,11 @@
 		current?: boolean;
 		/** Opens in a new tab with `rel="noopener noreferrer"`. */
 		external?: boolean;
+		/**
+		 * Lets an external link tell its destination which site the visit came from: `rel` drops
+		 * `noreferrer` and keeps `noopener`. Use it only for links to your own sites. Defaults to false.
+		 */
+		sendReferrer?: boolean;
 		ariaLabel?: string;
 		/** A Lucide-style icon component, lit on the current page; without one the item shows a stop. */
 		icon?: Component<{ class?: string }>;

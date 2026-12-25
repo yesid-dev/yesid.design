@@ -2794,6 +2794,7 @@ interface ProductBrandProps extends Omit<HTMLAttributes<HTMLSpanElement>, 'child
     houseExternal?: boolean;
     houseHref: string;
     houseLabel?: string;
+    houseSendReferrer?: boolean;
     houseStyle?: string;
     href: string;
     product: string;
@@ -3807,6 +3808,7 @@ interface SiteFooterLink {
     // (undocumented)
     label: string;
     me?: boolean;
+    sendReferrer?: boolean;
 }
 
 // @public (undocumented)
@@ -3882,6 +3884,7 @@ interface SiteHeaderMenuItem {
     iconSrc?: string;
     // (undocumented)
     label: string;
+    sendReferrer?: boolean;
     // (undocumented)
     subtitle?: string;
 }
@@ -4549,6 +4552,7 @@ interface WordmarkProps extends Omit<HTMLAnchorAttributes, 'children'> {
     external?: boolean;
     // (undocumented)
     href: string;
+    sendReferrer?: boolean;
     // (undocumented)
     text?: string;
 }
