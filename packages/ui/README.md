@@ -170,7 +170,8 @@ Import brand components directly from `@yesid/ui/brand`.
 
 ### Tactile action bar (`ActionBar`, `ActionButton`, `CopyButton`)
 
-`ActionBar` renders a named `role="group"` (`layout="wrap"` or `"even-mobile"`). `ActionButton`
+`ActionBar` renders a named `role="group"` (`layout="wrap"` or `"even-mobile"`). While the HTML
+streams it stays invisible until all of it is parsed, for 3 seconds at most. `ActionButton`
 renders a 44px button or anchor with card bevel, tactile lift/press, no hover halo, and
 `tone="default" | "confirmed" | "accent"`. `CopyButton` composes `ActionButton` with zero-width-jump
 copied confirmation, polite `role="status"` announcement, auto-reset (`resetMs`, default `2000`),
@@ -306,6 +307,8 @@ Automatically suppresses duplicate kit edge rules (`data-edge-rule`) inside regi
   `left`/`rail`, `summary`, `children`, `right`, `after`, `measure="story"`, `rule`, `toc` with
   `useSectionJump`). `ArticleHeader` supports `presentation="expressive" | "reading"`, compact
   header spacing, whole-word `highlight` via `Intl.Segmenter`, and built-in hand-drawn bottom edge.
+  While the HTML streams, its title paints at once and its decoration, category, meta, actions and
+  controls appear together once the header is parsed, or after 3 seconds.
 - **`ReadingFrame` (Experimental)**: calm 65-70ch (`--reading-measure`) prose frame for legal and
   long reading pages with validated ISO `updated`, ASCII-slug `sections` + `contentsLabel`, and
   `contentsRule="line" | "hand-drawn"`.

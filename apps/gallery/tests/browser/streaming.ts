@@ -7,9 +7,15 @@ export const PAUSE_MS = 1_500;
 
 /**
  * Serve the Gallery from another port, sending `documentPath` in two writes with a pause at the
- * offset `splitAt` returns, as a slow network or a busy server would.
+ * offset `splitAt` returns, as a slow network or a busy server would. With `cut`, the rest never
+ * arrives: the connection drops there.
  */
-export async function streamingProxy(origin: string, documentPath: string, splitAt: (html: string) => number) {
+export async function streamingProxy(
+	origin: string,
+	documentPath: string,
+	splitAt: (html: string) => number,
+	{ cut = false } = {},
+) {
 	const server = createServer(async (request, response) => {
 		// Only the path and query come from the request; the upstream origin stays fixed, so a
 		// request target such as //other.host/ or an absolute URL cannot redirect the fetch.
@@ -30,7 +36,8 @@ export async function streamingProxy(origin: string, documentPath: string, split
 		response.writeHead(200, { 'content-type': type, 'cache-control': 'no-store' });
 		response.write(html.slice(0, split));
 		await new Promise((resolve) => setTimeout(resolve, PAUSE_MS));
-		response.end(html.slice(split));
+		if (cut) response.destroy();
+		else response.end(html.slice(split));
 	});
 	await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
 	const { port } = server.address() as AddressInfo;
@@ -107,4 +114,62 @@ export function expectSteadyWhileStreaming(result: Settled, name: string): void 
 	const moved = result.frames.filter((frame) => frame.visible && !(near(frame.x, result.settled.x)
 		&& near(frame.y, result.settled.y) && near(frame.width, result.settled.width) && near(frame.height, result.settled.height)));
 	expect(moved, `a visible ${name} always has its settled box ${JSON.stringify(result.settled)}`).toEqual([]);
+}
+
+/** The offsets where `html` has an element, an svg or text of its own between `from` and `to`. */
+function partsBetween(html: string, from: number, to: number): number[] {
+	const parts = /<!--[\s\S]*?-->|<svg\b[\s\S]*?<\/svg>|<[^>]*>|[^<]+/g;
+	return [...html.slice(from, to).matchAll(parts)]
+		.filter(([part]) => part.trim() && !/^<[!/]/.test(part))
+		.map(({ index }) => from + index);
+}
+
+/**
+ * Load `path` with the parser stopped before every part of the first element that has `start` in its
+ * tag, up to its last child, which has `end` in its tag. `check` runs at each stop, once the page is
+ * painted as it stands there. CSS animations stand still, so a time limit in the styles never ends on
+ * a slow machine. Resolves with the number of stops.
+ */
+export async function stopParserInside(
+	page: Page,
+	{ path, start, end }: { path: string; start: string; end: string },
+	check: (stop: number) => Promise<void>,
+): Promise<number> {
+	const gates: { opened: Promise<void>; open: () => void }[] = [];
+	const source = (stop: number) => `/__parser-stop/${stop}`;
+	await page.route('**/__parser-stop/*', async (route) => {
+		await gates[Number(route.request().url().split('/').pop())]!.opened;
+		await route.fulfill({ contentType: 'text/javascript', body: 'document.currentScript.remove();' });
+	});
+	await page.route((url) => url.pathname === path, async (route) => {
+		const response = await route.fetch();
+		const html = await response.text();
+		const from = html.indexOf('>', html.indexOf(start)) + 1;
+		const to = html.lastIndexOf('<', html.indexOf(end, from));
+		if (from <= 0 || to < from) throw new Error(`${path} has no element from ${start} to ${end}`);
+		let body = html.slice(0, from);
+		let done = from;
+		for (const offset of partsBetween(html, from, to)) {
+			body += `${html.slice(done, offset)}<script src="${source(gates.length)}"></script>`;
+			done = offset;
+			let open!: () => void;
+			gates.push({ opened: new Promise<void>((resolve) => (open = resolve)), open });
+		}
+		await route.fulfill({ response, body: body + html.slice(done) });
+	});
+	try {
+		await page.goto(path, { waitUntil: 'commit' });
+		for (let stop = 0; stop === 0 || stop < gates.length; stop++) {
+			await expect(page.locator(`script[src="${source(stop)}"]`)).toBeAttached();
+			await page.evaluate(async () => {
+				for (const animation of document.getAnimations()) animation.pause();
+				await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+			});
+			await check(stop);
+			gates[stop]!.open();
+		}
+	} finally {
+		for (const { open } of gates) open();
+	}
+	return gates.length;
 }

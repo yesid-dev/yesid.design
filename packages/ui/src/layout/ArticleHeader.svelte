@@ -229,6 +229,7 @@
 			{/if}
 		</div>
 	</section>
+	<span class="article-header-end" hidden></span>
 </div>
 <DrawnPageBoundary {inkIndex} continuous={registry?.stroke() === 'continuous'} slot="article-header-boundary" />
 
@@ -247,6 +248,21 @@
 		clip-path: inset(0);
 		background: var(--manifesto);
 		cursor: crosshair;
+	}
+
+	/* The parser can stop inside the header while the HTML streams. The decoration follows the
+	   header's growing height and the centred rows widen from both sides, so each element that
+	   arrives later would move them. The back link, title and subtitle paint at once; the rest stays
+	   invisible until the header's last element is parsed, but for 3s at most: a response cut inside
+	   the header still shows what arrived. */
+	@media screen {
+		.article-header:not(:has(> .article-header-end)) :is(.header__decoration-layer, .header__cat-line, .header__meta, .header__acts) {
+			animation: article-header-hold 3s step-end;
+		}
+	}
+
+	@keyframes article-header-hold {
+		from { visibility: hidden; }
 	}
 
 	.header-section {

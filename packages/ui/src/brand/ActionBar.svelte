@@ -37,6 +37,7 @@
 	class={cn('action-bar', layout === 'even-mobile' && 'action-bar--even-mobile', className)}
 >
 	{@render children()}
+	<span class="action-bar-end" hidden></span>
 </div>
 
 <style>
@@ -47,6 +48,16 @@
 		gap: 0.5rem;
 		min-inline-size: 0;
 		max-inline-size: 100%;
+	}
+	/* The parser can stop inside the bar while the HTML streams. A button alone in its row fills it,
+	   and an icon without its label sits in the button's centre, so what arrives later would move
+	   them. Keep the bar invisible until its last element is parsed, but for 3s at most: a response
+	   cut inside the bar still shows its buttons. */
+	@media screen {
+		.action-bar:not(:has(> .action-bar-end)) { animation: action-bar-hold 3s step-end; }
+	}
+	@keyframes action-bar-hold {
+		from { visibility: hidden; }
 	}
 	@media (width < 40rem) {
 		.action-bar--even-mobile > :global(*) {
