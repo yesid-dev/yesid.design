@@ -20,6 +20,7 @@
 
 <script lang="ts">
 	import { cn } from '../cn/index.js';
+	import ParsedEnd from '../internal/ParsedEnd.svelte';
 
 	let {
 		label,
@@ -34,9 +35,12 @@
 	aria-label={label}
 	data-slot="action-bar"
 	data-layout={layout}
+	data-until-parsed="self"
 	class={cn('action-bar', layout === 'even-mobile' && 'action-bar--even-mobile', className)}
 >
 	{@render children()}
+	<!-- A button alone in its row fills it, and an icon without its label sits in the button's centre. -->
+	<ParsedEnd />
 </div>
 
 <style>

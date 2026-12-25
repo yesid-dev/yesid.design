@@ -49,4 +49,4 @@ Key route families rendered and verified by `tests/browser/*.spec.ts`:
 - Data, charts and controls: `/app-frame`, `/data-page`, `/data-table-fonts`, `/density`,
   `/record-parts`, `/d1-record`, `/chart-parts`, `/day-strip-tiles`, `/live-controls`,
   `/loading-states`, `/phone-rows-and-scroll-edges`, `/combobox`, `/filter-group`, `/sections`,
-  `/sheet`, `/station-tabs`, `/button-focus`, `/construction-ground/[lang]`.
+  `/sheet`, `/station-tabs`, `/button-focus`, `/action-bar`, `/construction-ground/[lang]`.

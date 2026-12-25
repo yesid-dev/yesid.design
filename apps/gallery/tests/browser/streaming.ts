@@ -6,10 +6,24 @@ import { expect, type Page } from '@playwright/test';
 export const PAUSE_MS = 1_500;
 
 /**
- * Serve the Gallery from another port, sending `documentPath` in two writes with a pause at the
- * offset `splitAt` returns, as a slow network or a busy server would.
+ * Start every CSS animation paused, at its first moment. `ParsedEnd` stops holding a component back
+ * after 3s; a slow machine must not reach that limit, so a test moves the animation by hand.
  */
-export async function streamingProxy(origin: string, documentPath: string, splitAt: (html: string) => number) {
+function withStillAnimations(html: string): string {
+	return html.replace('</head>', '<style>* { animation-play-state: paused !important; }</style></head>');
+}
+
+/**
+ * Serve the Gallery from another port, sending `documentPath` in two writes with a pause at the
+ * offset `splitAt` returns, as a slow network or a busy server would. With `cut`, the rest never
+ * arrives: the connection drops there.
+ */
+export async function streamingProxy(
+	origin: string,
+	documentPath: string,
+	splitAt: (html: string) => number,
+	{ cut = false } = {},
+) {
 	const server = createServer(async (request, response) => {
 		// Only the path and query come from the request; the upstream origin stays fixed, so a
 		// request target such as //other.host/ or an absolute URL cannot redirect the fetch.
@@ -24,13 +38,14 @@ export async function streamingProxy(origin: string, documentPath: string, split
 			response.end(Buffer.from(await upstream.arrayBuffer()));
 			return;
 		}
-		const html = await upstream.text();
+		const html = withStillAnimations(await upstream.text());
 		const split = splitAt(html);
 		if (split <= 0 || split >= html.length) throw new Error(`${documentPath} has no split point`);
 		response.writeHead(200, { 'content-type': type, 'cache-control': 'no-store' });
 		response.write(html.slice(0, split));
 		await new Promise((resolve) => setTimeout(resolve, PAUSE_MS));
-		response.end(html.slice(split));
+		if (cut) response.destroy();
+		else response.end(html.slice(split));
 	});
 	await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
 	const { port } = server.address() as AddressInfo;
@@ -107,4 +122,58 @@ export function expectSteadyWhileStreaming(result: Settled, name: string): void 
 	const moved = result.frames.filter((frame) => frame.visible && !(near(frame.x, result.settled.x)
 		&& near(frame.y, result.settled.y) && near(frame.width, result.settled.width) && near(frame.height, result.settled.height)));
 	expect(moved, `a visible ${name} always has its settled box ${JSON.stringify(result.settled)}`).toEqual([]);
+}
+
+/** The offsets where `html` has an element, an svg or text of its own between `from` and `to`. */
+function partsBetween(html: string, from: number, to: number): number[] {
+	const parts = /<!--[\s\S]*?-->|<svg\b[\s\S]*?<\/svg>|<[^>]*>|[^<]+/g;
+	return [...html.slice(from, to).matchAll(parts)]
+		.filter(([part]) => part.trim() && !/^<[!/]/.test(part))
+		.map(({ index }) => from + index);
+}
+
+/**
+ * Load `path` with the parser stopped before every part of the element that has `start` in its tag, up
+ * to its `ParsedEnd`. `check` runs at each stop, once the page is painted as it stands there. Resolves
+ * with the number of stops.
+ */
+export async function stopParserInside(
+	page: Page,
+	{ path, start }: { path: string; start: string },
+	check: (stop: number) => Promise<void>,
+): Promise<number> {
+	const gates: { opened: Promise<void>; open: () => void }[] = [];
+	const source = (stop: number) => `/__parser-stop/${stop}`;
+	await page.route('**/__parser-stop/*', async (route) => {
+		await gates[Number(route.request().url().split('/').pop())]!.opened;
+		await route.fulfill({ contentType: 'text/javascript', body: 'document.currentScript.remove();' });
+	});
+	await page.route((url) => url.pathname === path, async (route) => {
+		const response = await route.fetch();
+		const html = withStillAnimations(await response.text());
+		const from = html.indexOf('>', html.indexOf(start)) + 1;
+		const to = html.lastIndexOf('<', html.indexOf('data-parsed-end', from));
+		if (from <= 0 || to < from) throw new Error(`${path} has no ${start} that ends with ParsedEnd`);
+		let body = html.slice(0, from);
+		let done = from;
+		for (const offset of partsBetween(html, from, to)) {
+			body += `${html.slice(done, offset)}<script src="${source(gates.length)}"></script>`;
+			done = offset;
+			let open!: () => void;
+			gates.push({ opened: new Promise<void>((resolve) => (open = resolve)), open });
+		}
+		await route.fulfill({ response, body: body + html.slice(done) });
+	});
+	try {
+		await page.goto(path, { waitUntil: 'commit' });
+		for (let stop = 0; stop === 0 || stop < gates.length; stop++) {
+			await expect(page.locator(`script[src="${source(stop)}"]`)).toBeAttached();
+			await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+			await check(stop);
+			gates[stop]!.open();
+		}
+	} finally {
+		for (const { open } of gates) open();
+	}
+	return gates.length;
 }

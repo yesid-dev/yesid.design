@@ -318,6 +318,13 @@ Automatically suppresses duplicate kit edge rules (`data-edge-rule`) inside regi
 `DateRangePicker`, `NetworkPicker`, `Surface`, `Masthead` (optional `kicker`, `dot`, `tape`),
 `ControlsRail`, `DashboardGrid`, and `SurfaceRail`.
 
+### While the HTML streams
+
+`SiteHeader`'s pill, `SiteFooter`, what follows `AppFrame`'s main area, and `ActionBar` stay
+invisible until the browser has parsed all of them, so nothing in them moves as the rest arrives.
+`ArticleHeader` paints its back link, title and subtitle at once and holds only its other parts.
+None of them waits longer than 3 seconds, so a response cut inside one still shows what arrived.
+
 ## Table, Feedback, Chart, Dashboard, and Reporting
 
 - **`@yesid/ui/table`**: `DataTable` (required `caption`, `align`, `numeric`, `font: 'mono' | 'body'`,

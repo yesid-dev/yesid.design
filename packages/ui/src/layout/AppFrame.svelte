@@ -25,6 +25,7 @@
 <script lang="ts">
 	import { setContext } from 'svelte';
 	import { observeSize } from '@yesid/motion/utils/scroll';
+	import ParsedEnd from '../internal/ParsedEnd.svelte';
 	import SurfaceRail from './SurfaceRail.svelte';
 	import { FRAME_RAIL_MIN_REM, frameRailLayout } from './frame-rail-layout.js';
 
@@ -118,6 +119,7 @@
 	class="app-frame"
 	class:full-viewport={fullViewport}
 	data-slot="app-frame"
+	data-until-parsed="rest"
 	data-rail-layout={pairedRails === undefined ? undefined : pairedRails ? 'paired' : 'compact'}
 	style:--app-frame-header-height={headerHeight === undefined ? undefined : `${headerHeight}px`}
 	style:--app-frame-chrome-height={chromeHeight === undefined ? undefined : `${chromeHeight}px`}
@@ -131,6 +133,7 @@
 	</div>
 	<div
 		bind:this={frameBody}
+		data-until-parsed-part
 		class="app-frame-body"
 		class:with-evidence={!!evidence}
 		class:with-controls-rail={!!controlsRail}
@@ -146,7 +149,9 @@
 		{#if evidence}<SurfaceRail {...evidence} class="app-frame-evidence" />{/if}
 	</div>
 	{@render footer?.()}
-	<span class="app-frame-end" hidden></span>
+	<!-- On a short page main fills the viewport, so a partial footer would paint at the bottom and grow
+	     upward as the rest arrives. -->
+	<ParsedEnd />
 </div>
 
 <style>
@@ -195,10 +200,6 @@
 	   viewport the same way and lets the lock reach it. */
 	:global(html:has([data-slot='app-frame'])) { overflow-x: visible; }
 	:global(body:has([data-slot='app-frame'])) { overflow-x: clip; }
-	/* The parser can stop inside the footer while the HTML streams. On a short page main fills
-	   the viewport, so the partial footer would paint at the bottom and grow upward as the rest
-	   arrives. Keep what follows the body invisible until the frame's last element is parsed. */
-	.app-frame:not(:has(> .app-frame-end)) > .app-frame-body ~ :global(*) { visibility: hidden; }
 	.app-frame-chrome {
 		position: sticky;
 		inset-block-start: 0;

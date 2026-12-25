@@ -65,6 +65,7 @@
 	import { boop } from '@yesid/motion/actions';
 	import { findHighlight } from './article-highlight.js';
 	import CornerMarks from '../brand/CornerMarks.svelte';
+	import ParsedEnd from '../internal/ParsedEnd.svelte';
 	import DrawnPageBoundary from './DrawnPageBoundary.svelte';
 	import { pageSectionsRegistry, registerPageSection, type PageSectionPosition } from './page-sections.js';
 	import { inheritProductFamily } from './product-family.js';
@@ -128,6 +129,7 @@
 	style="--article-accent: {accent};"
 	data-slot="article-header"
 	data-presentation={resolvedPresentation}
+	data-until-parsed="parts"
 	data-testid={testId}
 >
 	{#if !reading}
@@ -137,7 +139,7 @@
 
 	<section class="header-section">
 		{#if !reading}
-			<div class="header__decoration-layer" aria-hidden="true">
+			<div class="header__decoration-layer" data-until-parsed-part aria-hidden="true">
 				<CornerMarks size="md" opacity={0.12} />
 
 				<div class="header__chevrons">
@@ -169,7 +171,7 @@
 			{/if}
 
 			{#if category && !reading}
-				<div class="header__cat-line">{category}</div>
+				<div class="header__cat-line" data-until-parsed-part>{category}</div>
 			{/if}
 
 			<h1 class="header__title" id={titleId}>
@@ -184,7 +186,7 @@
 			{/if}
 
 			{#if metaEntries.length > 0 || metaPending}
-				<div class="header__meta" data-pending={metaPending}>
+				<div class="header__meta" data-until-parsed-part data-pending={metaPending}>
 					{#each metaEntries as entry, i (i)}
 						<span class="header__meta-item" class:header__meta-item--category={reading && category && i === 0}>
 							{#if i > 0}<span class="header__meta-sep" aria-hidden="true"></span>{/if}
@@ -213,7 +215,7 @@
 			{/if}
 
 			{#if actions || controls}
-				<div class="header__acts" data-slot="article-header-acts">
+				<div class="header__acts" data-until-parsed-part data-slot="article-header-acts">
 					{#if actions}
 						<div class="header__actions" data-slot="article-header-actions">
 							{@render actions()}
@@ -229,6 +231,9 @@
 			{/if}
 		</div>
 	</section>
+	<!-- The decoration follows the growing height and the centred rows widen from both sides. The back
+	     link, title and subtitle never wait, so the first paint is not delayed. -->
+	<ParsedEnd />
 </div>
 <DrawnPageBoundary {inkIndex} continuous={registry?.stroke() === 'continuous'} slot="article-header-boundary" />
 
