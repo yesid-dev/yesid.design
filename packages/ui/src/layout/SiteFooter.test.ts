@@ -184,6 +184,22 @@ describe('links', () => {
 		expect(footer().getByRole('link', { name: 'Profile' }).getAttribute('rel')).toBe('me noopener noreferrer');
 	});
 
+	it('lets an external link that asks for it send the referrer, and keeps the other protections', () => {
+		const own = footer({
+			groups: [{
+				label: 'Own',
+				links: [
+					{ href: 'https://example.com/house', label: 'House', external: true, sendReferrer: true },
+					{ href: 'https://example.com/me', label: 'Me', external: true, me: true, sendReferrer: true },
+				],
+			}],
+		});
+		const house = own.getByRole('link', { name: 'House' });
+		expect(house.getAttribute('target')).toBe('_blank');
+		expect(house.getAttribute('rel')).toBe('noopener');
+		expect(own.getByRole('link', { name: 'Me' }).getAttribute('rel')).toBe('me noopener');
+	});
+
 	it('leaves internal links in the same tab without an aria-label', () => {
 		const link = footer().getByRole('link', { name: 'Contact' });
 		expect(link.getAttribute('target')).toBeNull();

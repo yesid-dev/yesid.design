@@ -63,4 +63,14 @@ describe('ProductBrand', () => {
 		expect(root.dataset.slot).toBe('product-brand');
 		expect([...root.classList]).toEqual(expect.arrayContaining(['product-brand', 'text-2xl']));
 	});
+
+	it('lets the house site see the source only when an external house link asks for it', () => {
+		const props = { product: 'Transit', href: '/', houseHref: 'https://yesid.dev', houseLabel: 'House', houseSendReferrer: true };
+		const external = render(ProductBrand, { props: { ...props, houseExternal: true } }).getByRole('link', { name: 'House' });
+		expect(external.getAttribute('target')).toBe('_blank');
+		expect(external.getAttribute('rel')).toBe('noopener');
+		cleanup();
+		const internal = render(ProductBrand, { props }).getByRole('link', { name: 'House' });
+		expect(internal.hasAttribute('rel')).toBe(false);
+	});
 });

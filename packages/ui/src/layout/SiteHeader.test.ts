@@ -60,6 +60,20 @@ describe('SiteHeader', () => {
 		expect(within(nav.getByRole('list', { name: 'Explore routes' })).getAllByRole('link').map(node => node.textContent?.trim())).toEqual(['One', 'Two']);
 		expect(nav.getAllByRole('link').map(node => node.getAttribute('href'))).toEqual(['/one', '/two', '/three']);
 	});
+	it('sends the referrer only from the external menu items that ask for it', async () => {
+		const view = setup({ menuItems: [
+			{ href: '/a', label: 'A', sendReferrer: true },
+			{ href: 'https://example.com', label: 'Out', external: true },
+			{ href: 'https://example.org', label: 'House', external: true, sendReferrer: true },
+		] });
+		await view.open();
+		const items = within(view.menu()!).getAllByRole('link');
+		expect(items.map((item) => [item.getAttribute('target'), item.getAttribute('rel')])).toEqual([
+			[null, null],
+			['_blank', 'noopener noreferrer'],
+			['_blank', 'noopener'],
+		]);
+	});
 	it('keeps flat menus flat and pairs each group heading with its own list in one cell', async () => {
 		const flat = setup();
 		await flat.open();

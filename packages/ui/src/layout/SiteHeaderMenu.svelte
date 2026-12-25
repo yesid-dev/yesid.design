@@ -261,7 +261,7 @@
 				<a
 					href={item.href}
 					target={item.external ? '_blank' : undefined}
-					rel={item.external ? 'noopener noreferrer' : undefined}
+					rel={item.external ? (item.sendReferrer ? 'noopener' : 'noopener noreferrer') : undefined}
 					aria-label={item.ariaLabel}
 					aria-current={item.current ? 'page' : undefined}
 				>{item.label}</a>
@@ -274,7 +274,7 @@
 	<a
 		href={item.href}
 		target={item.external ? '_blank' : undefined}
-		rel={item.external ? 'noopener noreferrer' : undefined}
+		rel={item.external ? (item.sendReferrer ? 'noopener' : 'noopener noreferrer') : undefined}
 		aria-label={item.ariaLabel}
 		class="menu-item"
 		class:menu-item-active={item.current}
