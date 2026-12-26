@@ -1,65 +1,32 @@
 # Changelog
 
-## 0.76.0
+## 0.77.0-rc.1
 
-<!-- release-fragment: candidate-fixes -->
-- `@yesid/ui` (patch): Fix two defects found while rehearsing v0.76.0-rc.1.
-
-  - Closing a pinned `ChartDetails` reading with Escape returns focus to the chart without opening the reading again as a tooltip, so the next Escape closes the enclosing `Sheet`.
-  - The package type-checks in a project that also loads service-worker types.
-
-  Migration: a site with a Content Security Policy that hardcodes the theme boot hash needs the new value from `@yesid/ui/boot.json`. Nothing else changes.
-
-## 0.76.0-rc.1
-
-<!-- release-fragment: bottom-dock -->
-- `@yesid/ui` (patch): `@yesid/ui/base.css` owns the bottom dock: the stack of floating `SurfaceRail` and `TocPill` pills below the desktop layout.
-
-  - A page with two rails and a contents pill shows three separate pills, and focus and fragment jumps leave room for the pills that are really there, including one that mounts later.
-  - Pills keep their gap at large text sizes. `--floating-pill-clearance` and `--floating-pill-stack-clearance` grow with the text size to match; at the default size they are still 80px and 132px plus the safe area.
-  - `--surface-rail-stack-offset` lifts a rail above a page's own bottom bar, with or without a pill, in addition to the dock's stacking.
-
-  Migration: no required changes. `TocPill` and `SurfaceRail` need `@yesid/ui/base.css` to stack; without it each sits alone at the bottom.
-
-<!-- release-fragment: floating-surface-lifecycle -->
-- `@yesid/ui` (patch): Unify floating surface portaling, placement, and dismissal across `ChartTooltip`, `ChartDetails`, `AbsentValue`, and `RefreshButton`:
-
-  - Notes (`AbsentValue`) and chart readings (`ChartTooltip` and pinned `ChartDetails`) render inside an enclosing dialog (`[role="dialog"]` or `[role="alertdialog"]`) instead of `document.body`, and stay within its bounds and stacking context.
-  - Pressing an open `AbsentValue` note keeps its enclosing `Sheet` open.
-  - `Escape` closes only the topmost open surface across floating notes, chart hover tooltips, pinned chart breakdowns, refresh status bubbles, and bits-ui layers (`Sheet`, `Combobox`, `Popover`, `Tooltip`), without closing an enclosing dialog.
-  - Hover chart tooltips also dismiss on outside pointer press and viewport resize, and notes ignore scroll inside themselves.
-
-  Migration: No required changes, unless a test or style expects these floating surfaces to be direct children of `document.body` even when opened inside a dialog.
-
-<!-- release-fragment: reviewed-defects -->
-- `@yesid/ui` (patch), `@yesid/auth` (patch): Fix five defects.
-
-  - A closed `CollapsibleSection` with a `permalink` reports `aria-expanded="false"` on its button before hydration. The theme boot script changes, so read the new CSP `hash` from `@yesid/ui/boot.json`.
-  - Scroll reveals follow the newest crossing when the browser reports several at once, so `ConstructionGround` keeps up after a long task.
-  - `Skeleton` pulses twice (four seconds) and then rests.
-  - `Collapsible.Trigger` with a `child` snippet leaves the child's own `data-slot` in place. Select the trigger with `[data-collapsible-trigger]`.
-  - `redactAuthLogText` also masks URLs without a scheme, such as `/verify?token=...`, and addresses with a percent-encoded `@`.
-
-  Migration: a site with a Content Security Policy that hardcodes the theme boot hash needs the new value from `@yesid/ui/boot.json`. Code that selects `[data-slot="collapsible-trigger"]` on a trigger with a `child` snippet needs `[data-collapsible-trigger]`. Nothing else changes.
-
-<!-- release-fragment: scroll-observation -->
-- `@yesid/motion` (minor), `@yesid/ui` (patch): Add `@yesid/motion/utils/scroll` (Experimental): `observeScrollReveal`, `scrollFrame`, `requestFrame`, `cancelFrame` and `observeSize`. `@yesid/ui` and `blueprintScrub` share it, so every scroll effect on a page runs in one animation frame.
-
-  - `blueprintScrub` also redraws when the page above it changes height, and completes the drawing when reduced motion turns on.
+<!-- release-fragment: construction-scale -->
+- `@yesid/ui` (minor): `ConstructionProps` and `ConstructionGround` read `--construction-scale` (default 1), which sizes the artwork for a shorter ground. Set it together with the ground's height, for example on a wide but short screen.
 
   Migration: no required changes.
 
-<!-- release-fragment: section-state -->
-- `@yesid/ui` (patch): Collapsible sections decide their open state in one module that both the theme boot script and the Svelte sections run, so a section looks and reads the same before and after hydration whatever its header shape.
-
-  Migration: a site with a Content Security Policy that hardcodes the theme boot hash needs the new value from `@yesid/ui/boot.json`. Nothing else changes.
-
-<!-- release-fragment: site-header-menu-session -->
-- `@yesid/ui` (patch): Preserve open mobile menu groups and focused link identity when handing off a pre-hydration `SiteHeader` fallback popover to the hydrated dialog, and fall back to the menu toggle whenever a restored link cannot receive focus.
+<!-- release-fragment: made-by-line -->
+- `@yesid/ui` (minor): `MadeBy` is the house credit line for a product's footer: "Made by yesid.dev" in English, "Fait par yesid.dev" in French. Place it under the product's name in `SiteFooter`'s `brand` snippet. It is opt-in, so a footer without it does not change. Its link opens a new tab and keeps `noopener` without `noreferrer`, so yesid.dev can see which product a visit came from. The page's referrer policy still decides how much is sent.
 
   Migration: no required changes.
 
-<!-- release-fragment: wiki-links -->
-- `@yesid/tokens` (patch), `@yesid/ui` (patch), `@yesid/auth` (patch): Package READMEs link the public Architecture wiki for the doctrine, decisions, contract lifecycle and release procedure. Token descriptions state each role without history. Token values and CSS rules are unchanged.
+<!-- release-fragment: own-link-referrer -->
+- `@yesid/ui` (minor): `Wordmark`, `SiteFooter` links and `SiteHeader` menu items take `sendReferrer`, and `ProductBrand` takes `houseSendReferrer`. An external link with it keeps `noopener` and drops `noreferrer`, so a site you own can see which of your sites a visit came from. It is off by default, and the page's referrer policy still decides how much is sent.
 
-  Migration: no required changes. A link to a file in `docs/` other than the product guide works at an earlier tag; the wiki holds the current text.
+  Migration: no required changes.
+
+<!-- release-fragment: streamed-actions-and-header -->
+- `@yesid/ui` (patch): `ActionBar` and `ArticleHeader` no longer move their parts while the page streams in. When a load painted them partly parsed, an action button stood alone in its row or its icon stood without its label, and both jumped when the rest arrived. In the header, the corner marks, the meta row, the actions and the controls did the same. The action bar now appears once, complete. The header's back link, title and subtitle still paint at once, and its other parts wait for the whole header.
+
+  `SiteHeader`, `SiteFooter` and `AppFrame` already waited like this, but without an end: if the response was cut inside one of them, it stayed invisible for good. All five now wait for 3 seconds at most and then show what arrived. They no longer wait on paper.
+
+  Migration: no required changes. Each of the five ends with a hidden element, so check your own CSS or tests if they count the children of `ActionBar` or `ArticleHeader`, or use `:last-child` inside them.
+
+<!-- release-fragment: unfiltered-sheet-motion -->
+- `@yesid/ui` (minor): `Sheet` and its backdrop slide and fade in and out without animating a `filter`. The step drew nothing, but WebKit on Linux can crash the page in the frame where an animated filter ends. Movement, opacity and timing are the same.
+
+  `@yesid/ui/base.css` replaces the `enter` and `exit` keyframes of `tw-animate-css`, so its `blur-in`, `blur-in-*`, `blur-out` and `blur-out-*` utilities no longer blur.
+
+  Migration: remove any local `enter` and `exit` keyframes that only drop the filter. The last keyframes win, so importing `tw-animate-css` again after `base.css`, or declaring your own `enter` or `exit` in a later `@theme` block or stylesheet, brings back any filter they contain.
