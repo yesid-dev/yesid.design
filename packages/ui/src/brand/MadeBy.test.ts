@@ -6,15 +6,15 @@ afterEach(cleanup);
 
 describe('MadeBy', () => {
 	it.each([
-		['en', 'Made by yesid.dev', 'yesid.dev (opens in a new tab)'],
-		['fr', 'Fait par yesid.dev', 'yesid.dev (s’ouvre dans un nouvel onglet)'],
-	] as const)('says who made the product in %s, with one link to the house', (locale, line, name) => {
+		['en', 'Made by yesid.dev', 'yesid.dev (opens in a new tab)', 'https://yesid.dev'],
+		['fr', 'Fait par yesid.dev', 'yesid.dev (s’ouvre dans un nouvel onglet)', 'https://yesid.dev/fr'],
+	] as const)('says who made the product in %s, with one link to the house in that language', (locale, line, name, href) => {
 		const view = render(MadeBy, { props: { locale } });
 		expect(view.container.querySelector('p[data-slot="made-by"]')!.textContent!.trim()).toBe(line);
 		expect(view.getAllByRole('link')).toHaveLength(1);
 		const link = view.getByRole('link', { name });
 		expect(link.textContent).toBe('yesid.dev');
-		expect(link.getAttribute('href')).toBe('https://yesid.dev');
+		expect(link.getAttribute('href')).toBe(href);
 		expect(link.getAttribute('target')).toBe('_blank');
 	});
 
