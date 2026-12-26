@@ -8,13 +8,13 @@
 	import type { HTMLAttributes } from 'svelte/elements';
 
 	export interface MadeByProps extends Omit<HTMLAttributes<HTMLParagraphElement>, 'children'> {
-		/** The page's language. The line is written in English and French. */
+		/** The page's language. The line is written in English and French, and opens the house page in that language. */
 		locale: 'en' | 'fr';
 	}
 
 	const WORDS = {
-		en: { before: 'Made by', link: 'yesid.dev (opens in a new tab)' },
-		fr: { before: 'Fait par', link: 'yesid.dev (s’ouvre dans un nouvel onglet)' },
+		en: { before: 'Made by', link: 'yesid.dev (opens in a new tab)', href: 'https://yesid.dev' },
+		fr: { before: 'Fait par', link: 'yesid.dev (s’ouvre dans un nouvel onglet)', href: 'https://yesid.dev/fr' },
 	} as const;
 </script>
 
@@ -26,7 +26,7 @@
 
 <!-- `rel` has no `noreferrer`: the house site may see which product a visit came from. -->
 <p class={cn('made-by', className)} data-slot="made-by" {...rest}>
-	{WORDS[locale].before} <a href="https://yesid.dev" target="_blank" rel="noopener" aria-label={WORDS[locale].link}>yesid.dev</a>
+	{WORDS[locale].before} <a href={WORDS[locale].href} target="_blank" rel="noopener" aria-label={WORDS[locale].link}>yesid.dev</a>
 </p>
 
 <style>
