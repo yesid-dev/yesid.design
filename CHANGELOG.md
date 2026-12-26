@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.77.0-rc.1
+## 0.77.0
 
 <!-- release-fragment: construction-scale -->
 - `@yesid/ui` (minor): `ConstructionProps` and `ConstructionGround` read `--construction-scale` (default 1), which sizes the artwork for a shorter ground. Set it together with the ground's height, for example on a wide but short screen.
