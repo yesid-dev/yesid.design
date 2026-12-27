@@ -256,10 +256,16 @@ pre, code, table {
 }
 
 @layer base {
-	/* Headings fill each line naturally while avoiding awkward orphan last words.
+	/* Every text inherits this: lines fill naturally and avoid an orphan last word. Headings repeat it so a
+	   wrapping rule on an ancestor cannot undo it.
 	   Centered display titles that genuinely want even line widths can override with `text-wrap: balance`. */
-	:where(h1, h2, h3, h4, h5, h6) {
+	:where(body, h1, h2, h3, h4, h5, h6) {
 		text-wrap: pretty;
+	}
+
+	/* `pretty` moves words already typed; a text box keeps its lines still. */
+	:where(textarea) {
+		text-wrap: stable;
 	}
 
 	:where(a, button, input, textarea, select, summary, [tabindex]):focus-visible {

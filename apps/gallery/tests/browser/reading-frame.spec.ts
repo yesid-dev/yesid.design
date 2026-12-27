@@ -51,6 +51,7 @@ for (const lang of LANGS) {
 		await expect(title).toHaveCSS('text-transform', 'none');
 		await expect(title).toHaveCSS('text-wrap', 'pretty');
 		await expect(page.locator('[data-slot="reading-frame-body"] h2').first()).toHaveCSS('text-wrap', 'pretty');
+		await expect(page.locator('[data-slot="reading-frame-body"] p').first()).toHaveCSS('text-wrap', 'pretty');
 		expect(await title.evaluate((element) => getComputedStyle(element).fontFamily)).toMatch(/Inter/);
 		await expect(page.locator('[data-slot="reading-frame-updated"] time')).toHaveAttribute('datetime', '2026-11-02');
 		const contentsName = await page.locator('nav[data-slot="reading-frame-contents"]').evaluate((element) =>
