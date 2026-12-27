@@ -371,7 +371,7 @@ None of them waits longer than 3 seconds, so a response cut inside one still sho
 
 All stylesheets are opt-in:
 
-- **`@yesid/ui/base.css`**: resets, zero-specificity `@layer base` `text-wrap: pretty` on headings (`h1` to `h6`, overridable by utilities or component CSS), dark variant, 2px orange focus ring (forced-colors safe),
+- **`@yesid/ui/base.css`**: resets, zero-specificity `@layer base` `text-wrap: pretty` on `body` and headings (inherited by every text, overridable by utilities or component CSS) with `stable` on `textarea`, dark variant, 2px orange focus ring (forced-colors safe),
   orange underlined text links (`text-link` helper for classed links), `.label-reading` and
   `.label-station`, `.glass-chrome`, `.terminal-*` / `.syn-*`, `.dimension-line` / `.hand-drawn-line`,
   `.chrome-clearance` (`scroll-padding-top` / `scroll-padding-bottom`), the bottom dock that stacks

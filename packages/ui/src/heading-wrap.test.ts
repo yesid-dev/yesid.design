@@ -12,12 +12,13 @@ function compileComponentCss(relativePath: string): string {
 		.replace(/:where\(\.svelte-[\w-]+\)|\.svelte-[\w-]+/g, '');
 }
 
-describe('heading text-wrap policy', () => {
-	it('sets zero-specificity text-wrap: pretty on h1-h6 inside @layer base in base.css', () => {
+describe('text-wrap policy', () => {
+	it('sets zero-specificity text-wrap: pretty on body and h1-h6 inside @layer base in base.css', () => {
 		const baseCss = readFileSync(resolve(packageRoot, 'base.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 		const baseLayer = /@layer\s+base\s*\{([\s\S]*?)\n\}/.exec(baseCss)?.[1] ?? '';
 
-		expect(baseLayer).toMatch(/:where\(h1,\s*h2,\s*h3,\s*h4,\s*h5,\s*h6\)\s*\{[^}]*text-wrap:\s*pretty;/);
+		expect(baseLayer).toMatch(/:where\(body,\s*h1,\s*h2,\s*h3,\s*h4,\s*h5,\s*h6\)\s*\{[^}]*text-wrap:\s*pretty;/);
+		expect(baseLayer).toMatch(/:where\(textarea\)\s*\{[^}]*text-wrap:\s*stable;/);
 		expect(baseCss).not.toMatch(/text-wrap:\s*balance/);
 	});
 
