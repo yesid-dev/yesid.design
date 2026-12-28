@@ -41,6 +41,7 @@ function setup(overrides: Partial<SiteHeaderProps> = {}) {
 afterEach(() => {
 	motion.reduced = true;
 	vi.useRealTimers();
+	window.localStorage?.removeItem('yesid:site-header-menu-groups');
 });
 
 describe('SiteHeader', () => {
@@ -173,6 +174,62 @@ describe('SiteHeader', () => {
 			expect(nav.queryByRole('button', { name: /Services/ })).toBeNull();
 			expect(nav.queryByRole('button', { name: /My projects/ })).toBeNull();
 			expect(nav.getAllByRole('link')).toHaveLength(4);
+		} finally {
+			vi.stubGlobal('matchMedia', originalMatchMedia);
+		}
+	});
+	it('persists mobile group open/closed state across close, remount, and locale label changes', async () => {
+		const originalMatchMedia = window.matchMedia;
+		vi.stubGlobal('matchMedia', (query: string) => ({
+			matches: query === '(max-width: 767px)',
+			media: query,
+			onchange: null,
+			addEventListener() {},
+			removeEventListener() {},
+			addListener() {},
+			removeListener() {},
+			dispatchEvent: () => false,
+		}));
+		try {
+			const groupsEn = [
+				{ id: 'now', label: 'Now', mobileCollapse: 'expanded' as const, items: [{ href: '/', label: 'Overview' }] },
+				{ id: 'explore', label: 'Explore', mobileCollapse: 'collapsed' as const, items: [{ href: '/lines', label: 'Lines' }] },
+				{ id: 'reports', label: 'Rankings and reports', mobileCollapse: 'collapsed' as const, items: [{ href: '/alerts', label: 'Alerts', current: true }] },
+			];
+			const first = setup({ menuGroups: groupsEn });
+			await first.open();
+			let nav = within(first.menu()!);
+			expect(nav.getByRole('button', { name: /Now/ }).getAttribute('aria-expanded')).toBe('true');
+			expect(nav.getByRole('button', { name: /Explore/ }).getAttribute('aria-expanded')).toBe('false');
+			expect(nav.getByRole('button', { name: /Rankings and reports/ }).getAttribute('aria-expanded')).toBe('true');
+
+			// Collapse the default-expanded group, expand a collapsed group, and collapse the active group.
+			await fireEvent.click(nav.getByRole('button', { name: /Now/ }));
+			await fireEvent.click(nav.getByRole('button', { name: /Explore/ }));
+			await fireEvent.click(nav.getByRole('button', { name: /Rankings and reports/ }));
+
+			// Close and reopen within the same instance.
+			await fireEvent.click(first.getByRole('button', { name: 'Close menu' }));
+			expect(first.menu()).toBeNull();
+			await first.open();
+			nav = within(first.menu()!);
+			expect(nav.getByRole('button', { name: /Now/ }).getAttribute('aria-expanded')).toBe('false');
+			expect(nav.getByRole('button', { name: /Explore/ }).getAttribute('aria-expanded')).toBe('true');
+			expect(nav.getByRole('button', { name: /Rankings and reports/ }).getAttribute('aria-expanded')).toBe('false');
+			first.unmount();
+
+			// Remount with localized labels sharing the same group ids (simulating a locale reload).
+			const groupsFr = [
+				{ id: 'now', label: 'Maintenant', mobileCollapse: 'expanded' as const, items: [{ href: '/fr', label: 'Aperçu' }] },
+				{ id: 'explore', label: 'Explorer', mobileCollapse: 'collapsed' as const, items: [{ href: '/fr/lines', label: 'Lignes' }] },
+				{ id: 'reports', label: 'Classements et rapports', mobileCollapse: 'collapsed' as const, items: [{ href: '/fr/alerts', label: 'Avis', current: true }] },
+			];
+			const second = setup({ menuGroups: groupsFr });
+			await second.open();
+			nav = within(second.menu()!);
+			expect(nav.getByRole('button', { name: /Maintenant/ }).getAttribute('aria-expanded')).toBe('false');
+			expect(nav.getByRole('button', { name: /Explorer/ }).getAttribute('aria-expanded')).toBe('true');
+			expect(nav.getByRole('button', { name: /Classements et rapports/ }).getAttribute('aria-expanded')).toBe('false');
 		} finally {
 			vi.stubGlobal('matchMedia', originalMatchMedia);
 		}

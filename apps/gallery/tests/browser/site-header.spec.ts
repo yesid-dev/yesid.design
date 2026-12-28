@@ -973,13 +973,16 @@ test('five grouped columns form a single row from 1280px and collapse marked gro
 		}
 	}
 
-	// On phones (< 768px), groups with mobileCollapse: 'collapsed' fold behind 44px disclosure buttons.
+	// On phones (< 768px), groups with mobileCollapse: 'collapsed' fold behind 44px disclosure buttons
+	// and remember their open/closed state across close/reopen, reload, and locale switches.
 	await page.setViewportSize({ width: 390, height: 844 });
 	await visitHeader(page, `${HOME}?groups=5&lang=en`);
 	await toggle(page).click();
 	const nav = menuLinks(page);
 	const servicesToggle = nav.getByRole('button', { name: /Services/ });
+	const clientToggle = nav.getByRole('button', { name: /Client projects/ });
 	await expect(servicesToggle).toHaveAttribute('aria-expanded', 'false');
+	await expect(clientToggle).toHaveAttribute('aria-expanded', 'false');
 	expect((await servicesToggle.boundingBox())!.height).toBeGreaterThanOrEqual(44);
 	await expect(nav.getByRole('link', { name: 'Workflow Automation' })).toBeHidden();
 	await expect(nav.getByRole('link', { name: 'Listing' })).toBeVisible();
@@ -987,4 +990,55 @@ test('five grouped columns form a single row from 1280px and collapse marked gro
 	await expect(servicesToggle).toHaveAttribute('aria-expanded', 'true');
 	await expect(nav.getByRole('link', { name: 'Workflow Automation' })).toBeVisible();
 	await expectAccessible(page);
+
+	// Close and reopen: expanded state persists.
+	await page.keyboard.press('Escape');
+	await expect(menu(page)).toBeHidden();
+	await toggle(page).click();
+	await expect(nav.getByRole('button', { name: /Services/ })).toHaveAttribute('aria-expanded', 'true');
+	await expect(nav.getByRole('button', { name: /Client projects/ })).toHaveAttribute('aria-expanded', 'false');
+
+	// Reload in French: stable group id preserves the open/closed state across locale labels.
+	await visitHeader(page, `${HOME}?groups=5&lang=fr`);
+	await toggle(page).click();
+	await expect(menuLinks(page).getByRole('button', { name: /Services/ })).toHaveAttribute('aria-expanded', 'true');
+	await expect(menuLinks(page).getByRole('button', { name: /Projets clients/ })).toHaveAttribute('aria-expanded', 'false');
 });
+
+for (const locale of LOCALES) {
+	test(`${locale}: four grouped columns align on a 2x2 grid at 768px and 1024px, and a single row from 1280px`, async ({ page }, testInfo) => {
+		test.skip(testInfo.project.name !== 'desktop', 'One run checks tablet, laptop, and desktop widths');
+		for (const width of [768, 1024]) {
+			await page.setViewportSize({ width, height: 1024 });
+			await visitHeader(page, `${HOME}?groups=4&long-menu&lang=${locale}`);
+			await toggle(page).click();
+			await page.evaluate(() => document.fonts.ready);
+			const nav = menuLinks(page);
+			const grid = await nav.evaluate((node) => {
+				const boxes = [...node.querySelectorAll('[data-slot="menu-group"]')].map((group) => group.getBoundingClientRect());
+				return {
+					boxes: boxes.map(({ left, right, top }) => ({ left: Math.round(left), right: Math.round(right), top: Math.round(top) })),
+					overflow: document.documentElement.scrollWidth > innerWidth,
+				};
+			});
+			expect(grid.boxes).toHaveLength(4);
+			expect(grid.boxes[0]!.top, `${width}px row 1 aligned`).toBe(grid.boxes[1]!.top);
+			expect(grid.boxes[2]!.top, `${width}px row 2 aligned`).toBe(grid.boxes[3]!.top);
+			expect(grid.boxes[2]!.top, `${width}px row 2 below row 1`).toBeGreaterThan(grid.boxes[0]!.top);
+			expect(Math.abs(grid.boxes[0]!.left - grid.boxes[2]!.left), `${width}px column 1 left aligned`).toBeLessThanOrEqual(1);
+			expect(Math.abs(grid.boxes[1]!.left - grid.boxes[3]!.left), `${width}px column 2 left aligned`).toBeLessThanOrEqual(1);
+			expect(grid.overflow, `no horizontal overflow at ${width}px`).toBe(false);
+		}
+
+		await page.setViewportSize({ width: 1280, height: 900 });
+		const desktop = await menuLinks(page).evaluate((node) => {
+			const boxes = [...node.querySelectorAll('[data-slot="menu-group"]')].map((group) => group.getBoundingClientRect());
+			return {
+				tops: [...new Set(boxes.map((box) => Math.round(box.top)))],
+				overflow: document.documentElement.scrollWidth > innerWidth,
+			};
+		});
+		expect(desktop.tops, 'all four columns share one row at 1280px').toHaveLength(1);
+		expect(desktop.overflow, 'no horizontal overflow at 1280px').toBe(false);
+	});
+}

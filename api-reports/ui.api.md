@@ -3875,6 +3875,7 @@ interface SiteHeaderLinkTiers {
 
 // @public (undocumented)
 interface SiteHeaderMenuGroup {
+    id?: string;
     // (undocumented)
     items: readonly SiteHeaderMenuItem[];
     // (undocumented)

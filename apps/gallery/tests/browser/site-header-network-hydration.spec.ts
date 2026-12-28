@@ -227,6 +227,13 @@ test.describe('Network header menu height', { tag: '@theme' }, () => {
 				await menu.press('Enter');
 				await expect(page.getByRole('dialog')).toBeVisible();
 				expect(await geometry(), `open menu at ${width}px`).toEqual(closed);
+				const overlayGap = await page.evaluate(() => {
+					const pillBox = document.querySelector('[data-testid="nav-pill"]')!.getBoundingClientRect();
+					const overlayBox = document.querySelector('.menu-overlay')!.getBoundingClientRect();
+					return Math.round(overlayBox.top - pillBox.bottom);
+				});
+				expect(overlayGap, `menu overlay clears the pill without the folded network gap at ${width}px`).toBeGreaterThanOrEqual(15);
+				expect(overlayGap, `menu overlay clears the pill without the folded network gap at ${width}px`).toBeLessThanOrEqual(17);
 				await expect(pill.locator('.nav-search')).toHaveAttribute('inert', '');
 				await expect(pill.locator('[data-slot="site-header-network"]')).toHaveAttribute('inert', '');
 
@@ -237,6 +244,25 @@ test.describe('Network header menu height', { tag: '@theme' }, () => {
 			}
 		});
 	}
+
+	test('open menu sits directly below the pill when an announcement banner precedes a compact network header', async ({ page }) => {
+		await page.setViewportSize({ width: 390, height: 900 });
+		await page.goto('/app-frame/network-paint/en/announcement');
+		const pill = page.getByTestId('nav-pill');
+		const menu = pill.getByTestId('nav-menu-toggle');
+		await expect(pill).toHaveClass(/\bnav-hydrated\b/);
+		await page.evaluate(() => document.fonts.ready);
+
+		await menu.press('Enter');
+		await expect(page.getByRole('dialog')).toBeVisible();
+		const overlayGap = await page.evaluate(() => {
+			const pillBox = document.querySelector('[data-testid="nav-pill"]')!.getBoundingClientRect();
+			const overlayBox = document.querySelector('.menu-overlay')!.getBoundingClientRect();
+			return Math.round(overlayBox.top - pillBox.bottom);
+		});
+		expect(overlayGap).toBeGreaterThanOrEqual(15);
+		expect(overlayGap).toBeLessThanOrEqual(17);
+	});
 });
 
 test.describe('Compact network page scroll', { tag: '@theme' }, () => {

@@ -54,6 +54,7 @@ export const MENU_GROUP_LABELS = {
 export const FIVE_COLUMN_GROUPS: Record<'en' | 'fr', readonly SiteHeaderMenuGroup[]> = {
 	en: [
 		{
+			id: 'services',
 			label: 'Services',
 			mobileCollapse: 'collapsed',
 			items: [
@@ -64,6 +65,7 @@ export const FIVE_COLUMN_GROUPS: Record<'en' | 'fr', readonly SiteHeaderMenuGrou
 			],
 		},
 		{
+			id: 'clientProjects',
 			label: 'Client projects',
 			mobileCollapse: 'collapsed',
 			items: [
@@ -72,6 +74,7 @@ export const FIVE_COLUMN_GROUPS: Record<'en' | 'fr', readonly SiteHeaderMenuGrou
 			],
 		},
 		{
+			id: 'myProjects',
 			label: 'My projects',
 			mobileCollapse: 'collapsed',
 			items: [
@@ -81,6 +84,7 @@ export const FIVE_COLUMN_GROUPS: Record<'en' | 'fr', readonly SiteHeaderMenuGrou
 			],
 		},
 		{
+			id: 'explore',
 			label: 'Explore',
 			items: [
 				{ href: HOME, label: 'Header', current: true },
@@ -89,6 +93,7 @@ export const FIVE_COLUMN_GROUPS: Record<'en' | 'fr', readonly SiteHeaderMenuGrou
 			],
 		},
 		{
+			id: 'connect',
 			label: 'Connect',
 			items: [
 				{ href: 'https://example.com', label: 'Client login', external: true },
@@ -98,6 +103,7 @@ export const FIVE_COLUMN_GROUPS: Record<'en' | 'fr', readonly SiteHeaderMenuGrou
 	],
 	fr: [
 		{
+			id: 'services',
 			label: 'Services',
 			mobileCollapse: 'collapsed',
 			items: [
@@ -108,6 +114,7 @@ export const FIVE_COLUMN_GROUPS: Record<'en' | 'fr', readonly SiteHeaderMenuGrou
 			],
 		},
 		{
+			id: 'clientProjects',
 			label: 'Projets clients',
 			mobileCollapse: 'collapsed',
 			items: [
@@ -116,6 +123,7 @@ export const FIVE_COLUMN_GROUPS: Record<'en' | 'fr', readonly SiteHeaderMenuGrou
 			],
 		},
 		{
+			id: 'myProjects',
 			label: 'Mes projets',
 			mobileCollapse: 'collapsed',
 			items: [
@@ -125,6 +133,7 @@ export const FIVE_COLUMN_GROUPS: Record<'en' | 'fr', readonly SiteHeaderMenuGrou
 			],
 		},
 		{
+			id: 'explore',
 			label: 'Explorer',
 			items: [
 				{ href: HOME, label: 'En-tête', current: true },
@@ -133,6 +142,7 @@ export const FIVE_COLUMN_GROUPS: Record<'en' | 'fr', readonly SiteHeaderMenuGrou
 			],
 		},
 		{
+			id: 'connect',
 			label: 'Contact',
 			items: [
 				{ href: 'https://example.com', label: 'Espace client', external: true },
