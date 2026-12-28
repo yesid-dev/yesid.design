@@ -55,12 +55,15 @@
 	}
 
 	export interface SiteHeaderMenuGroup {
+		/** Optional stable key used to remember mobile open/closed state across language switches. Defaults to `label`. */
+		id?: string;
 		label: string;
 		items: readonly SiteHeaderMenuItem[];
 		/**
 		 * Fold this group behind a disclosure toggle below 768px so multi-column menus stay quick to
 		 * scan on phones: `'collapsed'` starts closed (auto-opening when an item inside is `current`),
-		 * `'expanded'` starts open. From 768px every group is always open and non-collapsible.
+		 * `'expanded'` starts open. Toggling a group persists its open/closed state across menu
+		 * reopens and reloads. From 768px every group is always open and non-collapsible.
 		 */
 		mobileCollapse?: 'collapsed' | 'expanded';
 	}
@@ -90,7 +93,7 @@
 		wordmarkAutoPlay?: boolean;
 		links: readonly SiteHeaderLink[];
 		menuItems?: readonly SiteHeaderMenuItem[];
-		/** When supplied, replaces menuItems, including when empty. Groups lay out as organized columns from 768px (a five-column row from 1280px when five groups are supplied) and as one column below 768px. */
+		/** When supplied, replaces menuItems, including when empty. Groups lay out as organized columns from 768px (an aligned two-by-two grid for four groups from 768px and a single row from 1280px; a five-column row from 1280px when five groups are supplied) and as one column below 768px. */
 		menuGroups?: readonly SiteHeaderMenuGroup[];
 		/** Raises the header width each link priority needs; omitted, the defaults apply. */
 		linkTiers?: SiteHeaderLinkTiers;

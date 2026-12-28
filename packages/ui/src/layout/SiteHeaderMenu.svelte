@@ -70,10 +70,42 @@
 	let overlay = $state<HTMLElement>();
 	let fallbackMenu = $state<HTMLDivElement>();
 
+	const MENU_GROUPS_STORAGE_KEY = 'yesid:site-header-menu-groups';
+
 	let mobileMenu = $state(false);
 	let mobileGroupOpen = $state<Record<string, boolean>>({});
 	let failedIcons = $state<Record<string, boolean>>({});
 	let inkStrokeUrl = $state('');
+
+	function groupStorageKey(group: SiteHeaderMenuGroup): string {
+		return group.id ?? group.label;
+	}
+
+	function readStoredMenuGroups(): Record<string, boolean> {
+		if (typeof window === 'undefined') return {};
+		try {
+			const raw = window.localStorage.getItem(MENU_GROUPS_STORAGE_KEY);
+			if (!raw) return {};
+			const parsed: unknown = JSON.parse(raw);
+			if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+			const stored: Record<string, boolean> = {};
+			for (const [key, value] of Object.entries(parsed)) {
+				if (typeof value === 'boolean') stored[key] = value;
+			}
+			return stored;
+		} catch {
+			return {};
+		}
+	}
+
+	function writeStoredMenuGroups(state: Record<string, boolean>): void {
+		if (typeof window === 'undefined') return;
+		try {
+			window.localStorage.setItem(MENU_GROUPS_STORAGE_KEY, JSON.stringify(state));
+		} catch {
+			// Ignore unavailable or quota-limited storage and keep in-memory state.
+		}
+	}
 
 	function isCollapsibleGroup(group: SiteHeaderMenuGroup): boolean {
 		return group.mobileCollapse !== undefined && group.items.length > 0;
@@ -84,11 +116,13 @@
 	}
 
 	function isMobileGroupOpen(group: SiteHeaderMenuGroup): boolean {
-		return mobileGroupOpen[group.label] ?? groupStartsOpen(group);
+		return mobileGroupOpen[groupStorageKey(group)] ?? groupStartsOpen(group);
 	}
 
 	function toggleMobileGroup(group: SiteHeaderMenuGroup): void {
-		mobileGroupOpen = { ...mobileGroupOpen, [group.label]: !isMobileGroupOpen(group) };
+		const next = { ...mobileGroupOpen, [groupStorageKey(group)]: !isMobileGroupOpen(group) };
+		mobileGroupOpen = next;
+		writeStoredMenuGroups(next);
 	}
 
 	function bindTrigger(node: HTMLButtonElement) {
@@ -121,15 +155,23 @@
 			}
 		}
 		const openGroups: Record<string, boolean> = {};
+		const groupsByKey = new Map((menuGroups ?? []).map((group) => [groupStorageKey(group), group]));
 		for (const details of popover.querySelectorAll<HTMLDetailsElement>('details.fallback-menu-group')) {
-			const label = details.dataset.menuGroup;
-			if (label !== undefined) openGroups[label] = details.open;
+			const key = details.dataset.menuGroupKey ?? details.dataset.menuGroup;
+			if (key === undefined) continue;
+			const group = groupsByKey.get(key);
+			if (!group || details.open !== groupStartsOpen(group)) {
+				openGroups[key] = details.open;
+			}
 		}
 		if (pendingFocus?.group !== undefined) {
-			openGroups[pendingFocus.group] = true;
+			const focusedGroup = (menuGroups ?? []).find((group) => group.label === pendingFocus?.group);
+			openGroups[focusedGroup ? groupStorageKey(focusedGroup) : pendingFocus.group] = true;
 		}
 		if (Object.keys(openGroups).length > 0) {
-			mobileGroupOpen = openGroups;
+			const next = { ...mobileGroupOpen, ...openGroups };
+			mobileGroupOpen = next;
+			writeStoredMenuGroups(next);
 		}
 		popover.hidePopover();
 		dismissVersion = navigation.version;
@@ -143,6 +185,8 @@
 			mobileMenu = event.matches;
 		};
 		mobileQuery.addEventListener('change', onMobileChange);
+
+		mobileGroupOpen = readStoredMenuGroups();
 
 		if (typeof fallbackMenu?.hidePopover === 'function' && fallbackMenu.matches(':popover-open')) {
 			captureFallbackSession(fallbackMenu);
@@ -192,7 +236,6 @@
 		if (!active || menuOpen || !closing) return;
 		active = false;
 		closing = false;
-		mobileGroupOpen = {};
 	}
 
 	function close() {
@@ -350,6 +393,7 @@
 										<details
 											class="fallback-menu-group"
 											data-menu-group={group.label}
+											data-menu-group-key={groupStorageKey(group)}
 											open={groupStartsOpen(group)}
 										>
 											<summary id="{contentId}-fallback-group-{index}">{group.label}</summary>
@@ -385,7 +429,7 @@
 							aria-label={labels.menu}
 						>
 							{#if indexedGroups !== undefined}
-								{#each indexedGroups as group, groupIndex (group.label)}
+								{#each indexedGroups as group, groupIndex (groupStorageKey(group))}
 									{@const collapsible = mobileMenu && isCollapsibleGroup(group)}
 									{@const groupOpen = !collapsible || isMobileGroupOpen(group)}
 									{@const groupHasCurrent = group.items.some((item) => item.current)}
@@ -662,11 +706,12 @@
 	}
 
 	/* Starts below the pill. Auto margins on the list and footer centre them as a group but collapse to
-	   zero when the group is taller than the overlay, so the first item never rides under the pill. */
+	   zero when the group is taller than the overlay, so the first item never rides under the pill.
+	   Subtract the compact network row's clearance while the menu folds that control away. */
 	.menu-overlay {
 		position: fixed;
 		inset: 0;
-		top: calc(var(--app-frame-header-height, var(--chrome-offset, var(--nav-clearance))) + 1rem);
+		top: calc(var(--app-frame-header-height, var(--chrome-offset, var(--nav-clearance))) - var(--nav-extra-clearance, 0px) + 1rem);
 		z-index: 0;
 		display: flex;
 		flex-direction: column;
@@ -762,46 +807,56 @@
 			overflow-wrap: anywhere;
 		}
 		.menu-content-grouped:has(> .menu-group:nth-child(4)) {
-			--menu-grouped-label-size: var(--text-menu-label-mobile);
-		}
-		.menu-content-grouped:has(> .menu-group:nth-child(5)) {
 			display: grid;
-			grid-template-columns: repeat(auto-fit, minmax(13.5rem, 1fr));
-			gap: 2rem var(--menu-column-gap);
-			inline-size: min(100%, var(--container-wide));
+			grid-template-columns: repeat(2, minmax(0, auto));
+			gap: 2rem min(2rem, 6vw);
+			inline-size: fit-content;
 			max-inline-size: 100%;
-			--menu-grouped-label-size: clamp(1.25rem, 1.55vw, 1.5rem);
+			--menu-grouped-label-size: 1.25rem;
 		}
-		.menu-content-grouped:has(> .menu-group:nth-child(5)) .menu-group-heading {
+		.menu-content-grouped:has(> .menu-group:nth-child(4)) .menu-group-heading {
 			font-size: 0.9375rem;
 			font-weight: 600;
 			margin-bottom: 0.25rem;
 		}
-		.menu-content-grouped:has(> .menu-group:nth-child(5)) .menu-item {
+		.menu-content-grouped:has(> .menu-group:nth-child(4)) .menu-item {
 			--menu-pad: 12px;
 			gap: 14px;
 		}
-		.menu-content-grouped:has(> .menu-group:nth-child(5)) .menu-item :global(.menu-icon) {
+		.menu-content-grouped:has(> .menu-group:nth-child(4)) .menu-item :global(.menu-icon) {
 			width: 20px;
 			height: 20px;
 			margin-top: calc(0.75em - 10px);
 		}
-		.menu-content-grouped:has(> .menu-group:nth-child(5)) .menu-item:has(> :global(.menu-icon)) .menu-line {
+		.menu-content-grouped:has(> .menu-group:nth-child(4)) .menu-item:has(> :global(.menu-icon)) .menu-line {
 			left: 9px;
 			top: calc(var(--menu-pad) + 0.75em + 10px);
 			bottom: calc(10px - 0.75em - var(--menu-pad));
 		}
-		.menu-content-grouped:has(> .menu-group:nth-child(5)) .menu-stop {
+		.menu-content-grouped:has(> .menu-group:nth-child(4)) .menu-stop {
 			width: 12px;
 			height: 12px;
 			margin-top: calc(0.75em - 6px);
 		}
-		.menu-content-grouped:has(> .menu-group:nth-child(5)) .menu-line {
+		.menu-content-grouped:has(> .menu-group:nth-child(4)) .menu-line {
 			left: 5px;
 			top: calc(var(--menu-pad) + 0.75em + 6px);
 		}
+		.menu-content-grouped:has(> .menu-group:nth-child(5)) {
+			grid-template-columns: repeat(auto-fit, minmax(13.5rem, 1fr));
+			gap: 2rem var(--menu-column-gap);
+			inline-size: min(100%, var(--container-wide));
+			--menu-grouped-label-size: clamp(1.25rem, 1.55vw, 1.5rem);
+		}
 	}
 	@media (min-width: 1280px) {
+		.menu-content-grouped:has(> .menu-group:nth-child(4)):not(:has(> .menu-group:nth-child(5))) {
+			--menu-column-gap: 2rem;
+			grid-template-columns: repeat(4, minmax(0, auto));
+			gap: 2rem var(--menu-column-gap);
+			max-inline-size: min(100%, calc(var(--container-wide) + 3 * var(--menu-column-gap)));
+			--menu-grouped-label-size: 1.375rem;
+		}
 		.menu-content-grouped:has(> .menu-group:nth-child(5)) {
 			--menu-column-gap: 2rem;
 			grid-template-columns: repeat(var(--menu-group-count, 5), minmax(0, 1fr));
