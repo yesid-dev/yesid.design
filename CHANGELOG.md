@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.78.0-rc.1
+## 0.78.0
 
 <!-- release-fragment: site-header-menu-network-gap -->
 - `@yesid/ui` (minor): Fix three `SiteHeader` menu issues:
